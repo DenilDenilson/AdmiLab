@@ -129,3 +129,9 @@ SQLite rows, query filters, idempotent re-sync, deactivation, and preservation
 of `data/candidates/` plus `data/reviewed/`.
 T014 is treated as an audit/closure checklist over the existing contracts; it
 does not add a separate runtime feature.
+
+## 004-exam-pdf-generation
+
+The initial exam contracts cover T001 preparation: `admilab.exams` is importable,
+the package does not yet export a public generation/CLI API, and `requirements.txt`
+declares PyMuPDF.
