@@ -25,6 +25,14 @@ from .image_validator import (
     read_image_bytes_from_zip,
     validate_image_in_zip,
 )
+from .taxonomy_validator import (
+    CLASSIFICATION_UNCERTAIN_FLAG,
+    TaxonomyLoadResult,
+    TaxonomyValidationResult,
+    load_taxonomy,
+    validate_question_taxonomy,
+    validate_taxonomy_classification,
+)
 from .zip_safety import (
     SafeZipEntry,
     ZipSafetyResult,
@@ -39,6 +47,7 @@ from .zip_safety import (
 
 __all__ = [
     "CandidateRecord",
+    "CLASSIFICATION_UNCERTAIN_FLAG",
     "ImageValidationResult",
     "ImportReport",
     "ImportStatus",
@@ -47,6 +56,8 @@ __all__ = [
     "QuestionImportStatus",
     "QuestionsSchemaResult",
     "SafeZipEntry",
+    "TaxonomyLoadResult",
+    "TaxonomyValidationResult",
     "ValidationMessage",
     "ValidationSeverity",
     "ZipSafetyResult",
@@ -56,14 +67,17 @@ __all__ = [
     "is_zip_readable",
     "list_safe_zip_entries",
     "list_safe_zip_names",
+    "load_taxonomy",
     "normalize_zip_member_name",
     "parse_questions_json",
     "read_image_bytes_from_zip",
     "validate_document",
     "validate_image_in_zip",
+    "validate_question_taxonomy",
     "validate_question_entry",
     "validate_questions_list",
     "validate_questions_payload",
+    "validate_taxonomy_classification",
     "validate_zip_file",
     "validate_zip_member_name",
 ]
