@@ -15,6 +15,34 @@ PrepareUploadFunc = Callable[..., PreparedUpload]
 ListReviewedImportsFunc = Callable[..., list[str]]
 LoadReviewedForBankFunc = Callable[..., Any]
 SyncReviewedToBankFunc = Callable[..., Any]
+GenerateExamPdfFunc = Callable[..., Any]
+
+EXAM_FORM_FIELDS = (
+    "university",
+    "question_count",
+    "course",
+    "topic",
+    "subtopic",
+    "difficulty",
+    "source_name",
+    "question_year",
+    "exam_period",
+    "has_correct_answer",
+    "include_answer_key",
+    "alias",
+    "watermark_text",
+    "random_seed",
+)
+OPTIONAL_EXAM_TEXT_FIELDS = (
+    "course",
+    "topic",
+    "subtopic",
+    "difficulty",
+    "source_name",
+    "exam_period",
+    "alias",
+    "watermark_text",
+)
 
 
 @dataclass(frozen=True)
@@ -148,6 +176,34 @@ def sync_reviewed_import(
     )
 
 
+def build_exam_request_from_form(form_state: dict[str, Any]) -> dict[str, Any]:
+    """Build a safe exam-generation request from UI form state."""
+
+    request = {
+        field_name: _normalize_exam_form_value(field_name, form_state.get(field_name))
+        for field_name in EXAM_FORM_FIELDS
+    }
+    return request
+
+
+def generate_exam_from_workbench(
+    form_state: dict[str, Any],
+    *,
+    settings: WorkbenchSettings | None = None,
+    generate_pdf_func: GenerateExamPdfFunc | None = None,
+) -> Any:
+    """Generate one PDF using only whitelisted workbench form fields."""
+
+    active_settings = settings or normalize_settings()
+    generate_pdf = generate_pdf_func or _default_generate_exam_pdf_func()
+    request = build_exam_request_from_form(form_state)
+    return generate_pdf(
+        request,
+        db_path=active_settings.db_path,
+        output_dir=active_settings.data_dir / "generated",
+    )
+
+
 def _default_import_package_func() -> ImportPackageFunc:
     from admilab.imports import import_chatgpt_package
 
@@ -172,6 +228,69 @@ def _default_sync_reviewed_to_bank_func() -> SyncReviewedToBankFunc:
     return sync_reviewed_import_to_bank
 
 
+def _default_generate_exam_pdf_func() -> GenerateExamPdfFunc:
+    from admilab.exams import generate_exam_pdf
+
+    return generate_exam_pdf
+
+
+def _normalize_exam_form_value(field_name: str, value: Any) -> Any:
+    if field_name in OPTIONAL_EXAM_TEXT_FIELDS:
+        return _optional_text(value)
+    if field_name == "university":
+        return _optional_text(value)
+    if field_name == "question_count":
+        return _optional_int(value)
+    if field_name == "question_year":
+        return _optional_int(value)
+    if field_name == "random_seed":
+        return _optional_int(value)
+    if field_name == "include_answer_key":
+        return bool(value)
+    if field_name == "has_correct_answer":
+        return _optional_bool(value)
+    return value
+
+
+def _optional_text(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _optional_int(value: Any) -> int | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            return int(text)
+        except ValueError:
+            return None
+    return None
+
+
+def _optional_bool(value: Any) -> bool | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in {"1", "true", "yes", "y", "si", "s"}:
+            return True
+        if text in {"0", "false", "no", "n"}:
+            return False
+    return None
+
+
 def _message_to_dict(message: Any) -> dict[str, Any]:
     if hasattr(message, "to_dict"):
         return message.to_dict()
@@ -183,7 +302,9 @@ def _message_to_dict(message: Any) -> dict[str, Any]:
 __all__ = [
     "ReviewedImportPreview",
     "ZipImportActionResult",
+    "build_exam_request_from_form",
     "build_reviewed_import_preview",
+    "generate_exam_from_workbench",
     "import_uploaded_zip",
     "import_zip_package",
     "list_reviewed_import_options",

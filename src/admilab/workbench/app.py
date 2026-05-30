@@ -10,7 +10,9 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from admilab.workbench.actions import (
+    build_exam_request_from_form,
     build_reviewed_import_preview,
+    generate_exam_from_workbench,
     import_uploaded_zip,
     list_reviewed_import_options,
     sync_reviewed_import,
@@ -41,8 +43,12 @@ def main() -> None:
         _render_status_view(st, settings)
     elif view == VIEW_IMPORT:
         _render_import_view(st, settings)
+    elif view == VIEW_REVIEW:
+        _render_review_view(st, settings)
     elif view == VIEW_SYNC:
         _render_sync_view(st, settings)
+    elif view == VIEW_GENERATE:
+        _render_generate_view(st, settings)
     else:
         _render_placeholder_view(st, view)
 
@@ -177,6 +183,54 @@ def _render_sync_view(st: Any, settings: WorkbenchSettings) -> None:
         _render_bank_report(st, report)
 
 
+def _render_review_view(st: Any, settings: WorkbenchSettings) -> None:
+    st.subheader("Revisar")
+    st.info(
+        "Esta vista reutiliza la revision humana existente. "
+        "Aprobar aqui no sincroniza automaticamente al banco."
+    )
+    from admilab.review.app import render_review_view
+
+    render_review_view(
+        data_dir=settings.data_dir,
+        taxonomy_path=settings.taxonomy_path,
+        reviewed_by=settings.reviewed_by,
+    )
+
+
+def _render_generate_view(st: Any, settings: WorkbenchSettings) -> None:
+    st.subheader("Generar PDF")
+    st.info(
+        "La generacion usa filtros sobre preguntas active/approved. "
+        "No se puede elegir preguntas por ID."
+    )
+
+    if not settings.db_path.is_file():
+        st.error(f"No existe el banco SQLite: {settings.db_path}")
+        return
+
+    options = _load_bank_filter_options(st, settings, {})
+    form_state = _render_exam_form(st, options)
+    request = build_exam_request_from_form(form_state)
+
+    try:
+        available = _count_available_questions(settings, request)
+    except Exception as exc:
+        st.warning(f"No se pudo calcular disponibilidad: {exc}")
+        available = None
+
+    if available is not None:
+        st.metric("Disponibles con filtros", available)
+
+    if st.button("Generar PDF", type="primary"):
+        try:
+            report = generate_exam_from_workbench(form_state, settings=settings)
+        except (OSError, ValueError) as exc:
+            st.error(str(exc))
+            return
+        _render_exam_report(st, report)
+
+
 def _render_placeholder_view(st: Any, view: str) -> None:
     st.subheader(view)
     st.info("Vista reservada para una task posterior de la spec 004b.")
@@ -223,6 +277,171 @@ def _render_bank_report(st: Any, report: Any) -> None:
         st.warning("Sincronizacion parcial; revisa errores y warnings.")
     else:
         st.error("La sincronizacion no se completo correctamente.")
+
+
+def _render_exam_form(st: Any, options: dict[str, list[Any]]) -> dict[str, Any]:
+    university = _select_optional_value(
+        st,
+        "Universidad",
+        options.get("university", []),
+        key="exam_university",
+    )
+    course = _select_optional_value(
+        st,
+        "Curso",
+        options.get("course", []),
+        key="exam_course",
+    )
+    topic = _select_optional_value(
+        st,
+        "Tema",
+        options.get("topic", []),
+        key="exam_topic",
+    )
+    subtopic = _select_optional_value(
+        st,
+        "Subtema",
+        options.get("subtopic", []),
+        key="exam_subtopic",
+    )
+    difficulty = _select_optional_value(
+        st,
+        "Dificultad",
+        options.get("difficulty", []),
+        key="exam_difficulty",
+    )
+
+    cols = st.columns(3)
+    source_name = cols[0].text_input("Fuente", value="")
+    question_year = cols[1].number_input(
+        "Anio",
+        min_value=0,
+        step=1,
+        value=0,
+    )
+    exam_period = cols[2].text_input("Periodo", value="")
+
+    has_correct_answer_label = st.selectbox(
+        "Disponibilidad de clave",
+        options=["cualquiera", "con clave", "sin clave"],
+    )
+    question_count = st.number_input(
+        "Cantidad de preguntas",
+        min_value=1,
+        max_value=50,
+        value=1,
+        step=1,
+    )
+    include_answer_key = st.checkbox("Incluir clave de respuestas")
+    alias = st.text_input("Alias", value="")
+    watermark_text = st.text_input("Marca de agua", value="")
+    random_seed = st.number_input(
+        "Seed interno",
+        min_value=0,
+        step=1,
+        value=0,
+    )
+
+    return {
+        "university": university,
+        "course": course,
+        "topic": topic,
+        "subtopic": subtopic,
+        "difficulty": difficulty,
+        "source_name": source_name,
+        "question_year": question_year or None,
+        "exam_period": exam_period,
+        "has_correct_answer": _answer_key_filter_value(has_correct_answer_label),
+        "question_count": int(question_count),
+        "include_answer_key": bool(include_answer_key),
+        "alias": alias,
+        "watermark_text": watermark_text,
+        "random_seed": random_seed or None,
+    }
+
+
+def _render_exam_report(st: Any, report: Any) -> None:
+    data = _object_to_dict(report)
+    status = data.get("status", "unknown")
+    generation_id = data.get("generation_id", "unknown")
+
+    st.write(f"Generation ID: `{generation_id}`")
+    st.write(f"Status: `{status}`")
+    cols = st.columns(2)
+    cols[0].metric("Disponibles", data.get("question_count_available", 0))
+    cols[1].metric("Seleccionadas", data.get("question_count_selected", 0))
+
+    _render_messages(st, "Errores de generacion", data.get("errors", []), "error")
+    _render_messages(
+        st,
+        "Warnings de generacion",
+        data.get("warnings", []),
+        "warning",
+    )
+
+    if status != "success":
+        st.error("La generacion no se completo correctamente.")
+        return
+
+    pdf_path = data.get("output_pdf_path")
+    if not pdf_path:
+        st.success("PDF generado.")
+        return
+
+    path = Path(str(pdf_path))
+    if path.is_file():
+        st.success("PDF generado.")
+        st.download_button(
+            "Descargar PDF",
+            data=path.read_bytes(),
+            file_name=path.name,
+            mime="application/pdf",
+        )
+    else:
+        st.warning("El reporte indica exito, pero el PDF no se encontro en disco.")
+
+
+def _load_bank_filter_options(
+    st: Any,
+    settings: WorkbenchSettings,
+    filters: dict[str, Any],
+) -> dict[str, list[Any]]:
+    from admilab.bank import get_bank_filter_options
+
+    try:
+        return get_bank_filter_options(filters, db_path=settings.db_path)
+    except Exception as exc:
+        st.warning(f"No se pudieron cargar filtros del banco: {exc}")
+        return {}
+
+
+def _count_available_questions(
+    settings: WorkbenchSettings,
+    request: dict[str, Any],
+) -> int:
+    from admilab.bank import count_bank_questions
+
+    return count_bank_questions(request, db_path=settings.db_path)
+
+
+def _select_optional_value(
+    st: Any,
+    label: str,
+    options: list[Any],
+    *,
+    key: str,
+) -> str | None:
+    values = [""] + [str(option) for option in options]
+    selected = st.selectbox(label, options=values, key=key)
+    return selected or None
+
+
+def _answer_key_filter_value(label: str) -> bool | None:
+    if label == "con clave":
+        return True
+    if label == "sin clave":
+        return False
+    return None
 
 
 def _render_question_import_messages(st: Any, question_results: Any) -> None:
