@@ -18,6 +18,13 @@ from .questions_schema import (
     validate_questions_list,
     validate_questions_payload,
 )
+from .image_validator import (
+    ImageValidationResult,
+    calculate_sha256,
+    image_exists_in_zip,
+    read_image_bytes_from_zip,
+    validate_image_in_zip,
+)
 from .zip_safety import (
     SafeZipEntry,
     ZipSafetyResult,
@@ -32,6 +39,7 @@ from .zip_safety import (
 
 __all__ = [
     "CandidateRecord",
+    "ImageValidationResult",
     "ImportReport",
     "ImportStatus",
     "ImportSummary",
@@ -42,13 +50,17 @@ __all__ = [
     "ValidationMessage",
     "ValidationSeverity",
     "ZipSafetyResult",
+    "calculate_sha256",
+    "image_exists_in_zip",
     "is_safe_zip_member_name",
     "is_zip_readable",
     "list_safe_zip_entries",
     "list_safe_zip_names",
     "normalize_zip_member_name",
     "parse_questions_json",
+    "read_image_bytes_from_zip",
     "validate_document",
+    "validate_image_in_zip",
     "validate_question_entry",
     "validate_questions_list",
     "validate_questions_payload",
