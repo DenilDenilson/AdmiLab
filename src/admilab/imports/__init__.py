@@ -48,6 +48,7 @@ from .storage import (
     write_candidates_json,
     write_import_report,
 )
+from .package_importer import import_chatgpt_package
 from .zip_safety import (
     SafeZipEntry,
     ZipSafetyResult,
@@ -87,6 +88,7 @@ __all__ = [
     "ensure_import_storage_dirs",
     "get_import_storage_paths",
     "image_exists_in_zip",
+    "import_chatgpt_package",
     "is_safe_zip_member_name",
     "is_zip_readable",
     "list_safe_zip_entries",
