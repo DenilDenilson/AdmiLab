@@ -119,6 +119,6 @@ venv/bin/streamlit run src/admilab/review/app.py
 
 ## 003-question-bank
 
-The first bank contracts cover T002 model/report serialization and T003 reviewed
-candidate loading. They do not test SQLite sync, image copying, or filtered
-queries yet.
+The first bank contracts cover T002 model/report serialization, T003 reviewed
+candidate loading, and T004 SQLite schema initialization. They do not test sync,
+image copying, or filtered queries yet.

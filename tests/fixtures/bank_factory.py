@@ -159,11 +159,59 @@ def all_bank_text(payload: Any) -> str:
     return json.dumps(payload, ensure_ascii=True, sort_keys=True).lower()
 
 
+def bank_db_path(tmp_path: Path) -> Path:
+    return data_dir(tmp_path) / "approved" / "question_bank.sqlite"
+
+
+def sqlite_question_row(**overrides: Any) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "bank_question_id": TEST_BANK_QUESTION_ID,
+        "import_id": TEST_IMPORT_ID,
+        "candidate_id": "candidate-q001",
+        "external_id": "q001",
+        "source_name": "UNI sample exam",
+        "source_type": "exam",
+        "source_path": "data/raw/uni-sample.pdf",
+        "source_url": None,
+        "institution": "UNI",
+        "university": "UNI",
+        "question_number": "1",
+        "question_year": 2024,
+        "exam_period": "2024-I",
+        "course": "matematica",
+        "topic": "algebra",
+        "subtopic": "ecuaciones",
+        "difficulty": "intermedio",
+        "correct_answer": "A",
+        "has_correct_answer": 1,
+        "bank_image_path": "data/approved/images/abc123_q001.png",
+        "original_image_path": "data/candidates/test-import/images/original_q001.png",
+        "review_current_image_path": "data/reviewed/test-import/images/reviewed_q001.png",
+        "image_sha256": "abc123",
+        "statement": "Pregunta auxiliar.",
+        "alternatives_json": '["A", "B", "C", "D", "E"]',
+        "solution": "Solucion auxiliar.",
+        "review_status": "approved",
+        "bank_status": "active",
+        "reviewed_at": "2026-05-30T12:00:00+00:00",
+        "reviewed_by": "mary",
+        "license_status": "needs_review",
+        "legal_notes": "Pendiente de revision comercial.",
+        "source_payload_json": "{}",
+        "created_at": "2026-05-30T12:05:00+00:00",
+        "updated_at": "2026-05-30T12:05:00+00:00",
+        "synced_at": "2026-05-30T12:05:00+00:00",
+    }
+    data.update(overrides)
+    return data
+
+
 __all__ = [
     "TEST_BANK_IMPORT_ID",
     "TEST_BANK_QUESTION_ID",
     "TEST_IMPORT_ID",
     "all_bank_text",
+    "bank_db_path",
     "bank_filters_kwargs",
     "bank_question_kwargs",
     "data_dir",
@@ -171,6 +219,7 @@ __all__ = [
     "reviewed_candidate",
     "reviewed_candidates_file",
     "reviewed_import_dir",
+    "sqlite_question_row",
     "write_json",
     "write_reviewed_candidates",
 ]
