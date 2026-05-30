@@ -1,0 +1,807 @@
+schema_version: 1
+
+university:
+  id: uni
+  name: Universidad Nacional de Ingeniería
+  country: PE
+  exam: admision_uni
+
+status: draft
+language: es
+
+classification_rules:
+  allow_only_defined_values: true
+  unknown_value_policy: needs_review
+  min_confidence_for_suggestion: 0.70
+  min_confidence_for_auto_accept: null
+
+difficulty_levels:
+  - id: basico
+    name: Básico
+  - id: intermedio
+    name: Intermedio
+  - id: avanzado
+    name: Avanzado
+  - id: reto
+    name: Reto
+
+review_statuses:
+  - pending
+  - approved
+  - rejected
+  - needs_fix
+
+course_groups:
+  aptitud_academica:
+    name: Aptitud Académica
+    courses:
+      - razonamiento_matematico
+      - razonamiento_verbal
+
+  humanidades:
+    name: Humanidades
+    courses:
+      - comunicacion_y_lengua
+      - literatura
+      - historia_del_peru_y_del_mundo
+      - geografia_y_desarrollo_nacional
+      - economia
+      - ingles
+      - filosofia
+      - logica
+      - psicologia
+
+  matematica:
+    name: Matemática
+    courses:
+      - aritmetica
+      - algebra
+      - geometria
+      - trigonometria
+
+  ciencias:
+    name: Ciencias
+    courses:
+      - fisica
+      - quimica
+      
+courses:
+  razonamiento_matematico:
+    name: Razonamiento Matemático
+    aliases:
+    - RM
+    - Aptitud matemática
+    - Razonamiento lógico matemático
+    topics:
+      razonamiento_logico:
+        name: Razonamiento lógico
+        aliases:
+        - lógica
+        - lógica proposicional
+        subtopics:
+          proposiciones:
+            name: Proposiciones
+          conectivos_logicos:
+            name: Conectivos lógicos
+          tablas_de_verdad:
+            name: Tablas de verdad
+          cuantificadores:
+            name: Cuantificadores
+          deduccion_logica:
+            name: Deducción lógica
+      sucesiones_y_series:
+        name: Sucesiones y series
+        subtopics:
+          sucesiones_numericas:
+            name: Sucesiones numéricas
+          sucesiones_literales:
+            name: Sucesiones literales
+          series_graficas:
+            name: Series gráficas
+          patrones:
+            name: Patrones
+      planteo_de_ecuaciones:
+        name: Planteo de ecuaciones
+        subtopics:
+          edades:
+            name: Edades
+          moviles:
+            name: Móviles
+          trabajo:
+            name: Trabajo
+          mezclas:
+            name: Mezclas
+          relojes:
+            name: Relojes
+          calendarios:
+            name: Calendarios
+      conteo:
+        name: Conteo
+        subtopics:
+          principio_multiplicativo:
+            name: Principio multiplicativo
+          permutaciones:
+            name: Permutaciones
+          combinaciones:
+            name: Combinaciones
+          distribuciones:
+            name: Distribuciones
+      operadores_matematicos:
+        name: Operadores matemáticos
+        subtopics:
+          operadores_definidos:
+            name: Operadores definidos
+          operaciones_binarias:
+            name: Operaciones binarias
+          tablas_de_operacion:
+            name: Tablas de operación
+  razonamiento_verbal:
+    name: Razonamiento Verbal
+    aliases:
+    - RV
+    - Aptitud verbal
+    topics:
+      comprension_lectora:
+        name: Comprensión lectora
+        subtopics:
+          idea_principal:
+            name: Idea principal
+          inferencias:
+            name: Inferencias
+          tema_y_titulo:
+            name: Tema y título
+          tono_e_intencion:
+            name: Tono e intención
+          textos_continuos:
+            name: Textos continuos
+          textos_discontinuos:
+            name: Textos discontinuos
+      relaciones_semanticas:
+        name: Relaciones semánticas
+        subtopics:
+          sinonimia:
+            name: Sinonimia
+          antonimia:
+            name: Antonimia
+          analogias:
+            name: Analogías
+          terminos_excluidos:
+            name: Términos excluidos
+      coherencia_y_cohesion:
+        name: Coherencia y cohesión
+        subtopics:
+          conectores:
+            name: Conectores
+          oraciones_incompletas:
+            name: Oraciones incompletas
+          plan_de_redaccion:
+            name: Plan de redacción
+          eliminacion_de_oraciones:
+            name: Eliminación de oraciones
+  humanidades:
+    name: Humanidades
+    aliases:
+    - Humanidades UNI
+    - Cultura general
+    - Aptitud Académica y Humanidades
+    topics:
+      comunicacion_y_lengua:
+        name: Comunicación y Lengua
+        aliases:
+        - Comunicación
+        - Lengua
+        - Lenguaje
+        - Gramática
+        subtopics:
+          ortografia:
+            name: Ortografía
+            subtopics:
+              acentuacion:
+                name: Acentuación
+              uso_de_grafias:
+                name: Uso de grafías
+              mayusculas:
+                name: Mayúsculas
+              puntuacion:
+                name: Puntuación
+          gramatica:
+            name: Gramática
+            subtopics:
+              morfologia:
+                name: Morfología
+              sintaxis:
+                name: Sintaxis
+              categorias_gramaticales:
+                name: Categorías gramaticales
+              oracion_simple:
+                name: Oración simple
+              oracion_compuesta:
+                name: Oración compuesta
+          semantica:
+            name: Semántica
+            subtopics:
+              significado:
+                name: Significado
+              relaciones_semanticas:
+                name: Relaciones semánticas
+              precision_lexica:
+                name: Precisión léxica
+          redaccion:
+            name: Redacción
+            subtopics:
+              coherencia:
+                name: Coherencia
+              cohesion:
+                name: Cohesión
+              conectores:
+                name: Conectores
+              vicios_del_lenguaje:
+                name: Vicios del lenguaje
+      literatura:
+        name: Literatura
+        subtopics:
+          teoria_literaria:
+            name: Teoría literaria
+          literatura_universal:
+            name: Literatura universal
+          literatura_espanola:
+            name: Literatura española
+          literatura_latinoamericana:
+            name: Literatura latinoamericana
+          literatura_peruana:
+            name: Literatura peruana
+      historia_del_peru_y_del_mundo:
+        name: Historia del Perú y del Mundo
+        aliases:
+        - Historia del Perú
+        - Historia universal
+        subtopics:
+          prehistoria_y_hominizacion:
+            name: Prehistoria y proceso de hominización
+          poblamiento_de_america:
+            name: Poblamiento de América
+          culturas_antiguas:
+            name: Culturas antiguas
+          cultura_andina_y_tahuantinsuyo:
+            name: Cultura andina y Tahuantinsuyo
+          edad_media_y_mundo_moderno:
+            name: Edad Media y mundo moderno
+          virreinato_y_colonia:
+            name: Virreinato y dominio colonial
+          emancipacion_e_independencia:
+            name: Emancipación e independencia
+          republica_peruana:
+            name: República peruana
+          siglo_xx_y_mundo_contemporaneo:
+            name: Siglo XX y mundo contemporáneo
+          peru_contemporaneo:
+            name: Perú contemporáneo
+      geografia_y_desarrollo_nacional:
+        name: Geografía y Desarrollo Nacional
+        aliases:
+        - Geografía
+        - Desarrollo Nacional
+        subtopics:
+          teoria_geografica:
+            name: Teoría geográfica y localización
+          cartografia:
+            name: Cartografía y representación del espacio geográfico
+          ecosistemas_y_desarrollo_sostenible:
+            name: Ecosistemas y desarrollo sostenible
+          areas_protegidas:
+            name: Áreas protegidas del Perú
+          geomorfologia_del_peru:
+            name: Geomorfología del Perú
+          mar_peruano:
+            name: Mar peruano
+          recursos_hidricos:
+            name: Agua como recurso del Perú
+          regiones_y_ecorregiones:
+            name: Regiones naturales y ecorregiones
+          actividades_economicas:
+            name: Actividades económicas
+          geografia_humana:
+            name: Geografía humana
+          geopolitica_del_peru:
+            name: El Perú en el contexto geopolítico
+          estado_y_democracia:
+            name: Estado, democracia y participación ciudadana
+          diversidad_cultural:
+            name: Diversidad cultural del Perú
+      economia:
+        name: Economía
+        subtopics:
+          conceptos_basicos:
+            name: Conceptos básicos
+          oferta_y_demanda:
+            name: Oferta y demanda
+          mercado:
+            name: Mercado
+          dinero:
+            name: Dinero
+          inflacion:
+            name: Inflación
+          sistema_financiero:
+            name: Sistema financiero
+      ingles:
+        name: Inglés
+        aliases:
+        - English
+        subtopics:
+          nivel_basico:
+            name: Nivel básico
+          tiempos_verbales:
+            name: Tiempos verbales
+          modal_verbs:
+            name: Modal verbs
+          comparativos_y_superlativos:
+            name: Comparativos y superlativos
+          condicionales:
+            name: Condicionales
+          vocabulario:
+            name: Vocabulario
+      filosofia:
+        name: Filosofía
+        subtopics:
+          origen_y_disciplinas:
+            name: Origen, definición y disciplinas filosóficas
+          filosofia_antigua:
+            name: Filosofía antigua
+          filosofia_moderna:
+            name: Filosofía moderna
+          filosofia_contemporanea:
+            name: Filosofía contemporánea
+          axiologia:
+            name: Axiología
+          etica_y_politica:
+            name: Ética y política
+          gnoseologia:
+            name: Gnoseología
+          epistemologia:
+            name: Epistemología
+      logica:
+        name: Lógica
+        subtopics:
+          proposiciones:
+            name: Proposiciones
+          formalizacion:
+            name: Formalización de proposiciones
+          tablas_de_verdad:
+            name: Tablas de verdad
+          tautologia_consistencia_contradiccion:
+            name: Tautología, consistencia y contradicción
+          inferencia:
+            name: Inferencia
+          silogismo:
+            name: Silogismo categórico
+      psicologia:
+        name: Psicología
+        subtopics:
+          definicion_objetivos_y_metodos:
+            name: Definición, objetivos y métodos
+          bases_biologicas_del_comportamiento:
+            name: Bases biológicas del comportamiento
+          procesos_cognitivos:
+            name: Procesos cognitivos
+          aprendizaje:
+            name: Aprendizaje
+          motivacion_y_afectividad:
+            name: Motivación y procesos afectivos
+          pensamiento_y_lenguaje:
+            name: Pensamiento y lenguaje
+          personalidad:
+            name: Personalidad
+          socializacion_y_liderazgo:
+            name: Socialización y liderazgo
+          sexualidad_y_salud_psicologica:
+            name: Sexualidad y salud psicológica
+  geometria:
+    name: Geometría
+    topics:
+      angulos:
+        name: Ángulos
+      triangulos:
+        name: Triángulos
+      congruencia_y_semejanza:
+        name: Congruencia y semejanza
+      poligonos:
+        name: Polígonos
+      circunferencia:
+        name: Circunferencia
+      areas_planas:
+        name: Áreas planas
+      geometria_del_espacio:
+        name: Geometría del espacio
+      volumenes:
+        name: Volúmenes
+      geometria_analitica:
+        name: Geometría analítica
+        subtopics:
+          plano_cartesiano:
+            name: Plano cartesiano
+          recta:
+            name: Recta
+          circunferencia_analitica:
+            name: Circunferencia analítica
+          parabola:
+            name: Parábola
+          elipse:
+            name: Elipse
+          hiperbola:
+            name: Hipérbola
+    aliases:
+    - Geo
+    - Geometría UNI
+  trigonometria:
+    name: Trigonometría
+    topics:
+      razones_trigonometricas:
+        name: Razones trigonométricas
+      circunferencia_trigonometrica:
+        name: Circunferencia trigonométrica
+      identidades_trigonometricas:
+        name: Identidades trigonométricas
+      ecuaciones_trigonometricas:
+        name: Ecuaciones trigonométricas
+      resolucion_de_triangulos:
+        name: Resolución de triángulos
+    aliases:
+    - Trigonometría UNI
+    - Trigo
+  algebra:
+    name: Álgebra
+    topics:
+      expresiones_algebraicas:
+        name: Expresiones algebraicas
+      productos_notables:
+        name: Productos notables
+      factorizacion:
+        name: Factorización
+      polinomios:
+        name: Polinomios
+      ecuaciones:
+        name: Ecuaciones
+      inecuaciones:
+        name: Inecuaciones
+      sistemas_de_ecuaciones:
+        name: Sistemas de ecuaciones
+      valor_absoluto:
+        name: Valor absoluto
+      funciones:
+        name: Funciones
+      funcion_lineal:
+        name: Función lineal
+      funcion_cuadratica:
+        name: Función cuadrática
+      funcion_exponencial:
+        name: Función exponencial
+      funcion_logaritmica:
+        name: Función logarítmica
+      matrices:
+        name: Matrices
+      determinantes:
+        name: Determinantes
+    aliases:
+    - Álgebra UNI
+    - Algebra
+  aritmetica:
+    name: Aritmética
+    topics:
+      numeros_enteros:
+        name: Números enteros
+      divisibilidad:
+        name: Divisibilidad
+      mcd_mcm:
+        name: MCD y MCM
+      numeros_racionales:
+        name: Números racionales
+      razones_y_proporciones:
+        name: Razones y proporciones
+      porcentajes:
+        name: Porcentajes
+      regla_de_tres:
+        name: Regla de tres
+      promedios:
+        name: Promedios
+      interes:
+        name: Interés
+      estadistica:
+        name: Estadística
+      probabilidad:
+        name: Probabilidad
+    aliases:
+    - Aritmética UNI
+    - Aritmetica
+  fisica:
+    name: Física
+    aliases:
+    - Fisica
+    topics:
+      cinematica:
+        name: Cinemática
+        subtopics:
+          mru:
+            name: Movimiento rectilíneo uniforme
+            aliases:
+            - MRU
+          mruv:
+            name: Movimiento rectilíneo uniformemente variado
+            aliases:
+            - MRUV
+          caida_libre:
+            name: Caída libre
+          movimiento_parabolico:
+            name: Movimiento parabólico
+          movimiento_circular:
+            name: Movimiento circular
+      dinamica:
+        name: Dinámica
+        subtopics:
+          leyes_de_newton:
+            name: Leyes de Newton
+          rozamiento:
+            name: Rozamiento
+          plano_inclinado:
+            name: Plano inclinado
+          poleas:
+            name: Poleas
+          fuerza_centripeta:
+            name: Fuerza centrípeta
+      estatica:
+        name: Estática
+        subtopics:
+          equilibrio_de_particula:
+            name: Equilibrio de partícula
+          equilibrio_de_cuerpo_rigido:
+            name: Equilibrio de cuerpo rígido
+          momento_de_fuerza:
+            name: Momento de fuerza
+          centro_de_masa:
+            name: Centro de masa
+      trabajo_energia_potencia:
+        name: Trabajo, energía y potencia
+        subtopics:
+          trabajo_mecanico:
+            name: Trabajo mecánico
+          energia_cinetica:
+            name: Energía cinética
+          energia_potencial:
+            name: Energía potencial
+          conservacion_de_energia:
+            name: Conservación de la energía
+          potencia:
+            name: Potencia
+      cantidad_de_movimiento:
+        name: Cantidad de movimiento
+        subtopics:
+          impulso:
+            name: Impulso
+          momentum:
+            name: Cantidad de movimiento
+          choques:
+            name: Choques
+          conservacion_del_momentum:
+            name: Conservación del momentum
+      oscilaciones_y_ondas:
+        name: Oscilaciones y ondas
+        subtopics:
+          movimiento_armonico_simple:
+            name: Movimiento armónico simple
+          pendulo:
+            name: Péndulo
+          ondas_mecanicas:
+            name: Ondas mecánicas
+          sonido:
+            name: Sonido
+      fluidos:
+        name: Fluidos
+        subtopics:
+          hidrostatica:
+            name: Hidrostática
+          presion:
+            name: Presión
+          principio_de_pascal:
+            name: Principio de Pascal
+          principio_de_arquimedes:
+            name: Principio de Arquímedes
+          hidrodinamica:
+            name: Hidrodinámica
+      calor_y_termodinamica:
+        name: Calor y termodinámica
+        subtopics:
+          temperatura:
+            name: Temperatura
+          dilatacion:
+            name: Dilatación
+          calorimetria:
+            name: Calorimetría
+          gases_ideales:
+            name: Gases ideales
+          leyes_de_la_termodinamica:
+            name: Leyes de la termodinámica
+      electricidad:
+        name: Electricidad
+        subtopics:
+          electrostatica:
+            name: Electrostática
+          campo_electrico:
+            name: Campo eléctrico
+          potencial_electrico:
+            name: Potencial eléctrico
+          corriente_electrica:
+            name: Corriente eléctrica
+          circuitos_electricos:
+            name: Circuitos eléctricos
+          capacitores:
+            name: Capacitores
+      magnetismo:
+        name: Magnetismo
+        subtopics:
+          campo_magnetico:
+            name: Campo magnético
+          fuerza_magnetica:
+            name: Fuerza magnética
+          induccion_electromagnetica:
+            name: Inducción electromagnética
+      optica:
+        name: Óptica
+        subtopics:
+          reflexion:
+            name: Reflexión
+          refraccion:
+            name: Refracción
+          espejos:
+            name: Espejos
+          lentes:
+            name: Lentes
+          instrumentos_opticos:
+            name: Instrumentos ópticos
+  quimica:
+    name: Química
+    aliases:
+    - Quimica
+    topics:
+      materia_y_medicion:
+        name: Materia y medición
+        subtopics:
+          propiedades_de_la_materia:
+            name: Propiedades de la materia
+          unidades_y_conversiones:
+            name: Unidades y conversiones
+          densidad:
+            name: Densidad
+          cifras_significativas:
+            name: Cifras significativas
+      estructura_atomica:
+        name: Estructura atómica
+        subtopics:
+          modelos_atomicos:
+            name: Modelos atómicos
+          particulas_subatomicas:
+            name: Partículas subatómicas
+          numeros_cuanticos:
+            name: Números cuánticos
+          configuracion_electronica:
+            name: Configuración electrónica
+      tabla_periodica:
+        name: Tabla periódica
+        subtopics:
+          propiedades_periodicas:
+            name: Propiedades periódicas
+          grupos_y_periodos:
+            name: Grupos y periodos
+          metales_no_metales:
+            name: Metales y no metales
+      enlace_quimico:
+        name: Enlace químico
+        subtopics:
+          enlace_ionico:
+            name: Enlace iónico
+          enlace_covalente:
+            name: Enlace covalente
+          enlace_metalico:
+            name: Enlace metálico
+          geometria_molecular:
+            name: Geometría molecular
+          polaridad:
+            name: Polaridad
+      nomenclatura_inorganica:
+        name: Nomenclatura inorgánica
+        subtopics:
+          oxidos:
+            name: Óxidos
+          hidroxidos:
+            name: Hidróxidos
+          acidos:
+            name: Ácidos
+          sales:
+            name: Sales
+          hidruros:
+            name: Hidruros
+      reacciones_quimicas:
+        name: Reacciones químicas
+        subtopics:
+          balanceo:
+            name: Balanceo
+          tipos_de_reacciones:
+            name: Tipos de reacciones
+          estequiometria:
+            name: Estequiometría
+          reactivo_limitante:
+            name: Reactivo limitante
+          rendimiento:
+            name: Rendimiento
+      soluciones:
+        name: Soluciones
+        subtopics:
+          concentracion:
+            name: Concentración
+          molaridad:
+            name: Molaridad
+          normalidad:
+            name: Normalidad
+          dilucion:
+            name: Dilución
+          mezclas_de_soluciones:
+            name: Mezclas de soluciones
+      equilibrio_y_acido_base:
+        name: Equilibrio y ácido-base
+        subtopics:
+          equilibrio_quimico:
+            name: Equilibrio químico
+          ph_poh:
+            name: pH y pOH
+          acidos_y_bases:
+            name: Ácidos y bases
+          neutralizacion:
+            name: Neutralización
+      redox_y_electroquimica:
+        name: Redox y electroquímica
+        subtopics:
+          oxidacion_reduccion:
+            name: Oxidación-reducción
+          numero_de_oxidacion:
+            name: Número de oxidación
+          pilas:
+            name: Pilas
+          electrolisis:
+            name: Electrólisis
+      quimica_organica:
+        name: Química orgánica
+        subtopics:
+          hidrocarburos:
+            name: Hidrocarburos
+          alcanos_alquenos_alquinos:
+            name: Alcanos, alquenos y alquinos
+          funciones_organicas:
+            name: Funciones orgánicas
+          isomeria:
+            name: Isomería
+
+tags:
+  visual:
+    - contains_graph
+    - contains_table
+    - contains_diagram
+    - contains_formula
+    - contains_image
+  cognitive:
+    - direct_application
+    - multi_step
+    - conceptual
+    - calculation
+    - interpretation
+  source:
+    - official_exam
+    - academy_material
+    - book
+    - mock_exam
+    - unknown_source
+
+license_statuses:
+  - unknown
+  - own
+  - authorized
+  - public_reference
+  - needs_review
+  - restricted
