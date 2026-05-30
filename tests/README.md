@@ -137,4 +137,5 @@ the package does not yet export a public generation/CLI API, and `requirements.t
 declares PyMuPDF. T002 covers JSON-ready serialization for generation requests,
 filters, selected questions, reports, manifests, and exam messages. T003 covers
 request validation, normalization, local limits, text sanitization, and rejection
-of exact question-ID selectors.
+of exact question-ID selectors. T004 covers the exam question pool over the
+approved bank, including filters and exclusion of restricted licenses.

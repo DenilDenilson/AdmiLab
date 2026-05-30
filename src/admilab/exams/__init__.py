@@ -17,10 +17,16 @@ from .request_validator import (
     ExamRequestValidationResult,
     validate_exam_generation_request,
 )
+from .selector import (
+    EXAM_FILTER_FIELDS,
+    RESTRICTED_LICENSE_STATUS,
+    list_exam_candidate_questions,
+)
 
 __all__ = [
     "DEFAULT_MAX_QUESTIONS_PER_EXAM",
     "EXAM_GENERATION_STATUSES",
+    "EXAM_FILTER_FIELDS",
     "EXACT_SELECTOR_FIELDS",
     "ExamFilters",
     "ExamGenerationReport",
@@ -30,6 +36,8 @@ __all__ = [
     "ExamMessage",
     "ExamMessageSeverity",
     "ExamRequestValidationResult",
+    "RESTRICTED_LICENSE_STATUS",
     "SelectedQuestion",
+    "list_exam_candidate_questions",
     "validate_exam_generation_request",
 ]
