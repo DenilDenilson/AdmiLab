@@ -1,0 +1,305 @@
+"""Base PDF builder for local exam generation."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .models import ExamFilters, ExamGenerationRequest, ExamMessage
+
+
+A4_WIDTH = 595
+A4_HEIGHT = 842
+PDF_TITLE = "AdmiLab Exam"
+_DISPLAY_FIELDS = (
+    "university",
+    "question_count",
+    "course",
+    "topic",
+    "subtopic",
+    "difficulty",
+    "source_name",
+    "question_year",
+    "exam_period",
+    "has_correct_answer",
+    "include_answer_key",
+)
+
+
+@dataclass
+class BaseExamPdfBuildResult:
+    """JSON-ready result for the base exam PDF builder."""
+
+    output_pdf_path: str | None = None
+    page_count: int = 0
+    errors: list[ExamMessage] = field(default_factory=list)
+    warnings: list[ExamMessage] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ok": self.ok,
+            "output_pdf_path": self.output_pdf_path,
+            "page_count": self.page_count,
+            "errors": [error.to_dict() for error in self.errors],
+            "warnings": [warning.to_dict() for warning in self.warnings],
+        }
+
+
+def build_base_exam_pdf(
+    *,
+    output_pdf_path: str | Path,
+    generation_id: str,
+    generated_at: str | datetime | None = None,
+    request: ExamGenerationRequest | ExamFilters | dict[str, Any] | None = None,
+    alias: str | None = None,
+    watermark_text: str | None = None,
+) -> BaseExamPdfBuildResult:
+    """Build a simple cover-only A4 exam PDF."""
+
+    result = BaseExamPdfBuildResult(output_pdf_path=str(output_pdf_path))
+    safe_generation_id = _safe_text(generation_id, max_length=96)
+    if safe_generation_id is None:
+        result.errors.append(
+            _error("generation_id_required", "generation_id is required", "generation_id")
+        )
+        return result
+
+    request_data = _request_to_dict(request)
+    safe_alias = _safe_text(alias or request_data.get("alias"), max_length=80)
+    safe_watermark = _safe_text(
+        watermark_text or request_data.get("watermark_text"),
+        max_length=80,
+    )
+    generated_at_text = _format_generated_at(generated_at)
+    cover_lines = _cover_lines(
+        generation_id=safe_generation_id,
+        generated_at=generated_at_text,
+        request_data=request_data,
+        alias=safe_alias,
+    )
+
+    if _contains_forbidden_pdf_text(cover_lines):
+        result.errors.append(
+            _error(
+                "pdf_contains_forbidden_text",
+                "base PDF content must not expose internal question identifiers",
+                "request",
+            )
+        )
+        return result
+
+    try:
+        _write_base_pdf(
+            Path(output_pdf_path),
+            cover_lines=cover_lines,
+            watermark_text=safe_watermark or safe_alias,
+        )
+        result.page_count = _pdf_page_count(Path(output_pdf_path))
+    except Exception as exc:  # PyMuPDF raises several exception types.
+        result.errors.append(
+            _error(
+                "base_pdf_write_failed",
+                f"base exam PDF could not be written: {exc}",
+                "output_pdf_path",
+            )
+        )
+
+    return result
+
+
+def build_exam_pdf_base(
+    *,
+    output_pdf_path: str | Path,
+    generation_id: str,
+    generated_at: str | datetime | None = None,
+    request: ExamGenerationRequest | ExamFilters | dict[str, Any] | None = None,
+    alias: str | None = None,
+    watermark_text: str | None = None,
+) -> BaseExamPdfBuildResult:
+    """Alias for build_base_exam_pdf."""
+
+    return build_base_exam_pdf(
+        output_pdf_path=output_pdf_path,
+        generation_id=generation_id,
+        generated_at=generated_at,
+        request=request,
+        alias=alias,
+        watermark_text=watermark_text,
+    )
+
+
+def _write_base_pdf(
+    output_pdf_path: Path,
+    *,
+    cover_lines: list[str],
+    watermark_text: str | None,
+) -> None:
+    try:
+        import fitz
+    except ModuleNotFoundError as exc:
+        raise RuntimeError("PyMuPDF is required to build exam PDFs") from exc
+
+    output_pdf_path.parent.mkdir(parents=True, exist_ok=True)
+
+    document = fitz.open()
+    try:
+        page = document.new_page(width=A4_WIDTH, height=A4_HEIGHT)
+        margin = 56
+        y = 86
+
+        page.insert_text(
+            (margin, y),
+            "AdmiLab",
+            fontsize=26,
+            fontname="helv",
+            color=(0.10, 0.12, 0.16),
+        )
+        y += 42
+        page.insert_text(
+            (margin, y),
+            "Simulacro personalizado",
+            fontsize=18,
+            fontname="helv",
+            color=(0.18, 0.22, 0.28),
+        )
+        y += 44
+
+        body = "\n".join(cover_lines)
+        page.insert_textbox(
+            fitz.Rect(margin, y, A4_WIDTH - margin, A4_HEIGHT - 120),
+            body,
+            fontsize=11,
+            fontname="helv",
+            color=(0.12, 0.14, 0.18),
+            lineheight=1.25,
+        )
+
+        if watermark_text is not None:
+            page.insert_text(
+                (margin, A4_HEIGHT - 56),
+                watermark_text,
+                fontsize=9,
+                fontname="helv",
+                color=(0.55, 0.55, 0.55),
+            )
+
+        document.set_metadata({"title": PDF_TITLE})
+        document.save(output_pdf_path)
+    finally:
+        document.close()
+
+
+def _pdf_page_count(output_pdf_path: Path) -> int:
+    import fitz
+
+    with fitz.open(output_pdf_path) as document:
+        return int(document.page_count)
+
+
+def _cover_lines(
+    *,
+    generation_id: str,
+    generated_at: str,
+    request_data: dict[str, Any],
+    alias: str | None,
+) -> list[str]:
+    lines = [
+        f"Generation ID: {generation_id}",
+        f"Generated at: {generated_at}",
+    ]
+    if alias is not None:
+        lines.append(f"Alias: {alias}")
+
+    display_items = _display_request_items(request_data)
+    if display_items:
+        lines.append("")
+        lines.append("Filtros")
+        lines.extend(display_items)
+    return lines
+
+
+def _display_request_items(request_data: dict[str, Any]) -> list[str]:
+    items: list[str] = []
+    for field_name in _DISPLAY_FIELDS:
+        value = request_data.get(field_name)
+        if value is None:
+            continue
+        safe_value = _safe_text(value, max_length=120)
+        if safe_value is None:
+            continue
+        items.append(f"{_label(field_name)}: {safe_value}")
+    return items
+
+
+def _request_to_dict(
+    request: ExamGenerationRequest | ExamFilters | dict[str, Any] | None,
+) -> dict[str, Any]:
+    if request is None:
+        return {}
+    if isinstance(request, (ExamGenerationRequest, ExamFilters)):
+        return request.to_dict()
+    if isinstance(request, dict):
+        return dict(request)
+    if hasattr(request, "to_dict"):
+        data = request.to_dict()
+        if isinstance(data, dict):
+            return data
+    return {}
+
+
+def _format_generated_at(value: str | datetime | None) -> str:
+    if value is None:
+        return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    return _safe_text(value, max_length=80) or ""
+
+
+def _contains_forbidden_pdf_text(lines: list[str]) -> bool:
+    content = "\n".join(lines).lower()
+    return "bank_question_id" in content
+
+
+def _safe_text(value: Any, *, max_length: int) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    cleaned = "".join(
+        " " if character in "\n\r\t" else character
+        for character in text
+        if ord(character) >= 32 or character in "\n\r\t"
+    )
+    cleaned = " ".join(cleaned.split())
+    return cleaned[:max_length].rstrip() or None
+
+
+def _label(field_name: str) -> str:
+    return field_name.replace("_", " ").title()
+
+
+def _error(code: str, message: str, field_name: str) -> ExamMessage:
+    return ExamMessage(
+        severity="error",
+        code=code,
+        message=message,
+        field=field_name,
+    )
+
+
+__all__ = [
+    "A4_HEIGHT",
+    "A4_WIDTH",
+    "BaseExamPdfBuildResult",
+    "build_base_exam_pdf",
+    "build_exam_pdf_base",
+]

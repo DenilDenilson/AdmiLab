@@ -143,4 +143,5 @@ covers deterministic question selection, duplicate suppression, insufficient
 availability, and local positions. T006 covers selected-image validation for
 valid, missing, nonexistent, and corrupt image paths without creating PDFs. T007
 covers generation identity and output folder/path preparation without writing
-`exam.pdf` or `manifest.json`.
+`exam.pdf` or `manifest.json`. T008 covers base PDF creation/openability, cover
+metadata, alias/watermark text, and avoiding internal path/question-ID leaks.

@@ -25,6 +25,13 @@ from .output import (
     prepare_exam_output,
     prepare_exam_output_paths,
 )
+from .pdf_builder import (
+    A4_HEIGHT,
+    A4_WIDTH,
+    BaseExamPdfBuildResult,
+    build_base_exam_pdf,
+    build_exam_pdf_base,
+)
 from .request_validator import (
     DEFAULT_MAX_QUESTIONS_PER_EXAM,
     EXACT_SELECTOR_FIELDS,
@@ -40,6 +47,9 @@ from .selector import (
 )
 
 __all__ = [
+    "A4_HEIGHT",
+    "A4_WIDTH",
+    "BaseExamPdfBuildResult",
     "DEFAULT_EXAM_OUTPUT_DIR",
     "DEFAULT_MAX_QUESTIONS_PER_EXAM",
     "EXAM_GENERATION_STATUSES",
@@ -61,6 +71,8 @@ __all__ = [
     "RESTRICTED_LICENSE_STATUS",
     "SelectedQuestion",
     "SelectedQuestionImageValidationResult",
+    "build_base_exam_pdf",
+    "build_exam_pdf_base",
     "generate_exam_generation_id",
     "list_exam_candidate_questions",
     "prepare_exam_output",
