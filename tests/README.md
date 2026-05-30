@@ -124,4 +124,6 @@ candidate loading, T004 SQLite schema initialization, and T005 approved-candidat
 validation, T006 approved-image storage, T007 initial sync, T008 idempotent
 updates/deactivation, T009 active-bank queries, T010 counts/filter options,
 T011 import report JSON plus `bank_imports` persistence, and T012 local CLI
-contracts.
+contracts. T013 has a focused integration contract for reviewed sync, approved
+SQLite rows, query filters, idempotent re-sync, deactivation, and preservation
+of `data/candidates/` plus `data/reviewed/`.
