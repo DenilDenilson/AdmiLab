@@ -6,6 +6,7 @@ from .bank_validator import (
     SKIPPED_REVIEW_STATUSES,
     validate_reviewed_candidate_for_bank,
 )
+from .bank_importer import sync_reviewed_import_to_bank
 from .image_store import (
     APPROVED_IMAGES_DIRNAME,
     BankImageStoreResult,
@@ -63,5 +64,6 @@ __all__ = [
     "list_reviewed_imports",
     "load_reviewed_candidates_for_bank",
     "store_approved_candidate_image",
+    "sync_reviewed_import_to_bank",
     "validate_reviewed_candidate_for_bank",
 ]
