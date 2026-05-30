@@ -6,6 +6,11 @@ from .candidate_loader import (
     list_candidate_imports,
     load_candidates,
 )
+from .image_replacement import (
+    DEFAULT_REPLACEMENT_FILENAME,
+    ImageReplacementResult,
+    replace_candidate_image,
+)
 from .review_models import (
     VALID_REVIEW_STATUSES,
     ImageReplacementEvent,
@@ -44,7 +49,9 @@ from .taxonomy_options import (
 __all__ = [
     "APPROVED_REQUIRED_FIELDS",
     "CandidateLoadResult",
+    "DEFAULT_REPLACEMENT_FILENAME",
     "ImageReplacementEvent",
+    "ImageReplacementResult",
     "MAX_CORRECT_ANSWER_LENGTH",
     "REVIEWED_CANDIDATES_FILENAME",
     "REQUIRED_CANDIDATE_FIELDS",
@@ -70,6 +77,7 @@ __all__ = [
     "load_reviewed_candidates",
     "load_taxonomy_options",
     "merge_reviewed_candidates",
+    "replace_candidate_image",
     "reviewed_candidate_from_import",
     "validate_review",
 ]
