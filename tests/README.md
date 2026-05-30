@@ -134,4 +134,5 @@ does not add a separate runtime feature.
 
 The initial exam contracts cover T001 preparation: `admilab.exams` is importable,
 the package does not yet export a public generation/CLI API, and `requirements.txt`
-declares PyMuPDF.
+declares PyMuPDF. T002 covers JSON-ready serialization for generation requests,
+filters, selected questions, reports, manifests, and exam messages.
