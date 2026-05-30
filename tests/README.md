@@ -119,7 +119,6 @@ venv/bin/streamlit run src/admilab/review/app.py
 
 ## 003-question-bank
 
-The first bank contracts cover T002 model/report serialization only: exported
-bank statuses, `BankQuestion`, `BankQuestionFilters`, `BankQuestionResult`, and
-`BankImportReport`. They do not test SQLite sync, image copying, or filtered
+The first bank contracts cover T002 model/report serialization and T003 reviewed
+candidate loading. They do not test SQLite sync, image copying, or filtered
 queries yet.

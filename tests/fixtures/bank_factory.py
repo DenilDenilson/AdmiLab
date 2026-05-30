@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import dataclasses
+import json
+from pathlib import Path
 from typing import Any
 
 
 TEST_BANK_IMPORT_ID = "test-import-20260530T120000Z"
 TEST_IMPORT_ID = "test-import"
 TEST_BANK_QUESTION_ID = f"{TEST_IMPORT_ID}:candidate-q001"
+REVIEWED_CANDIDATES_FILENAME = "reviewed_candidates.json"
 
 
 def object_to_dict(value: Any) -> dict[str, Any]:
@@ -84,11 +87,90 @@ def bank_filters_kwargs(**overrides: Any) -> dict[str, Any]:
     return data
 
 
+def data_dir(tmp_path: Path) -> Path:
+    return tmp_path / "data"
+
+
+def reviewed_import_dir(
+    tmp_path: Path,
+    import_id: str = TEST_IMPORT_ID,
+) -> Path:
+    return data_dir(tmp_path) / "reviewed" / import_id
+
+
+def reviewed_candidates_file(
+    tmp_path: Path,
+    import_id: str = TEST_IMPORT_ID,
+) -> Path:
+    return reviewed_import_dir(tmp_path, import_id) / REVIEWED_CANDIDATES_FILENAME
+
+
+def reviewed_candidate(
+    external_id: str = "q001",
+    *,
+    import_id: str = TEST_IMPORT_ID,
+    review_status: str = "approved",
+    question_number: int = 1,
+    current_image_path: str = "data/reviewed/test-import/images/q001.png",
+) -> dict[str, Any]:
+    return {
+        "candidate_id": f"candidate-{external_id}",
+        "import_id": import_id,
+        "external_id": external_id,
+        "source_name": "UNI sample exam",
+        "source_type": "exam",
+        "university": "UNI",
+        "question_number": question_number,
+        "question_year": 2024,
+        "exam_period": "2024-I",
+        "course": "matematica",
+        "topic": "algebra",
+        "subtopic": "ecuaciones",
+        "difficulty": "intermedio",
+        "correct_answer": "A",
+        "current_image_path": current_image_path,
+        "original_image_path": "data/candidates/test-import/images/q001.png",
+        "review_status": review_status,
+        "reviewed_at": "2026-05-30T12:00:00+00:00",
+        "reviewed_by": "mary",
+        "license_status": "needs_review",
+    }
+
+
+def write_reviewed_candidates(
+    tmp_path: Path,
+    candidates: list[dict[str, Any]],
+    *,
+    import_id: str = TEST_IMPORT_ID,
+) -> Path:
+    path = reviewed_candidates_file(tmp_path, import_id)
+    write_json(path, candidates)
+    return path
+
+
+def write_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=True, indent=2, sort_keys=True)
+        handle.write("\n")
+
+
+def all_bank_text(payload: Any) -> str:
+    return json.dumps(payload, ensure_ascii=True, sort_keys=True).lower()
+
+
 __all__ = [
     "TEST_BANK_IMPORT_ID",
     "TEST_BANK_QUESTION_ID",
     "TEST_IMPORT_ID",
+    "all_bank_text",
     "bank_filters_kwargs",
     "bank_question_kwargs",
+    "data_dir",
     "object_to_dict",
+    "reviewed_candidate",
+    "reviewed_candidates_file",
+    "reviewed_import_dir",
+    "write_json",
+    "write_reviewed_candidates",
 ]
