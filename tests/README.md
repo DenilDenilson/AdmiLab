@@ -138,4 +138,6 @@ declares PyMuPDF. T002 covers JSON-ready serialization for generation requests,
 filters, selected questions, reports, manifests, and exam messages. T003 covers
 request validation, normalization, local limits, text sanitization, and rejection
 of exact question-ID selectors. T004 covers the exam question pool over the
-approved bank, including filters and exclusion of restricted licenses.
+approved bank, including filters and exclusion of restricted licenses. T005
+covers deterministic question selection, duplicate suppression, insufficient
+availability, and local positions.

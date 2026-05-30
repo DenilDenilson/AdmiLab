@@ -20,7 +20,9 @@ from .request_validator import (
 from .selector import (
     EXAM_FILTER_FIELDS,
     RESTRICTED_LICENSE_STATUS,
+    ExamQuestionSelectionResult,
     list_exam_candidate_questions,
+    select_exam_questions,
 )
 
 __all__ = [
@@ -35,9 +37,11 @@ __all__ = [
     "ExamManifest",
     "ExamMessage",
     "ExamMessageSeverity",
+    "ExamQuestionSelectionResult",
     "ExamRequestValidationResult",
     "RESTRICTED_LICENSE_STATUS",
     "SelectedQuestion",
     "list_exam_candidate_questions",
+    "select_exam_questions",
     "validate_exam_generation_request",
 ]
