@@ -164,14 +164,16 @@ it does not add a separate runtime feature.
 
 ## 004b-internal-streamlit-workbench
 
-The first workbench contracts cover T003 settings/path helpers and T005 safe ZIP
-upload helpers. They intentionally avoid importing Streamlit.
+The first workbench contracts cover T003 settings/path helpers, T005 safe ZIP
+upload helpers, T006 import orchestration from the workbench, and T009 approved
+bank sync orchestration. They intentionally avoid importing Streamlit.
 
 Expected public modules:
 
 ```python
 admilab.workbench.settings
 admilab.workbench.uploads
+admilab.workbench.actions
 ```
 
 Coverage by area:
@@ -186,3 +188,13 @@ Coverage by area:
   path-like names are rejected; uploaded bytes are saved only under
   `data/imports/packages/_workbench_uploads/` and are not extracted by the UI
   helper.
+- Import action: `import_uploaded_zip(upload, settings, ...)` stores the
+  uploaded ZIP through the safe upload helper, delegates to
+  `import_chatgpt_package(zip_path, data_dir, taxonomy_path)`, exposes the
+  importer report with `import_id`, `status`, and `summary`, and does not write
+  into `data/approved/` by itself.
+- Bank sync action: `sync_reviewed_import(import_id, settings, ...)` validates
+  `import_id` as a safe local identifier, delegates to
+  `sync_reviewed_import_to_bank(import_id, data_dir, taxonomy_path, db_path)`,
+  returns a report/summary object, and does not directly modify
+  `data/candidates/` or `data/reviewed/`.
