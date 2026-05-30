@@ -66,6 +66,27 @@ def count_bank_questions(
         return int(cursor.fetchone()[0])
 
 
+def get_bank_filter_options(
+    filters: QueryFilters = None,
+    *,
+    db_path: str | Path = DEFAULT_BANK_DB_PATH,
+) -> dict[str, list[Any]]:
+    """Return available filter values from active approved questions."""
+
+    filter_values = _filters_to_dict(filters)
+    option_fields = ("university", "course", "topic", "subtopic", "difficulty")
+
+    with closing(sqlite3.connect(Path(db_path))) as connection:
+        return {
+            field_name: _distinct_values(
+                connection,
+                column_name=_FILTER_COLUMNS[field_name],
+                filters=filter_values,
+            )
+            for field_name in option_fields
+        }
+
+
 def _filters_to_dict(
     filters: QueryFilters,
 ) -> dict[str, Any]:
@@ -116,6 +137,24 @@ def _where_clause(filters: dict[str, Any]) -> tuple[str, list[Any]]:
     return "WHERE " + " AND ".join(clauses), params
 
 
+def _distinct_values(
+    connection: sqlite3.Connection,
+    *,
+    column_name: str,
+    filters: dict[str, Any],
+) -> list[Any]:
+    where_sql, params = _where_clause(filters)
+    query = (
+        f"SELECT DISTINCT {column_name} FROM questions "
+        f"{where_sql} "
+        f"AND {column_name} IS NOT NULL "
+        f"AND {column_name} != '' "
+        f"ORDER BY {column_name} ASC"
+    )
+    cursor = connection.execute(query, params)
+    return [row[0] for row in cursor.fetchall()]
+
+
 def _limit_clause(filters: dict[str, Any]) -> tuple[str, list[Any]]:
     limit = _non_negative_int(filters.get("limit"))
     offset = _non_negative_int(filters.get("offset"))
@@ -161,5 +200,6 @@ def _bool_to_sql(value: Any) -> int:
 
 __all__ = [
     "count_bank_questions",
+    "get_bank_filter_options",
     "list_bank_questions",
 ]

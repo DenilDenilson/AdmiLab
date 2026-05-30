@@ -29,6 +29,7 @@ class BankQueriesContractTests(unittest.TestCase):
 
         self.assertTrue(hasattr(bank, "list_bank_questions"))
         self.assertTrue(hasattr(bank, "count_bank_questions"))
+        self.assertTrue(hasattr(bank, "get_bank_filter_options"))
 
     def test_list_bank_questions_defaults_to_active_approved_rows(self) -> None:
         from admilab.bank import list_bank_questions
@@ -123,6 +124,45 @@ class BankQueriesContractTests(unittest.TestCase):
             ),
         )
 
+    def test_filter_options_include_only_active_approved_values(self) -> None:
+        from admilab.bank import get_bank_filter_options
+
+        options = get_bank_filter_options(db_path=self.db_path)
+
+        self.assertEqual(["UNI", "UNMSM"], _option_values(options["university"]))
+        self.assertEqual(["fisica", "matematica"], _option_values(options["course"]))
+        self.assertEqual(
+            ["algebra", "cinematica", "geometria"],
+            _option_values(options["topic"]),
+        )
+        self.assertEqual(
+            ["ecuaciones", "mru", "triangulos"],
+            _option_values(options["subtopic"]),
+        )
+        self.assertEqual(
+            ["avanzado", "basico", "intermedio"],
+            _option_values(options["difficulty"]),
+        )
+        self.assertNotIn("INACTIVE_ONLY", _option_values(options["university"]))
+        self.assertNotIn("inactive_course", _option_values(options["course"]))
+
+    def test_filter_options_can_be_reduced_by_filters(self) -> None:
+        from admilab.bank import get_bank_filter_options
+
+        options = get_bank_filter_options({"university": "UNI"}, db_path=self.db_path)
+
+        self.assertEqual(["UNI"], _option_values(options["university"]))
+        self.assertEqual(["matematica"], _option_values(options["course"]))
+        self.assertEqual(["algebra", "geometria"], _option_values(options["topic"]))
+        self.assertEqual(
+            ["ecuaciones", "triangulos"],
+            _option_values(options["subtopic"]),
+        )
+        self.assertEqual(
+            ["avanzado", "intermedio"],
+            _option_values(options["difficulty"]),
+        )
+
     def _initialize_seed_bank(self) -> None:
         from admilab.bank import initialize_question_bank
 
@@ -187,14 +227,14 @@ class BankQueriesContractTests(unittest.TestCase):
                 external_id="q004",
                 source_name="Inactive source",
                 source_type="exam",
-                university="UNI",
+                university="INACTIVE_ONLY",
                 question_number="4",
                 question_year=2024,
                 exam_period="2024-I",
-                course="matematica",
-                topic="algebra",
-                subtopic="ecuaciones",
-                difficulty="intermedio",
+                course="inactive_course",
+                topic="inactive_topic",
+                subtopic="inactive_subtopic",
+                difficulty="inactive_difficulty",
                 correct_answer="D",
                 has_correct_answer=1,
                 bank_status="inactive",
@@ -208,6 +248,17 @@ class BankQueriesContractTests(unittest.TestCase):
 
 def _external_ids(rows: list[dict[str, Any]]) -> list[str]:
     return [str(row["external_id"]) for row in rows]
+
+
+def _option_values(options: list[Any]) -> list[str]:
+    values: list[str] = []
+    for option in options:
+        if isinstance(option, dict):
+            value = option.get("id", option.get("value", option.get("name")))
+        else:
+            value = option
+        values.append(str(value))
+    return sorted(values)
 
 
 def _insert_question(connection: sqlite3.Connection, row: dict[str, Any]) -> None:

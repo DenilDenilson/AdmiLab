@@ -25,7 +25,11 @@ from .models import (
     BankQuestionResultStatus,
     BankStatus,
 )
-from .queries import count_bank_questions, list_bank_questions
+from .queries import (
+    count_bank_questions,
+    get_bank_filter_options,
+    list_bank_questions,
+)
 from .reviewed_loader import (
     REVIEWED_CANDIDATES_FILENAME,
     ReviewedImportLoadResult,
@@ -62,6 +66,7 @@ __all__ = [
     "QuestionBankSchemaResult",
     "ReviewedImportLoadResult",
     "count_bank_questions",
+    "get_bank_filter_options",
     "initialize_question_bank",
     "list_bank_questions",
     "list_reviewed_imports",
