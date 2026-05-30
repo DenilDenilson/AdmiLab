@@ -165,8 +165,9 @@ it does not add a separate runtime feature.
 ## 004b-internal-streamlit-workbench
 
 The first workbench contracts cover T003 settings/path helpers, T005 safe ZIP
-upload helpers, T006 import orchestration from the workbench, and T009 approved
-bank sync orchestration. They intentionally avoid importing Streamlit.
+upload helpers, T006 import orchestration from the workbench, T009 approved
+bank sync orchestration, and T010-T012 exam filters/PDF generation from the
+workbench. They intentionally avoid importing Streamlit.
 
 Expected public modules:
 
@@ -198,3 +199,13 @@ Coverage by area:
   `sync_reviewed_import_to_bank(import_id, data_dir, taxonomy_path, db_path)`,
   returns a report/summary object, and does not directly modify
   `data/candidates/` or `data/reviewed/`.
+- Exam request action: `build_exam_request_from_form(form_state)` builds a
+  generation request only from the allowed UI fields, trims string values,
+  normalizes blank optional filters/labels to `None`, ignores UI-only fields,
+  and removes exact question selectors such as `bank_question_id`,
+  `bank_question_ids`, `question_ids`, and `selected_questions`.
+- Exam generation action: `generate_exam_from_workbench(form_state, settings,
+  ...)` builds the safe request, delegates to `generate_exam_pdf(request,
+  db_path=settings.db_path, output_dir=settings.data_dir / "generated")`, and
+  returns the generator report without exposing exact IDs or selected-question
+  lists in the public request.
