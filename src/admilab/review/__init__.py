@@ -25,6 +25,15 @@ from .review_storage import (
     merge_reviewed_candidates,
     reviewed_candidate_from_import,
 )
+from .taxonomy_options import (
+    TaxonomyOption,
+    TaxonomyOptionsResult,
+    get_course_options,
+    get_difficulty_options,
+    get_subtopic_options,
+    get_topic_options,
+    load_taxonomy_options,
+)
 
 __all__ = [
     "CandidateLoadResult",
@@ -39,11 +48,18 @@ __all__ = [
     "ReviewStatus",
     "ReviewSummary",
     "ReviewedCandidate",
+    "TaxonomyOption",
+    "TaxonomyOptionsResult",
     "VALID_REVIEW_STATUSES",
+    "get_course_options",
+    "get_difficulty_options",
+    "get_subtopic_options",
+    "get_topic_options",
     "list_candidate_imports",
     "load_candidates",
     "load_review_state",
     "load_reviewed_candidates",
+    "load_taxonomy_options",
     "merge_reviewed_candidates",
     "reviewed_candidate_from_import",
 ]
