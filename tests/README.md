@@ -133,7 +133,7 @@ does not add a separate runtime feature.
 ## 004-exam-pdf-generation
 
 The initial exam contracts cover T001 preparation: `admilab.exams` is importable,
-the package does not yet export a public generation/CLI API, and `requirements.txt`
+the package avoids legacy generation aliases/root CLI exports, and `requirements.txt`
 declares PyMuPDF. T002 covers JSON-ready serialization for generation requests,
 filters, selected questions, reports, manifests, and exam messages. T003 covers
 request validation, normalization, local limits, text sanitization, and rejection
@@ -151,3 +151,5 @@ T010 covers optional answer-key rendering, local answer numbering, `sin clave`
 for missing answers, and no internal IDs/paths in the key.
 T011 covers writing the internal manifest JSON with stable serialization,
 selected-question traceability, status/messages, and no PDF creation.
+T012 covers the local generation orchestrator over a temporary SQLite bank,
+including successful PDF/manifest creation, clean failures, and read-only bank use.

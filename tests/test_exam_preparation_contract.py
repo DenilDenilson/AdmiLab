@@ -11,11 +11,10 @@ class ExamPreparationContractTests(unittest.TestCase):
 
         self.assertEqual("admilab.exams", exams.__name__)
 
-    def test_t001_package_does_not_export_generation_or_cli_api_yet(self) -> None:
+    def test_t001_package_does_not_export_legacy_aliases_or_cli_api(self) -> None:
         exams = importlib.import_module("admilab.exams")
         unexpected_exports = [
             "generate_exam",
-            "generate_exam_pdf",
             "generate_pdf",
             "main",
         ]

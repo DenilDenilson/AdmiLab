@@ -1,5 +1,6 @@
 """Exam PDF generation package."""
 
+from .generator import generate_exam_pdf
 from .image_validator import (
     SelectedQuestionImageValidationResult,
     validate_selected_question_images,
@@ -82,6 +83,7 @@ __all__ = [
     "build_exam_pdf",
     "build_exam_pdf_base",
     "generate_exam_generation_id",
+    "generate_exam_pdf",
     "list_exam_candidate_questions",
     "prepare_exam_output",
     "prepare_exam_output_paths",
