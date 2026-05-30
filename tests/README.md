@@ -141,4 +141,6 @@ of exact question-ID selectors. T004 covers the exam question pool over the
 approved bank, including filters and exclusion of restricted licenses. T005
 covers deterministic question selection, duplicate suppression, insufficient
 availability, and local positions. T006 covers selected-image validation for
-valid, missing, nonexistent, and corrupt image paths without creating PDFs.
+valid, missing, nonexistent, and corrupt image paths without creating PDFs. T007
+covers generation identity and output folder/path preparation without writing
+`exam.pdf` or `manifest.json`.
