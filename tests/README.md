@@ -127,3 +127,5 @@ T011 import report JSON plus `bank_imports` persistence, and T012 local CLI
 contracts. T013 has a focused integration contract for reviewed sync, approved
 SQLite rows, query filters, idempotent re-sync, deactivation, and preservation
 of `data/candidates/` plus `data/reviewed/`.
+T014 is treated as an audit/closure checklist over the existing contracts; it
+does not add a separate runtime feature.

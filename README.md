@@ -311,6 +311,26 @@ El banco debe permitir filtrar por:
 - estado legal;
 - disponibilidad de respuesta correcta.
 
+Sincronización local actual:
+
+```bash
+PYTHONPATH=src python -m admilab.bank.bank_importer <import_id>
+```
+
+Opciones útiles:
+
+```bash
+PYTHONPATH=src python -m admilab.bank.bank_importer <import_id> \
+  --data-dir data \
+  --taxonomy-path taxonomy/uni.yaml \
+  --db-path data/approved/question_bank.sqlite
+```
+
+El comando lee `data/reviewed/<import_id>/reviewed_candidates.json`, importa
+solo preguntas `approved`, copia imágenes vigentes a `data/approved/images/`,
+actualiza `data/approved/question_bank.sqlite` y escribe un reporte en
+`data/approved/imports/`.
+
 ### 4. Generación de simulacros PDF
 
 El usuario elige filtros y cantidad.
