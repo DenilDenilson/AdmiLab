@@ -76,6 +76,43 @@ Coverage by area:
 - Image replacement: validates readable images, copies replacements into the
   reviewed images directory, records traceability, and rejects corrupt uploads.
 
-Manual Streamlit verification for this spec should confirm import selection,
-complete image display, dependent taxonomy selects, approve/reject/needs-fix
-actions, replacement image display, and persisted review artifacts.
+Automated tests do not exercise the interactive Streamlit runtime. Keep UI
+coverage manual unless a behavior can be tested through the pure review modules.
+
+Manual Streamlit verification for T009/T012:
+
+```bash
+venv/bin/streamlit run src/admilab/review/app.py
+```
+
+- Start from the project root with a small import under
+  `data/candidates/<import_id>/`.
+- Confirm the app lists only imports with `candidates.json` and lets the reviewer
+  open one import.
+- Confirm the question selector identifies records by `candidate_id`,
+  `external_id`, and original question number when available.
+- Confirm the main view shows the full current image, not only OCR or helper
+  text.
+- Confirm metadata, flags, validation errors/warnings, confidence fields,
+  classification reason, and `license_status` are visible to the reviewer.
+- Confirm editable fields include `course`, `topic`, `subtopic`, `difficulty`,
+  `correct_answer`, and `review_notes`.
+- Confirm topic options change after selecting a course, and subtopic options
+  change after selecting a topic.
+- Confirm missing or invalid taxonomy is visible and blocks approval.
+- Confirm invalid approval attempts show validation errors before persistence.
+- Save one candidate as `approved`, one as `rejected`, and one as `needs_fix`;
+  then reload the app and confirm those decisions persist.
+- Replace an image with a valid file and confirm the displayed image changes,
+  the replacement is copied under `data/reviewed/<import_id>/images/`, and
+  traceability records the original path, previous path, new path, reviewer, and
+  reason.
+- Try an invalid replacement image and confirm it is rejected without changing
+  `current_image_path`.
+- Review `data/reviewed/<import_id>/reviewed_candidates.json` and
+  `review_report.json` for stable JSON, updated counts, `reviewed_at`, and
+  `reviewed_by`.
+- Confirm `data/candidates/` remains unchanged and no files are written under
+  `data/approved/`.
+- Confirm the app does not expose PDF generation, Telegram, credits, payments,
+  B2B workflows, or approved-bank insertion.
