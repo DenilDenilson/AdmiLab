@@ -161,3 +161,28 @@ T015 audits anti-extraction guardrails: exact-ID selectors, local count limits,
 public PDF redaction, and internal manifest traceability.
 T016 is treated as a closure audit over the existing PDF generation contracts;
 it does not add a separate runtime feature.
+
+## 004b-internal-streamlit-workbench
+
+The first workbench contracts cover T003 settings/path helpers and T005 safe ZIP
+upload helpers. They intentionally avoid importing Streamlit.
+
+Expected public modules:
+
+```python
+admilab.workbench.settings
+admilab.workbench.uploads
+```
+
+Coverage by area:
+
+- Settings: project defaults for `data`, `taxonomy/uni.yaml`, and
+  `data/approved/question_bank.sqlite`; normalization of strings/path objects;
+  local DB filenames resolved under `data/approved/`; unsafe `data_dir` values
+  rejected.
+- Safe identifiers: `import_id` and `generation_id` style values reject blanks,
+  separators, and `..`.
+- Uploads: `.zip` filenames are sanitized; non-ZIP, empty, ambiguous, or
+  path-like names are rejected; uploaded bytes are saved only under
+  `data/imports/packages/_workbench_uploads/` and are not extracted by the UI
+  helper.
