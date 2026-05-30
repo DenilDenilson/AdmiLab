@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from json import JSONDecodeError
 from pathlib import Path
 from typing import Any
 
 from .review_models import ReviewMessage, ReviewedCandidate
+from .review_report import DECIDED_REVIEW_STATUSES, build_review_report
 
 
 REVIEWED_CANDIDATES_FILENAME = "reviewed_candidates.json"
+REVIEW_REPORT_FILENAME = "review_report.json"
+_IMPORT_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 _IMPORTED_FIELD_NAMES = (
     "candidate_id",
@@ -78,6 +83,35 @@ class ReviewStateLoadResult:
         }
 
 
+@dataclass
+class ReviewSaveResult:
+    """JSON-ready result for saving reviewed candidates."""
+
+    import_id: str
+    reviewed_candidates_path: str | None = None
+    review_report_path: str | None = None
+    reviewed_candidates: list[dict[str, Any]] = field(default_factory=list)
+    report: dict[str, Any] | None = None
+    errors: list[ReviewMessage] = field(default_factory=list)
+    warnings: list[ReviewMessage] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ok": self.ok,
+            "import_id": self.import_id,
+            "reviewed_candidates_path": self.reviewed_candidates_path,
+            "review_report_path": self.review_report_path,
+            "reviewed_candidates": list(self.reviewed_candidates),
+            "report": self.report,
+            "errors": [error.to_dict() for error in self.errors],
+            "warnings": [warning.to_dict() for warning in self.warnings],
+        }
+
+
 def load_review_state(
     *,
     imported_candidates: list[dict[str, Any]],
@@ -113,6 +147,58 @@ def load_reviewed_candidates(
         import_id=import_id,
     )
     return existing_reviews
+
+
+def save_reviewed_candidates(
+    *,
+    reviewed_candidates: list[dict[str, Any]],
+    data_dir: str | Path = "data",
+    import_id: str,
+    reviewed_by: str | None = None,
+) -> ReviewSaveResult:
+    """Persist reviewed candidates and a review report."""
+
+    safe_import_id = _safe_import_id(import_id)
+    result = ReviewSaveResult(import_id=safe_import_id)
+    reviewed_dir = Path(data_dir) / "reviewed" / safe_import_id
+    reviewed_candidates_path = reviewed_dir / REVIEWED_CANDIDATES_FILENAME
+    review_report_path = reviewed_dir / REVIEW_REPORT_FILENAME
+    now = _now_utc()
+
+    normalized_candidates = [
+        _prepare_candidate_for_save(
+            candidate,
+            updated_at=now,
+            reviewed_by=reviewed_by,
+        )
+        for candidate in reviewed_candidates
+    ]
+    report = build_review_report(
+        import_id=safe_import_id,
+        reviewed_candidates=normalized_candidates,
+        started_at=now,
+        updated_at=now,
+    ).to_dict()
+
+    try:
+        reviewed_dir.mkdir(parents=True, exist_ok=True)
+        _write_json(reviewed_candidates_path, normalized_candidates)
+        _write_json(review_report_path, report)
+    except OSError as exc:
+        result.errors.append(
+            _error(
+                "review_save_failed",
+                f"review artifacts could not be saved: {exc}",
+                "data/reviewed",
+            )
+        )
+        return result
+
+    result.reviewed_candidates_path = str(reviewed_candidates_path)
+    result.review_report_path = str(review_report_path)
+    result.reviewed_candidates = normalized_candidates
+    result.report = report
+    return result
 
 
 def merge_reviewed_candidates(
@@ -184,6 +270,28 @@ def reviewed_candidate_from_import(
     )
 
 
+def _prepare_candidate_for_save(
+    candidate: dict[str, Any],
+    *,
+    updated_at: str,
+    reviewed_by: str | None,
+) -> dict[str, Any]:
+    data = _json_ready(candidate)
+    if not isinstance(data, dict):
+        return {}
+
+    review_status = _optional_text(data.get("review_status"))
+    data["updated_at"] = updated_at
+
+    if review_status in DECIDED_REVIEW_STATUSES:
+        if _is_blank(data.get("reviewed_at")):
+            data["reviewed_at"] = updated_at
+        if _is_blank(data.get("reviewed_by")) and reviewed_by is not None:
+            data["reviewed_by"] = reviewed_by
+
+    return data
+
+
 def _read_reviewed_candidates_file(
     *,
     data_dir: str | Path,
@@ -194,10 +302,11 @@ def _read_reviewed_candidates_file(
     list[ReviewMessage],
     bool,
 ]:
+    safe_import_id = _safe_import_id(import_id)
     reviewed_path = (
         Path(data_dir)
         / "reviewed"
-        / import_id
+        / safe_import_id
         / REVIEWED_CANDIDATES_FILENAME
     )
     if not reviewed_path.is_file():
@@ -276,6 +385,18 @@ def _read_reviewed_candidates_file(
     return reviews, [], warnings, True
 
 
+def _write_json(path: Path, payload: Any) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        json.dump(
+            payload,
+            handle,
+            ensure_ascii=True,
+            indent=2,
+            sort_keys=True,
+        )
+        handle.write("\n")
+
+
 def _merge_candidate_with_review(
     imported_candidate: dict[str, Any],
     existing_review: dict[str, Any] | None,
@@ -341,6 +462,22 @@ def _current_image_path(
     return imported_image_path
 
 
+def _json_ready(value: Any) -> Any:
+    if hasattr(value, "to_dict"):
+        return _json_ready(value.to_dict())
+
+    if isinstance(value, dict):
+        return {str(key): _json_ready(item) for key, item in value.items()}
+
+    if isinstance(value, list):
+        return [_json_ready(item) for item in value]
+
+    if isinstance(value, tuple):
+        return [_json_ready(item) for item in value]
+
+    return value
+
+
 def _optional_text(value: Any) -> str | None:
     if value is None:
         return None
@@ -355,6 +492,30 @@ def _list_or_empty(value: Any) -> list[Any]:
 
 def _is_blank(value: Any) -> bool:
     return value is None or (isinstance(value, str) and not value.strip())
+
+
+def _safe_import_id(import_id: str) -> str:
+    if not isinstance(import_id, str):
+        raise ValueError("import_id must be a string")
+
+    safe_import_id = import_id.strip()
+    if safe_import_id != import_id:
+        raise ValueError("import_id must be a simple directory name")
+
+    if safe_import_id in {"", ".", ".."}:
+        raise ValueError("import_id must be a simple directory name")
+
+    if "/" in safe_import_id or "\\" in safe_import_id:
+        raise ValueError("import_id must not contain path separators")
+
+    if not _IMPORT_ID_PATTERN.fullmatch(safe_import_id):
+        raise ValueError("import_id must be a simple directory name")
+
+    return safe_import_id
+
+
+def _now_utc() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 def _error(code: str, message: str, field: str) -> ReviewMessage:
@@ -377,9 +538,12 @@ def _warning(code: str, message: str, field: str) -> ReviewMessage:
 
 __all__ = [
     "REVIEWED_CANDIDATES_FILENAME",
+    "REVIEW_REPORT_FILENAME",
+    "ReviewSaveResult",
     "ReviewStateLoadResult",
     "load_review_state",
     "load_reviewed_candidates",
     "merge_reviewed_candidates",
     "reviewed_candidate_from_import",
+    "save_reviewed_candidates",
 ]

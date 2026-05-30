@@ -22,13 +22,17 @@ from .review_models import (
     ReviewSummary,
     ReviewedCandidate,
 )
+from .review_report import DECIDED_REVIEW_STATUSES, build_review_report
 from .review_storage import (
     REVIEWED_CANDIDATES_FILENAME,
+    REVIEW_REPORT_FILENAME,
+    ReviewSaveResult,
     ReviewStateLoadResult,
     load_review_state,
     load_reviewed_candidates,
     merge_reviewed_candidates,
     reviewed_candidate_from_import,
+    save_reviewed_candidates,
 )
 from .review_validator import (
     APPROVED_REQUIRED_FIELDS,
@@ -50,15 +54,18 @@ __all__ = [
     "APPROVED_REQUIRED_FIELDS",
     "CandidateLoadResult",
     "DEFAULT_REPLACEMENT_FILENAME",
+    "DECIDED_REVIEW_STATUSES",
     "ImageReplacementEvent",
     "ImageReplacementResult",
     "MAX_CORRECT_ANSWER_LENGTH",
     "REVIEWED_CANDIDATES_FILENAME",
+    "REVIEW_REPORT_FILENAME",
     "REQUIRED_CANDIDATE_FIELDS",
     "ReviewMessage",
     "ReviewMessageSeverity",
     "ReviewReport",
     "ReviewReportStatus",
+    "ReviewSaveResult",
     "ReviewStateLoadResult",
     "ReviewStatus",
     "ReviewSummary",
@@ -67,6 +74,7 @@ __all__ = [
     "TaxonomyOption",
     "TaxonomyOptionsResult",
     "VALID_REVIEW_STATUSES",
+    "build_review_report",
     "get_course_options",
     "get_difficulty_options",
     "get_subtopic_options",
@@ -79,5 +87,6 @@ __all__ = [
     "merge_reviewed_candidates",
     "replace_candidate_image",
     "reviewed_candidate_from_import",
+    "save_reviewed_candidates",
     "validate_review",
 ]

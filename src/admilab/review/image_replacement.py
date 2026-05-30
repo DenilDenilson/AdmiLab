@@ -14,6 +14,7 @@ from .review_models import ImageReplacementEvent, ReviewMessage
 
 
 DEFAULT_REPLACEMENT_FILENAME = "replacement.png"
+_IMPORT_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 @dataclass
@@ -54,6 +55,7 @@ def replace_candidate_image(
 ) -> ImageReplacementResult:
     """Validate and copy a replacement image for one reviewed candidate."""
 
+    safe_import_id = _safe_import_id(import_id)
     result = ImageReplacementResult(candidate=dict(candidate))
     image_bytes, source_name = _replacement_bytes(
         replacement_path=replacement_path,
@@ -69,7 +71,7 @@ def replace_candidate_image(
 
     image_sha256 = hashlib.sha256(image_bytes).hexdigest()
     safe_basename = _safe_basename(source_name)
-    reviewed_images_dir = Path(data_dir) / "reviewed" / import_id / "images"
+    reviewed_images_dir = Path(data_dir) / "reviewed" / safe_import_id / "images"
     new_image_path = reviewed_images_dir / f"{image_sha256}_{safe_basename}"
 
     try:
@@ -203,6 +205,26 @@ def _safe_basename(name: str) -> str:
     safe = re.sub(r"[^A-Za-z0-9._-]+", "_", basename)
     safe = safe.strip("._-")
     return safe or DEFAULT_REPLACEMENT_FILENAME
+
+
+def _safe_import_id(import_id: str) -> str:
+    if not isinstance(import_id, str):
+        raise ValueError("import_id must be a string")
+
+    safe_import_id = import_id.strip()
+    if safe_import_id != import_id:
+        raise ValueError("import_id must be a simple directory name")
+
+    if safe_import_id in {"", ".", ".."}:
+        raise ValueError("import_id must be a simple directory name")
+
+    if "/" in safe_import_id or "\\" in safe_import_id:
+        raise ValueError("import_id must not contain path separators")
+
+    if not _IMPORT_ID_PATTERN.fullmatch(safe_import_id):
+        raise ValueError("import_id must be a simple directory name")
+
+    return safe_import_id
 
 
 def _filename_from_path(path: str | Path | None) -> str:
