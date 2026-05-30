@@ -116,3 +116,10 @@ venv/bin/streamlit run src/admilab/review/app.py
   `data/approved/`.
 - Confirm the app does not expose PDF generation, Telegram, credits, payments,
   B2B workflows, or approved-bank insertion.
+
+## 003-question-bank
+
+The first bank contracts cover T002 model/report serialization only: exported
+bank statuses, `BankQuestion`, `BankQuestionFilters`, `BankQuestionResult`, and
+`BankImportReport`. They do not test SQLite sync, image copying, or filtered
+queries yet.
