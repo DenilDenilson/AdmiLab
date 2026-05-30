@@ -33,6 +33,10 @@ from .taxonomy_validator import (
     validate_question_taxonomy,
     validate_taxonomy_classification,
 )
+from .storage import (
+    build_candidate_id,
+    create_candidate_record,
+)
 from .zip_safety import (
     SafeZipEntry,
     ZipSafetyResult,
@@ -61,7 +65,9 @@ __all__ = [
     "ValidationMessage",
     "ValidationSeverity",
     "ZipSafetyResult",
+    "build_candidate_id",
     "calculate_sha256",
+    "create_candidate_record",
     "image_exists_in_zip",
     "is_safe_zip_member_name",
     "is_zip_readable",
