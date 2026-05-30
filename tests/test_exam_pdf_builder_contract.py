@@ -165,6 +165,89 @@ class ExamPdfBuilderContractTests(unittest.TestCase):
                 self.assertIn(expected_error_hint, error_text)
                 self.assertFalse(Path(str(output["output_pdf_path"])).exists())
 
+    def test_full_pdf_includes_answer_key_when_requested(self) -> None:
+        first_image = _write_png(
+            self.tmp_path / "approved" / "images" / "key-q001.png",
+            size=(320, 180),
+            color=(245, 250, 255),
+        )
+        second_image = _write_png(
+            self.tmp_path / "approved" / "images" / "key-q002.png",
+            size=(260, 220),
+            color=(255, 248, 242),
+        )
+        output = _prepare_output(self, output_dir=self.output_dir)
+        selected_questions = [
+            _selected_question(
+                position=1,
+                bank_question_id="test-import:candidate-q001",
+                bank_image_path=first_image,
+                correct_answer="A",
+            ),
+            _selected_question(
+                position=2,
+                bank_question_id="test-import:candidate-q002",
+                bank_image_path=second_image,
+                correct_answer=None,
+                has_correct_answer=False,
+            ),
+        ]
+
+        result = _build_exam_pdf(
+            self,
+            generation_id=output["generation_id"],
+            request=_request(question_count=2, include_answer_key=True),
+            selected_questions=selected_questions,
+            output_pdf_path=Path(str(output["output_pdf_path"])),
+        )
+
+        self.assertTrue(result["ok"], result)
+        pdf_text = _pdf_text(Path(str(result["output_pdf_path"])))
+        normalized_text = pdf_text.lower()
+        normalized_with_edges = f"\n{normalized_text}\n"
+        self.assertTrue(
+            "clave de respuestas" in normalized_text
+            or "\nanswer key\n" in normalized_with_edges,
+            pdf_text,
+        )
+        self.assertRegex(pdf_text, r"(?s)\b1\b.*A")
+        self.assertRegex(normalized_text, r"(?s)\b2\b.*sin clave")
+        self.assertNotIn("test-import:candidate-q001", pdf_text)
+        self.assertNotIn("test-import:candidate-q002", pdf_text)
+        self.assertNotIn("bank_question_id", normalized_text)
+        self.assertNotIn(str(first_image), pdf_text)
+        self.assertNotIn(str(second_image), pdf_text)
+
+    def test_full_pdf_omits_answer_key_when_not_requested(self) -> None:
+        image_path = _write_png(
+            self.tmp_path / "approved" / "images" / "no-key-q001.png",
+            size=(320, 180),
+            color=(250, 252, 245),
+        )
+        output = _prepare_output(self, output_dir=self.output_dir)
+
+        result = _build_exam_pdf(
+            self,
+            generation_id=output["generation_id"],
+            request=_request(question_count=1, include_answer_key=False),
+            selected_questions=[
+                _selected_question(
+                    position=1,
+                    bank_question_id="test-import:candidate-q001",
+                    bank_image_path=image_path,
+                    correct_answer="B",
+                )
+            ],
+            output_pdf_path=Path(str(output["output_pdf_path"])),
+        )
+
+        self.assertTrue(result["ok"], result)
+        normalized_text = _pdf_text(Path(str(result["output_pdf_path"]))).lower()
+        self.assertNotIn("clave de respuestas", normalized_text)
+        self.assertNotRegex(normalized_text, r"(?m)^answer key\s*$")
+        self.assertNotIn("sin clave", normalized_text)
+        self.assertNotIn("bank_question_id", normalized_text)
+
 
 def _prepare_output(
     test_case: unittest.TestCase,

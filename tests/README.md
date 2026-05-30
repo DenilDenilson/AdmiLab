@@ -147,3 +147,5 @@ covers generation identity and output folder/path preparation without writing
 metadata, alias/watermark text, and avoiding internal path/question-ID leaks.
 T009 covers rendering selected question images into the PDF, local numbering,
 different image sizes, hidden internal IDs/paths, and invalid-image failures.
+T010 covers optional answer-key rendering, local answer numbering, `sin clave`
+for missing answers, and no internal IDs/paths in the key.

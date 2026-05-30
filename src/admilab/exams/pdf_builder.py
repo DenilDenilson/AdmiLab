@@ -25,7 +25,6 @@ _DISPLAY_FIELDS = (
     "question_year",
     "exam_period",
     "has_correct_answer",
-    "include_answer_key",
 )
 _QUESTION_IMAGE_MARGIN = 48
 _QUESTION_HEADER_HEIGHT = 54
@@ -145,6 +144,7 @@ def build_exam_pdf(
     selected_questions: list[SelectedQuestion | dict[str, Any]],
     generated_at: str | datetime | None = None,
     request: ExamGenerationRequest | ExamFilters | dict[str, Any] | None = None,
+    include_answer_key: bool | None = None,
     alias: str | None = None,
     watermark_text: str | None = None,
 ) -> BaseExamPdfBuildResult:
@@ -165,6 +165,10 @@ def build_exam_pdf(
         return result
 
     request_data = _request_to_dict(request)
+    should_include_answer_key = _include_answer_key_value(
+        include_answer_key,
+        request_data,
+    )
     safe_alias = _safe_text(alias or request_data.get("alias"), max_length=80)
     safe_watermark = _safe_text(
         watermark_text or request_data.get("watermark_text"),
@@ -197,6 +201,7 @@ def build_exam_pdf(
             watermark_text=safe_watermark or safe_alias,
             generation_id=safe_generation_id,
             selected_questions=question_rows,
+            include_answer_key=should_include_answer_key,
         )
         result.page_count = _pdf_page_count(temp_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -283,6 +288,7 @@ def _write_exam_pdf(
     watermark_text: str | None,
     generation_id: str,
     selected_questions: list[dict[str, Any]],
+    include_answer_key: bool,
 ) -> None:
     try:
         import fitz
@@ -296,6 +302,8 @@ def _write_exam_pdf(
         _add_cover_page(document, fitz, cover_lines, watermark_text)
         for position, question in enumerate(selected_questions, start=1):
             _add_question_page(document, fitz, position, question, generation_id)
+        if include_answer_key:
+            _add_answer_key_page(document, fitz, selected_questions, generation_id)
 
         document.set_metadata({"title": PDF_TITLE})
         document.save(output_pdf_path)
@@ -396,6 +404,47 @@ def _add_question_page(
     )
 
 
+def _add_answer_key_page(
+    document: Any,
+    fitz: Any,
+    selected_questions: list[dict[str, Any]],
+    generation_id: str,
+) -> None:
+    page = document.new_page(width=A4_WIDTH, height=A4_HEIGHT)
+    margin = 56
+    y = 82
+
+    page.insert_text(
+        (margin, y),
+        "Clave de respuestas",
+        fontsize=20,
+        fontname="helv",
+        color=(0.12, 0.14, 0.18),
+    )
+    y += 42
+    page.insert_text(
+        (margin, y),
+        generation_id,
+        fontsize=9,
+        fontname="helv",
+        color=(0.45, 0.45, 0.45),
+    )
+    y += 34
+
+    answer_lines = [
+        f"{position}. {_answer_text(question.get('correct_answer'))}"
+        for position, question in enumerate(selected_questions, start=1)
+    ]
+    page.insert_textbox(
+        fitz.Rect(margin, y, A4_WIDTH - margin, A4_HEIGHT - 72),
+        "\n".join(answer_lines),
+        fontsize=12,
+        fontname="helv",
+        color=(0.12, 0.14, 0.18),
+        lineheight=1.35,
+    )
+
+
 def _fit_image_rect(fitz: Any, image_path: Path, bounds: Any) -> Any:
     pixmap = fitz.Pixmap(str(image_path))
     try:
@@ -482,6 +531,20 @@ def _selected_questions_to_dicts(
     return rows
 
 
+def _include_answer_key_value(
+    explicit_value: bool | None,
+    request_data: dict[str, Any],
+) -> bool:
+    if explicit_value is not None:
+        return bool(explicit_value)
+    value = request_data.get("include_answer_key")
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "si"}
+    return False
+
+
 def _format_generated_at(value: str | datetime | None) -> str:
     if value is None:
         return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -522,6 +585,10 @@ def _safe_text(value: Any, *, max_length: int) -> str | None:
     )
     cleaned = " ".join(cleaned.split())
     return cleaned[:max_length].rstrip() or None
+
+
+def _answer_text(value: Any) -> str:
+    return _safe_text(value, max_length=80) or "sin clave"
 
 
 def _label(field_name: str) -> str:
