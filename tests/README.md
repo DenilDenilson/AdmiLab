@@ -140,4 +140,5 @@ request validation, normalization, local limits, text sanitization, and rejectio
 of exact question-ID selectors. T004 covers the exam question pool over the
 approved bank, including filters and exclusion of restricted licenses. T005
 covers deterministic question selection, duplicate suppression, insufficient
-availability, and local positions.
+availability, and local positions. T006 covers selected-image validation for
+valid, missing, nonexistent, and corrupt image paths without creating PDFs.

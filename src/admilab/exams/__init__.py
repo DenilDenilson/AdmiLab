@@ -1,5 +1,9 @@
 """Exam PDF generation package."""
 
+from .image_validator import (
+    SelectedQuestionImageValidationResult,
+    validate_selected_question_images,
+)
 from .models import (
     EXAM_GENERATION_STATUSES,
     ExamFilters,
@@ -41,7 +45,9 @@ __all__ = [
     "ExamRequestValidationResult",
     "RESTRICTED_LICENSE_STATUS",
     "SelectedQuestion",
+    "SelectedQuestionImageValidationResult",
     "list_exam_candidate_questions",
     "select_exam_questions",
     "validate_exam_generation_request",
+    "validate_selected_question_images",
 ]
