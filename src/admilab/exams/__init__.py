@@ -4,6 +4,11 @@ from .image_validator import (
     SelectedQuestionImageValidationResult,
     validate_selected_question_images,
 )
+from .manifest import (
+    ExamManifestWriteResult,
+    save_exam_manifest,
+    write_exam_manifest,
+)
 from .models import (
     EXAM_GENERATION_STATUSES,
     ExamFilters,
@@ -63,6 +68,7 @@ __all__ = [
     "ExamGenerationRequest",
     "ExamGenerationStatus",
     "ExamManifest",
+    "ExamManifestWriteResult",
     "ExamMessage",
     "ExamMessageSeverity",
     "ExamOutputPathsResult",
@@ -79,7 +85,9 @@ __all__ = [
     "list_exam_candidate_questions",
     "prepare_exam_output",
     "prepare_exam_output_paths",
+    "save_exam_manifest",
     "select_exam_questions",
     "validate_exam_generation_request",
     "validate_selected_question_images",
+    "write_exam_manifest",
 ]

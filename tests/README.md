@@ -149,3 +149,5 @@ T009 covers rendering selected question images into the PDF, local numbering,
 different image sizes, hidden internal IDs/paths, and invalid-image failures.
 T010 covers optional answer-key rendering, local answer numbering, `sin clave`
 for missing answers, and no internal IDs/paths in the key.
+T011 covers writing the internal manifest JSON with stable serialization,
+selected-question traceability, status/messages, and no PDF creation.
