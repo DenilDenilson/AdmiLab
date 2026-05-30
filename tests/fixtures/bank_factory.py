@@ -7,6 +7,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+from tests.fixtures.package_factory import (
+    CORRUPT_IMAGE_BYTES,
+    TINY_PNG_BYTES,
+    sha256_hex,
+)
+
 
 TEST_BANK_IMPORT_ID = "test-import-20260530T120000Z"
 TEST_IMPORT_ID = "test-import"
@@ -166,6 +172,22 @@ def bank_db_path(tmp_path: Path) -> Path:
     return data_dir(tmp_path) / "approved" / "question_bank.sqlite"
 
 
+def approved_images_dir(tmp_path: Path) -> Path:
+    return data_dir(tmp_path) / "approved" / "images"
+
+
+def write_bank_image(
+    tmp_path: Path,
+    relative_path: str,
+    *,
+    contents: bytes = TINY_PNG_BYTES,
+) -> Path:
+    path = tmp_path / relative_path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(contents)
+    return path
+
+
 def sqlite_question_row(**overrides: Any) -> dict[str, Any]:
     data: dict[str, Any] = {
         "bank_question_id": TEST_BANK_QUESTION_ID,
@@ -252,7 +274,10 @@ __all__ = [
     "TEST_BANK_IMPORT_ID",
     "TEST_BANK_QUESTION_ID",
     "TEST_IMPORT_ID",
+    "CORRUPT_IMAGE_BYTES",
+    "TINY_PNG_BYTES",
     "all_bank_text",
+    "approved_images_dir",
     "bank_db_path",
     "bank_filters_kwargs",
     "bank_question_kwargs",
@@ -261,8 +286,10 @@ __all__ = [
     "reviewed_candidate",
     "reviewed_candidates_file",
     "reviewed_import_dir",
+    "sha256_hex",
     "sqlite_question_row",
     "write_bank_taxonomy",
+    "write_bank_image",
     "write_json",
     "write_reviewed_candidates",
 ]

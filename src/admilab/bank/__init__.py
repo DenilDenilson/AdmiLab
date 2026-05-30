@@ -6,6 +6,11 @@ from .bank_validator import (
     SKIPPED_REVIEW_STATUSES,
     validate_reviewed_candidate_for_bank,
 )
+from .image_store import (
+    APPROVED_IMAGES_DIRNAME,
+    BankImageStoreResult,
+    store_approved_candidate_image,
+)
 from .models import (
     BANK_QUESTION_RESULT_STATUSES,
     BANK_STATUSES,
@@ -33,6 +38,7 @@ from .repository import (
 )
 
 __all__ = [
+    "APPROVED_IMAGES_DIRNAME",
     "BANK_QUESTION_RESULT_STATUSES",
     "BANK_STATUSES",
     "DEFAULT_BANK_DB_PATH",
@@ -43,6 +49,7 @@ __all__ = [
     "SKIPPED_REVIEW_STATUSES",
     "BankImportReport",
     "BankImportSummary",
+    "BankImageStoreResult",
     "BankMessage",
     "BankMessageSeverity",
     "BankQuestion",
@@ -55,5 +62,6 @@ __all__ = [
     "initialize_question_bank",
     "list_reviewed_imports",
     "load_reviewed_candidates_for_bank",
+    "store_approved_candidate_image",
     "validate_reviewed_candidate_for_bank",
 ]
