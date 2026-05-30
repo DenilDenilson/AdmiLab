@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from tests.fixtures.bank_factory import all_bank_text, object_to_dict
+from tests.fixtures.package_factory import CORRUPT_IMAGE_BYTES
 
 
 class ExamPdfBuilderContractTests(unittest.TestCase):
@@ -21,6 +22,11 @@ class ExamPdfBuilderContractTests(unittest.TestCase):
         import admilab.exams as exams
 
         self.assertTrue(hasattr(exams, "build_base_exam_pdf"))
+
+    def test_exams_exports_full_pdf_builder_api(self) -> None:
+        import admilab.exams as exams
+
+        self.assertTrue(hasattr(exams, "build_exam_pdf"))
 
     def test_base_pdf_is_created_and_openable_with_minimum_cover_content(self) -> None:
         output = _prepare_output(self, output_dir=self.output_dir)
@@ -67,6 +73,98 @@ class ExamPdfBuilderContractTests(unittest.TestCase):
         self.assertNotIn("test-import:candidate-q001", pdf_text)
         self.assertNotIn("bank_question_id", pdf_text)
 
+    def test_full_pdf_renders_two_selected_questions_with_local_numbering(self) -> None:
+        first_image = _write_png(
+            self.tmp_path / "approved" / "images" / "q001-wide.png",
+            size=(360, 140),
+            color=(248, 252, 255),
+        )
+        second_image = _write_png(
+            self.tmp_path / "approved" / "images" / "q002-tall.png",
+            size=(180, 320),
+            color=(255, 250, 240),
+        )
+        output = _prepare_output(self, output_dir=self.output_dir)
+        request = _request(question_count=2)
+        selected_questions = [
+            _selected_question(
+                position=1,
+                bank_question_id="test-import:candidate-q001",
+                bank_image_path=first_image,
+                image_sha256="sha-q001",
+            ),
+            _selected_question(
+                position=2,
+                bank_question_id="test-import:candidate-q002",
+                bank_image_path=second_image,
+                image_sha256="sha-q002",
+                correct_answer=None,
+                has_correct_answer=False,
+            ),
+        ]
+
+        result = _build_exam_pdf(
+            self,
+            generation_id=output["generation_id"],
+            request=request,
+            selected_questions=selected_questions,
+            output_pdf_path=Path(str(output["output_pdf_path"])),
+        )
+
+        self.assertTrue(result["ok"], result)
+        pdf_path = Path(str(result["output_pdf_path"]))
+        self.assertTrue(pdf_path.is_file())
+        self.assertGreaterEqual(_pdf_page_count(pdf_path), 2)
+        pdf_text = _pdf_text(pdf_path)
+        self.assertIn(str(output["generation_id"]), pdf_text)
+        self.assertRegex(pdf_text, r"(Pregunta|Question)\s+1")
+        self.assertRegex(pdf_text, r"(Pregunta|Question)\s+2")
+        self.assertNotIn("test-import:candidate-q001", pdf_text)
+        self.assertNotIn("test-import:candidate-q002", pdf_text)
+        self.assertNotIn("bank_question_id", pdf_text)
+        self.assertNotIn(str(first_image), pdf_text)
+        self.assertNotIn(str(second_image), pdf_text)
+
+    def test_full_pdf_rejects_missing_or_corrupt_images_without_partial_pdf(self) -> None:
+        corrupt_image = self.tmp_path / "approved" / "images" / "corrupt.png"
+        corrupt_image.parent.mkdir(parents=True, exist_ok=True)
+        corrupt_image.write_bytes(CORRUPT_IMAGE_BYTES)
+        cases = [
+            (
+                "missing",
+                self.tmp_path / "approved" / "images" / "missing.png",
+                "not",
+            ),
+            ("corrupt", corrupt_image, "invalid"),
+        ]
+
+        for label, image_path, expected_error_hint in cases:
+            with self.subTest(label=label):
+                output = _prepare_output(
+                    self,
+                    output_dir=self.output_dir / label,
+                )
+
+                result = _build_exam_pdf(
+                    self,
+                    generation_id=output["generation_id"],
+                    request=_request(question_count=1),
+                    selected_questions=[
+                        _selected_question(
+                            position=1,
+                            bank_question_id=f"test-import:candidate-{label}",
+                            bank_image_path=image_path,
+                        )
+                    ],
+                    output_pdf_path=Path(str(output["output_pdf_path"])),
+                )
+
+                self.assertFalse(result["ok"], result)
+                error_text = all_bank_text(result["errors"])
+                self.assertIn("image", error_text)
+                self.assertIn(expected_error_hint, error_text)
+                self.assertFalse(Path(str(output["output_pdf_path"])).exists())
+
 
 def _prepare_output(
     test_case: unittest.TestCase,
@@ -101,6 +199,29 @@ def _build_base_pdf(
     )
 
 
+def _build_exam_pdf(
+    test_case: unittest.TestCase,
+    *,
+    generation_id: str,
+    request: Any,
+    selected_questions: list[Any],
+    output_pdf_path: Path,
+) -> dict[str, Any]:
+    import admilab.exams as exams
+
+    build_pdf = getattr(exams, "build_exam_pdf", None)
+    if build_pdf is None:
+        test_case.skipTest("Expected admilab.exams.build_exam_pdf")
+    return object_to_dict(
+        build_pdf(
+            generation_id=generation_id,
+            request=request,
+            selected_questions=selected_questions,
+            output_pdf_path=output_pdf_path,
+        )
+    )
+
+
 def _request(**overrides: Any) -> Any:
     from admilab.exams import ExamGenerationRequest
 
@@ -123,6 +244,55 @@ def _request(**overrides: Any) -> Any:
     }
     data.update(overrides)
     return ExamGenerationRequest(**data)
+
+
+def _selected_question(
+    *,
+    position: int,
+    bank_question_id: str,
+    bank_image_path: Path,
+    image_sha256: str = "sha",
+    correct_answer: str | None = "A",
+    has_correct_answer: bool = True,
+) -> Any:
+    from admilab.exams import SelectedQuestion
+
+    return SelectedQuestion(
+        position=position,
+        bank_question_id=bank_question_id,
+        source_name="UNI 2024-I",
+        university="UNI",
+        course="matematica",
+        topic="algebra",
+        subtopic="ecuaciones",
+        difficulty="intermedio",
+        question_year=2024,
+        exam_period="2024-I",
+        has_correct_answer=has_correct_answer,
+        correct_answer=correct_answer,
+        bank_image_path=str(bank_image_path),
+        image_sha256=image_sha256,
+    )
+
+
+def _write_png(
+    path: Path,
+    *,
+    size: tuple[int, int],
+    color: tuple[int, int, int],
+) -> Path:
+    try:
+        from PIL import Image, ImageDraw
+    except ModuleNotFoundError as exc:
+        raise AssertionError("Pillow must be importable for image fixtures") from exc
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image = Image.new("RGB", size, color)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((8, 8, size[0] - 8, size[1] - 8), outline=(30, 30, 30), width=3)
+    draw.line((16, size[1] // 2, size[0] - 16, size[1] // 2), fill=(80, 80, 80), width=2)
+    image.save(path, format="PNG")
+    return path
 
 
 def _pdf_page_count(pdf_path: Path) -> int:

@@ -145,3 +145,5 @@ valid, missing, nonexistent, and corrupt image paths without creating PDFs. T007
 covers generation identity and output folder/path preparation without writing
 `exam.pdf` or `manifest.json`. T008 covers base PDF creation/openability, cover
 metadata, alias/watermark text, and avoiding internal path/question-ID leaks.
+T009 covers rendering selected question images into the PDF, local numbering,
+different image sizes, hidden internal IDs/paths, and invalid-image failures.

@@ -30,6 +30,7 @@ from .pdf_builder import (
     A4_WIDTH,
     BaseExamPdfBuildResult,
     build_base_exam_pdf,
+    build_exam_pdf,
     build_exam_pdf_base,
 )
 from .request_validator import (
@@ -72,6 +73,7 @@ __all__ = [
     "SelectedQuestion",
     "SelectedQuestionImageValidationResult",
     "build_base_exam_pdf",
+    "build_exam_pdf",
     "build_exam_pdf_base",
     "generate_exam_generation_id",
     "list_exam_candidate_questions",
