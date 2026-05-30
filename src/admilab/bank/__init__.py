@@ -25,6 +25,7 @@ from .models import (
     BankQuestionResultStatus,
     BankStatus,
 )
+from .queries import count_bank_questions, list_bank_questions
 from .reviewed_loader import (
     REVIEWED_CANDIDATES_FILENAME,
     ReviewedImportLoadResult,
@@ -60,7 +61,9 @@ __all__ = [
     "BankStatus",
     "QuestionBankSchemaResult",
     "ReviewedImportLoadResult",
+    "count_bank_questions",
     "initialize_question_bank",
+    "list_bank_questions",
     "list_reviewed_imports",
     "load_reviewed_candidates_for_bank",
     "store_approved_candidate_image",

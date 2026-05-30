@@ -122,5 +122,5 @@ venv/bin/streamlit run src/admilab/review/app.py
 The first bank contracts cover T002 model/report serialization, T003 reviewed
 candidate loading, T004 SQLite schema initialization, and T005 approved-candidate
 validation, T006 approved-image storage, T007 initial sync, and T008 idempotent
-updates/deactivation. They do not test report-file persistence or filtered
-queries yet.
+updates/deactivation, plus T009 active-bank queries, filters, and basic counts.
+They do not test report-file persistence or aggregate filter options yet.
