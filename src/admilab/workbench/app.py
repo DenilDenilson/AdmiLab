@@ -9,9 +9,14 @@ from typing import Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from admilab.workbench.actions import (
+    build_reviewed_import_preview,
+    import_uploaded_zip,
+    list_reviewed_import_options,
+    sync_reviewed_import,
+)
 from admilab.workbench.settings import WorkbenchSettings, normalize_settings
 from admilab.workbench.summaries import build_pipeline_summary
-from admilab.workbench.uploads import prepare_zip_upload
 
 
 VIEW_STATUS = "Estado"
@@ -36,6 +41,8 @@ def main() -> None:
         _render_status_view(st, settings)
     elif view == VIEW_IMPORT:
         _render_import_view(st, settings)
+    elif view == VIEW_SYNC:
+        _render_sync_view(st, settings)
     else:
         _render_placeholder_view(st, view)
 
@@ -103,24 +110,181 @@ def _render_status_view(st: Any, settings: WorkbenchSettings) -> None:
 
 def _render_import_view(st: Any, settings: WorkbenchSettings) -> None:
     st.subheader("Importar ZIP")
-    st.info("Esta tarea solo prepara el upload; la importacion real queda para T006.")
+    st.info(
+        "Todo ZIP importado crea candidatos en review_status=pending. "
+        "Nada entra al banco aprobado desde esta vista."
+    )
     uploaded_file = st.file_uploader("ChatGPT ZIP package", type=["zip"])
     if uploaded_file is None:
         return
 
-    if st.button("Preparar upload", type="primary"):
+    if st.button("Guardar e importar ZIP", type="primary"):
         try:
-            prepared = prepare_zip_upload(uploaded_file, data_dir=settings.data_dir)
+            result = import_uploaded_zip(uploaded_file, settings=settings)
         except (OSError, ValueError) as exc:
             st.error(str(exc))
             return
-        st.success("Upload stored without extracting ZIP contents.")
-        st.json(prepared.to_dict())
+
+        st.success("Upload guardado e importacion ejecutada.")
+        with st.expander("Upload guardado", expanded=False):
+            st.json(result.prepared_upload.to_dict())
+        _render_import_report(st, result.import_report)
+
+
+def _render_sync_view(st: Any, settings: WorkbenchSettings) -> None:
+    st.subheader("Sincronizar banco")
+    st.info(
+        "La sincronizacion solo usa preguntas ya revisadas y approved. "
+        "No modifica candidates ni reviewed."
+    )
+
+    try:
+        import_ids = list_reviewed_import_options(settings=settings)
+    except (OSError, ValueError) as exc:
+        st.error(str(exc))
+        return
+
+    if not import_ids:
+        st.info("No hay importaciones revisadas para sincronizar.")
+        return
+
+    import_id = st.selectbox("Importacion revisada", import_ids)
+    if not import_id:
+        return
+
+    try:
+        preview = build_reviewed_import_preview(import_id, settings=settings)
+    except (OSError, ValueError) as exc:
+        st.error(str(exc))
+        return
+
+    cols = st.columns(3)
+    cols[0].metric("Revisadas", preview.questions_reviewed)
+    cols[1].metric("Approved", preview.questions_approved)
+    cols[2].metric("Omitidas", preview.questions_skipped)
+    _render_messages(st, "Errores de revision", preview.errors, level="error")
+    _render_messages(st, "Warnings de revision", preview.warnings, level="warning")
+
+    if preview.questions_approved <= 0:
+        st.warning("No hay preguntas approved para sincronizar.")
+
+    if st.button("Sincronizar reviewed al banco", type="primary"):
+        try:
+            report = sync_reviewed_import(import_id, settings=settings)
+        except (OSError, ValueError) as exc:
+            st.error(str(exc))
+            return
+        _render_bank_report(st, report)
 
 
 def _render_placeholder_view(st: Any, view: str) -> None:
     st.subheader(view)
     st.info("Vista reservada para una task posterior de la spec 004b.")
+
+
+def _render_import_report(st: Any, report: Any) -> None:
+    data = _object_to_dict(report)
+    summary = data.get("summary", {})
+    status = data.get("status", "unknown")
+    import_id = data.get("import_id", "unknown")
+
+    st.write(f"Import ID: `{import_id}`")
+    st.write(f"Status: `{status}`")
+    if summary:
+        st.json(summary)
+
+    st.caption("Las preguntas validas quedaron como candidatos pending.")
+    _render_messages(st, "Errores de paquete", data.get("package_errors", []), "error")
+    _render_messages(
+        st,
+        "Warnings de paquete",
+        data.get("package_warnings", []),
+        "warning",
+    )
+    _render_question_import_messages(st, data.get("question_results", []))
+
+
+def _render_bank_report(st: Any, report: Any) -> None:
+    data = _object_to_dict(report)
+    summary = data.get("summary", {})
+    status = data.get("status", "unknown")
+    bank_import_id = data.get("bank_import_id", "unknown")
+
+    st.write(f"Bank import ID: `{bank_import_id}`")
+    st.write(f"Status: `{status}`")
+    if summary:
+        st.json(summary)
+
+    _render_messages(st, "Errores de sync", data.get("errors", []), "error")
+    _render_messages(st, "Warnings de sync", data.get("warnings", []), "warning")
+    if status == "success":
+        st.success("Banco sincronizado desde preguntas reviewed approved.")
+    elif status == "partial":
+        st.warning("Sincronizacion parcial; revisa errores y warnings.")
+    else:
+        st.error("La sincronizacion no se completo correctamente.")
+
+
+def _render_question_import_messages(st: Any, question_results: Any) -> None:
+    rows: list[dict[str, Any]] = []
+    for result in question_results or []:
+        item = _object_to_dict(result)
+        errors = item.get("errors", [])
+        warnings = item.get("warnings", [])
+        if not errors and not warnings:
+            continue
+        rows.append(
+            {
+                "external_id": item.get("external_id"),
+                "question_number": item.get("question_number"),
+                "image_filename": item.get("image_filename"),
+                "status": item.get("status"),
+                "errors": errors,
+                "warnings": warnings,
+            }
+        )
+    if rows:
+        with st.expander("Errores y warnings por pregunta", expanded=True):
+            st.dataframe(rows, hide_index=True, use_container_width=True)
+
+
+def _render_messages(
+    st: Any,
+    title: str,
+    messages: Any,
+    level: str,
+) -> None:
+    normalized = [_object_to_dict(message) for message in messages or []]
+    if not normalized:
+        return
+
+    with st.expander(title, expanded=True):
+        for message in normalized:
+            text = message.get("message") or str(message)
+            code = message.get("code")
+            field = message.get("field")
+            parts = (
+                f"`{code}`" if code else "",
+                f"({field})" if field else "",
+            )
+            suffix = " ".join(
+                part
+                for part in parts
+                if part
+            )
+            display = f"{text} {suffix}".strip()
+            if level == "error":
+                st.error(display)
+            else:
+                st.warning(display)
+
+
+def _object_to_dict(value: Any) -> dict[str, Any]:
+    if hasattr(value, "to_dict"):
+        return value.to_dict()
+    if isinstance(value, dict):
+        return dict(value)
+    return {}
 
 
 if __name__ == "__main__":

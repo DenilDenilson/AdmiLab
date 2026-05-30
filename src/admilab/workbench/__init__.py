@@ -1,5 +1,14 @@
 """Internal Streamlit workbench helpers for AdmiLab."""
 
+from .actions import (
+    ReviewedImportPreview,
+    ZipImportActionResult,
+    build_reviewed_import_preview,
+    import_uploaded_zip,
+    import_zip_package,
+    list_reviewed_import_options,
+    sync_reviewed_import,
+)
 from .settings import (
     DEFAULT_DATA_DIR,
     DEFAULT_DB_PATH,
@@ -32,9 +41,15 @@ __all__ = [
     "GeneratedPdfSummary",
     "PipelineSummary",
     "PreparedUpload",
+    "ReviewedImportPreview",
     "WorkbenchSettings",
+    "ZipImportActionResult",
+    "build_reviewed_import_preview",
     "build_pipeline_summary",
+    "import_uploaded_zip",
+    "import_zip_package",
     "list_recent_generated_pdfs",
+    "list_reviewed_import_options",
     "normalize_db_path",
     "normalize_manual_id",
     "normalize_manual_name",
@@ -43,5 +58,6 @@ __all__ = [
     "prepare_zip_upload",
     "safe_upload_filename",
     "save_uploaded_zip",
+    "sync_reviewed_import",
     "validate_safe_identifier",
 ]
