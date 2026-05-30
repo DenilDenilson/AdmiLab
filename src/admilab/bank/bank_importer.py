@@ -62,6 +62,10 @@ def sync_reviewed_import_to_bank(
 
     report.import_id = load_result.import_id
     report.summary.questions_seen = len(load_result.reviewed_candidates)
+    current_approved_ids = _current_approved_bank_question_ids(
+        load_result.reviewed_candidates,
+        load_result.import_id,
+    )
     with closing(sqlite3.connect(resolved_db_path)) as connection:
         for candidate in load_result.reviewed_candidates:
             question_result = _process_candidate(
@@ -72,6 +76,13 @@ def sync_reviewed_import_to_bank(
                 taxonomy_path=taxonomy_path,
             )
             report.question_results.append(question_result)
+        report.question_results.extend(
+            _deactivate_questions_not_approved(
+                connection=connection,
+                import_id=load_result.import_id,
+                current_approved_bank_question_ids=current_approved_ids,
+            )
+        )
         connection.commit()
 
     return _finish_report(report)
@@ -102,24 +113,32 @@ def _process_candidate(
 
     bank_question_id = _bank_question_id(import_id, candidate.get("candidate_id"))
     validation_result.bank_question_id = bank_question_id
-    row = _question_row(
-        candidate=candidate,
-        import_id=import_id,
-        bank_question_id=bank_question_id,
-        bank_image_path=image_result.bank_image_path,
-        original_image_path=image_result.original_image_path,
-        review_current_image_path=image_result.review_current_image_path,
-        image_sha256=image_result.image_sha256,
-    )
-
     try:
-        _insert_question(connection, row)
-    except sqlite3.Error as exc:
+        row = _question_row(
+            candidate=candidate,
+            import_id=import_id,
+            bank_question_id=bank_question_id,
+            bank_image_path=image_result.bank_image_path,
+            original_image_path=image_result.original_image_path,
+            review_current_image_path=image_result.review_current_image_path,
+            image_sha256=image_result.image_sha256,
+        )
+        existing_created_at = _existing_question_created_at(
+            connection,
+            bank_question_id,
+        )
+        if existing_created_at is None:
+            _insert_question(connection, row)
+        else:
+            row["created_at"] = existing_created_at
+            _update_question(connection, row)
+            validation_result.result = "updated"
+    except (sqlite3.Error, ValueError) as exc:
         validation_result.result = "invalid"
         validation_result.errors.append(
             _error(
-                "question_insert_failed",
-                f"approved question could not be inserted: {exc}",
+                "question_save_failed",
+                f"approved question could not be saved: {exc}",
                 "questions",
             )
         )
@@ -148,6 +167,68 @@ def _add_taxonomy_context(result: BankQuestionResult) -> None:
     )
 
 
+def _current_approved_bank_question_ids(
+    candidates: list[dict[str, Any]],
+    import_id: str,
+) -> set[str]:
+    ids: set[str] = set()
+    for candidate in candidates:
+        if candidate.get("review_status") != "approved":
+            continue
+
+        candidate_id = _optional_text(candidate.get("candidate_id"))
+        if _is_blank(candidate_id):
+            continue
+        ids.add(_bank_question_id(import_id, candidate_id))
+
+    return ids
+
+
+def _deactivate_questions_not_approved(
+    *,
+    connection: sqlite3.Connection,
+    import_id: str,
+    current_approved_bank_question_ids: set[str],
+) -> list[BankQuestionResult]:
+    active_rows = connection.execute(
+        """
+        SELECT bank_question_id, candidate_id, external_id, review_status
+        FROM questions
+        WHERE import_id = ? AND bank_status = 'active'
+        ORDER BY external_id, candidate_id
+        """,
+        [import_id],
+    ).fetchall()
+
+    deactivated_results: list[BankQuestionResult] = []
+    for bank_question_id, candidate_id, external_id, review_status in active_rows:
+        if bank_question_id in current_approved_bank_question_ids:
+            continue
+
+        now = _now_utc()
+        connection.execute(
+            """
+            UPDATE questions
+            SET bank_status = 'inactive',
+                updated_at = ?,
+                synced_at = ?
+            WHERE bank_question_id = ? AND bank_status = 'active'
+            """,
+            [now, now, bank_question_id],
+        )
+        deactivated_results.append(
+            BankQuestionResult(
+                candidate_id=candidate_id,
+                external_id=external_id,
+                review_status=review_status,
+                bank_question_id=bank_question_id,
+                result="deactivated",
+            )
+        )
+
+    return deactivated_results
+
+
 def _insert_question(
     connection: sqlite3.Connection,
     row: dict[str, Any],
@@ -159,6 +240,37 @@ def _insert_question(
         f"INSERT INTO questions ({column_names}) VALUES ({placeholders})",
         [row[column] for column in columns],
     )
+
+
+def _update_question(
+    connection: sqlite3.Connection,
+    row: dict[str, Any],
+) -> None:
+    update_columns = [
+        column
+        for column in row
+        if column not in {"bank_question_id", "created_at"}
+    ]
+    assignments = ", ".join(f"{column} = ?" for column in update_columns)
+    values = [row[column] for column in update_columns]
+    values.append(row["bank_question_id"])
+    connection.execute(
+        f"UPDATE questions SET {assignments} WHERE bank_question_id = ?",
+        values,
+    )
+
+
+def _existing_question_created_at(
+    connection: sqlite3.Connection,
+    bank_question_id: str,
+) -> str | None:
+    row = connection.execute(
+        "SELECT created_at FROM questions WHERE bank_question_id = ?",
+        [bank_question_id],
+    ).fetchone()
+    if row is None:
+        return None
+    return str(row[0])
 
 
 def _question_row(
