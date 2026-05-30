@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,20 @@ from .request_validator import (
     validate_exam_generation_request,
 )
 from .selector import list_exam_candidate_questions, select_exam_questions
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the local exam PDF generation CLI."""
+
+    parser = _build_arg_parser()
+    args = parser.parse_args(argv)
+    report = generate_exam_pdf(
+        _request_from_args(args),
+        db_path=args.db_path,
+        output_dir=args.output_dir,
+    )
+    _print_cli_summary(report)
+    return 0 if report.status == "success" else 1
 
 
 def generate_exam_pdf(
@@ -197,6 +212,81 @@ def _resolve_output_dir(
     return DEFAULT_EXAM_OUTPUT_DIR
 
 
+def _build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m admilab.exams.generator",
+        description="Generate one local AdmiLab exam PDF.",
+    )
+    parser.add_argument("--university", required=True)
+    parser.add_argument("--count", required=True, type=int, dest="question_count")
+    parser.add_argument("--course")
+    parser.add_argument("--topic")
+    parser.add_argument("--subtopic")
+    parser.add_argument("--difficulty")
+    parser.add_argument("--source-name")
+    parser.add_argument("--question-year", type=int)
+    parser.add_argument("--exam-period")
+    parser.add_argument(
+        "--has-correct-answer",
+        nargs="?",
+        const=True,
+        default=None,
+        type=_parse_bool_argument,
+    )
+    parser.add_argument("--include-answer-key", action="store_true")
+    parser.add_argument("--alias")
+    parser.add_argument("--seed", type=int, dest="random_seed")
+    parser.add_argument("--db-path", default=DEFAULT_BANK_DB_PATH)
+    parser.add_argument("--output-dir")
+    return parser
+
+
+def _request_from_args(args: argparse.Namespace) -> dict[str, Any]:
+    return {
+        "university": args.university,
+        "question_count": args.question_count,
+        "course": args.course,
+        "topic": args.topic,
+        "subtopic": args.subtopic,
+        "difficulty": args.difficulty,
+        "source_name": args.source_name,
+        "question_year": args.question_year,
+        "exam_period": args.exam_period,
+        "has_correct_answer": args.has_correct_answer,
+        "include_answer_key": args.include_answer_key,
+        "alias": args.alias,
+        "random_seed": args.random_seed,
+    }
+
+
+def _parse_bool_argument(value: str | bool) -> bool:
+    if isinstance(value, bool):
+        return value
+    text = value.strip().lower()
+    if text in {"1", "true", "yes", "y", "si", "s"}:
+        return True
+    if text in {"0", "false", "no", "n"}:
+        return False
+    raise argparse.ArgumentTypeError(
+        "expected one of: true, false, yes, no, 1, 0"
+    )
+
+
+def _print_cli_summary(report: ExamGenerationReport) -> None:
+    print(f"status: {report.status}")
+    print(f"generation_id: {report.generation_id}")
+    print(f"pdf_path: {report.output_pdf_path}")
+    print(f"manifest_path: {report.manifest_path}")
+    print(f"available: {report.question_count_available}")
+    print(f"selected: {report.question_count_selected}")
+    print(f"errors: {len(report.errors)}")
+    print(f"warnings: {len(report.warnings)}")
+    for error in report.errors:
+        print(f"error[{error.code}]: {error.message}")
+    for warning in report.warnings:
+        print(f"warning[{warning.code}]: {warning.message}")
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -212,4 +302,9 @@ def _error(code: str, message: str, field_name: str) -> ExamMessage:
 
 __all__ = [
     "generate_exam_pdf",
+    "main",
 ]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -153,3 +153,5 @@ T011 covers writing the internal manifest JSON with stable serialization,
 selected-question traceability, status/messages, and no PDF creation.
 T012 covers the local generation orchestrator over a temporary SQLite bank,
 including successful PDF/manifest creation, clean failures, and read-only bank use.
+T013 covers the local generator CLI, core arguments, summary/exit behavior,
+module help under warnings-as-errors, and avoiding Streamlit/server startup.

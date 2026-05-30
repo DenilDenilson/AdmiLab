@@ -1,6 +1,5 @@
 """Exam PDF generation package."""
 
-from .generator import generate_exam_pdf
 from .image_validator import (
     SelectedQuestionImageValidationResult,
     validate_selected_question_images,
@@ -93,3 +92,11 @@ __all__ = [
     "validate_selected_question_images",
     "write_exam_manifest",
 ]
+
+
+def __getattr__(name):
+    if name == "generate_exam_pdf":
+        from .generator import generate_exam_pdf
+
+        return generate_exam_pdf
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
