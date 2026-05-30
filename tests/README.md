@@ -159,3 +159,5 @@ T014 covers focused end-to-end PDF generation with active/inactive/restricted
 bank rows, manifest/PDF checks, insufficient availability, and read-only bank use.
 T015 audits anti-extraction guardrails: exact-ID selectors, local count limits,
 public PDF redaction, and internal manifest traceability.
+T016 is treated as a closure audit over the existing PDF generation contracts;
+it does not add a separate runtime feature.

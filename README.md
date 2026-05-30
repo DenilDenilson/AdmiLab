@@ -344,6 +344,24 @@ AdmiLab selecciona preguntas aprobadas y genera un PDF con:
 - alias o identificador del usuario cuando aplique;
 - clave de respuestas si corresponde.
 
+Generación local actual:
+
+```bash
+PYTHONPATH=src python -m admilab.exams.generator \
+  --university UNI \
+  --course matematica \
+  --topic algebra \
+  --count 20 \
+  --db-path data/approved/question_bank.sqlite \
+  --output-dir data/generated \
+  --include-answer-key
+```
+
+El comando consulta solo preguntas `approved` y `active`, excluye preguntas
+`restricted`, genera `exam.pdf` y escribe `manifest.json` en
+`data/generated/<generation_id>/`. El PDF no muestra rutas internas ni IDs del
+banco; el manifest conserva esa trazabilidad para auditoría interna.
+
 ### 5. Telegram
 
 Telegram será el canal público inicial.
