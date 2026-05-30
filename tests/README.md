@@ -157,3 +157,5 @@ T013 covers the local generator CLI, core arguments, summary/exit behavior,
 module help under warnings-as-errors, and avoiding Streamlit/server startup.
 T014 covers focused end-to-end PDF generation with active/inactive/restricted
 bank rows, manifest/PDF checks, insufficient availability, and read-only bank use.
+T015 audits anti-extraction guardrails: exact-ID selectors, local count limits,
+public PDF redaction, and internal manifest traceability.
