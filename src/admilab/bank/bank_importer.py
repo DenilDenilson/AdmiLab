@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sqlite3
@@ -23,6 +24,21 @@ from .reviewed_loader import (
     REVIEWED_CANDIDATES_FILENAME,
     load_reviewed_candidates_for_bank,
 )
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the local question-bank sync CLI."""
+
+    parser = _build_arg_parser()
+    args = parser.parse_args(argv)
+    report = sync_reviewed_import_to_bank(
+        import_id=args.import_id,
+        data_dir=args.data_dir,
+        taxonomy_path=args.taxonomy_path,
+        db_path=args.db_path,
+    )
+    _print_cli_summary(report, data_dir=args.data_dir)
+    return 0 if report.status in {"success", "partial"} else 1
 
 
 def sync_reviewed_import_to_bank(
@@ -520,6 +536,55 @@ def _resolve_db_path(data_dir: str | Path, db_path: str | Path) -> Path:
     return Path(db_path)
 
 
+def _build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m admilab.bank.bank_importer",
+        description="Sync one reviewed import into the approved question bank.",
+    )
+    parser.add_argument("import_id")
+    parser.add_argument("--data-dir", default="data")
+    parser.add_argument("--taxonomy-path", default="taxonomy/uni.yaml")
+    parser.add_argument("--db-path", default=DEFAULT_BANK_DB_PATH)
+    return parser
+
+
+def _print_cli_summary(
+    report: BankImportReport,
+    *,
+    data_dir: str | Path,
+) -> None:
+    summary = report.summary
+    print(f"status: {report.status}")
+    print(f"bank_import_id: {report.bank_import_id}")
+    print(f"db_path: {report.db_path}")
+    print(f"report_path: {_report_path(data_dir, report)}")
+    print(f"seen: {summary.questions_seen}")
+    print(f"imported: {summary.questions_imported}")
+    print(f"updated: {summary.questions_updated}")
+    print(f"skipped: {summary.questions_skipped}")
+    print(f"invalid: {summary.questions_invalid}")
+    print(f"deactivated: {summary.questions_deactivated}")
+    print(f"errors: {summary.errors_total}")
+    print(f"warnings: {summary.warnings_total}")
+    for error in report.errors:
+        print(f"error[{error.code}]: {error.message}")
+    for warning in report.warnings:
+        print(f"warning[{warning.code}]: {warning.message}")
+    for result in report.question_results:
+        for error in result.errors:
+            print(
+                "question_error"
+                f"[{result.external_id}]"
+                f"[{error.code}]: {error.message}"
+            )
+        for warning in result.warnings:
+            print(
+                "question_warning"
+                f"[{result.external_id}]"
+                f"[{warning.code}]: {warning.message}"
+            )
+
+
 def _bank_import_id(import_id: str, started_at: str) -> str:
     compact = (
         started_at.replace("+00:00", "Z")
@@ -584,5 +649,10 @@ def _error(code: str, message: str, field: str) -> BankMessage:
 
 
 __all__ = [
+    "main",
     "sync_reviewed_import_to_bank",
 ]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

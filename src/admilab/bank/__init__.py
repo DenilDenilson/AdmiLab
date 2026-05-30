@@ -6,7 +6,6 @@ from .bank_validator import (
     SKIPPED_REVIEW_STATUSES,
     validate_reviewed_candidate_for_bank,
 )
-from .bank_importer import sync_reviewed_import_to_bank
 from .image_store import (
     APPROVED_IMAGES_DIRNAME,
     BankImageStoreResult,
@@ -75,3 +74,11 @@ __all__ = [
     "sync_reviewed_import_to_bank",
     "validate_reviewed_candidate_for_bank",
 ]
+
+
+def __getattr__(name):
+    if name == "sync_reviewed_import_to_bank":
+        from .bank_importer import sync_reviewed_import_to_bank
+
+        return sync_reviewed_import_to_bank
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
