@@ -1,13 +1,15 @@
-# Tests for 001-import-chatgpt-package
+# Tests for AdmiLab Specs
 
-These tests are the contract for the MVP ZIP importer. They use only Python's
-standard `unittest` runner and generate tiny ZIP/image fixtures at runtime.
+These tests are contracts for the MVP pipeline. They use only Python's standard
+`unittest` runner and generate tiny ZIP/image fixtures at runtime.
 
 Run from the project root:
 
 ```bash
 python -m unittest discover -s tests
 ```
+
+## 001-import-chatgpt-package
 
 The expected public API is:
 
@@ -38,3 +40,42 @@ Coverage by area:
 - Orchestrator/storage: partial success, candidates forced to `pending`, report
   serialization, output layout, optional `source.pdf`/`notes.md`, and no writes
   to `data/approved/`.
+
+## 002-human-review
+
+The human-review tests are API contracts for the non-Streamlit core of the review
+feature. They intentionally avoid depending on Streamlit so the review workflow
+can be validated with small filesystem fixtures.
+
+Expected public modules:
+
+```python
+admilab.review.review_models
+admilab.review.candidate_loader
+admilab.review.taxonomy_options
+admilab.review.review_validator
+admilab.review.review_storage
+admilab.review.image_replacement
+admilab.review.review_report
+```
+
+Coverage by area:
+
+- Models: review statuses, `ReviewedCandidate`, image replacement events, and
+  `ReviewReport` JSON serialization.
+- Loading: import listing, `candidates.json` loading, invalid JSON reporting,
+  missing original image reporting, and merge with existing reviews.
+- Taxonomy: course/topic/subtopic/difficulty options derived only from
+  `taxonomy/uni.yaml`, with empty options when taxonomy is absent.
+- Validation: approval requires taxonomy-valid fields and readable current
+  image; `rejected` and `needs_fix` allow incomplete classification;
+  `correct_answer: null` is allowed but visible.
+- Persistence: writes only under `data/reviewed/<import_id>/`, preserves
+  `data/candidates/`, writes `reviewed_candidates.json` and
+  `review_report.json`, and never writes approved-bank files.
+- Image replacement: validates readable images, copies replacements into the
+  reviewed images directory, records traceability, and rejects corrupt uploads.
+
+Manual Streamlit verification for this spec should confirm import selection,
+complete image display, dependent taxonomy selects, approve/reject/needs-fix
+actions, replacement image display, and persisted review artifacts.
