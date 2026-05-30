@@ -112,8 +112,9 @@ def reviewed_candidate(
     review_status: str = "approved",
     question_number: int = 1,
     current_image_path: str = "data/reviewed/test-import/images/q001.png",
+    **overrides: Any,
 ) -> dict[str, Any]:
-    return {
+    data: dict[str, Any] = {
         "candidate_id": f"candidate-{external_id}",
         "import_id": import_id,
         "external_id": external_id,
@@ -135,6 +136,8 @@ def reviewed_candidate(
         "reviewed_by": "mary",
         "license_status": "needs_review",
     }
+    data.update(overrides)
+    return data
 
 
 def write_reviewed_candidates(
@@ -206,6 +209,45 @@ def sqlite_question_row(**overrides: Any) -> dict[str, Any]:
     return data
 
 
+def write_bank_taxonomy(tmp_path: Path) -> Path:
+    taxonomy_path = tmp_path / "taxonomy" / "uni.yaml"
+    taxonomy_path.parent.mkdir(parents=True, exist_ok=True)
+    taxonomy_path.write_text(
+        "\n".join(
+            [
+                "schema_version: 1",
+                "university:",
+                "  id: uni",
+                "  name: Universidad Nacional de Ingenieria",
+                "difficulty_levels:",
+                "  - id: basico",
+                "    name: Basico",
+                "  - id: intermedio",
+                "    name: Intermedio",
+                "  - id: avanzado",
+                "    name: Avanzado",
+                "courses:",
+                "  matematica:",
+                "    name: Matematica",
+                "    topics:",
+                "      algebra:",
+                "        name: Algebra",
+                "        subtopics:",
+                "          ecuaciones:",
+                "            name: Ecuaciones",
+                "      geometria:",
+                "        name: Geometria",
+                "        subtopics:",
+                "          triangulos:",
+                "            name: Triangulos",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return taxonomy_path
+
+
 __all__ = [
     "TEST_BANK_IMPORT_ID",
     "TEST_BANK_QUESTION_ID",
@@ -220,6 +262,7 @@ __all__ = [
     "reviewed_candidates_file",
     "reviewed_import_dir",
     "sqlite_question_row",
+    "write_bank_taxonomy",
     "write_json",
     "write_reviewed_candidates",
 ]
