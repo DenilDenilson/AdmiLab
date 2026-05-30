@@ -10,8 +10,6 @@ from typing import Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-import streamlit as st
-
 from admilab.review.candidate_loader import (
     list_candidate_imports,
     load_candidate_import,
@@ -56,16 +54,47 @@ MESSAGE_FIELDS = (
     "review_warnings",
     "image_replacements",
 )
+st: Any | None = None
 
 
 def main() -> None:
     """Render the review app."""
 
+    global st
+    import streamlit as streamlit
+
+    st = streamlit
     st.set_page_config(page_title="AdmiLab Review", layout="wide")
     st.title("AdmiLab Review")
-    _show_flash()
 
     data_dir, taxonomy_path, reviewed_by = _sidebar_settings()
+    render_review_view(
+        data_dir=data_dir,
+        taxonomy_path=taxonomy_path,
+        reviewed_by=reviewed_by,
+    )
+
+
+def render_review_view(
+    *,
+    data_dir: str | Path,
+    taxonomy_path: str | Path,
+    reviewed_by: str,
+) -> None:
+    """Render the reusable human review UI."""
+
+    global st
+    if st is None:
+        import streamlit as streamlit
+
+        st = streamlit
+
+    _show_flash()
+
+    data_dir = Path(data_dir)
+    taxonomy_path = Path(taxonomy_path)
+    reviewed_by = reviewed_by.strip() or "local_reviewer"
+
     import_ids = list_candidate_imports(data_dir=data_dir)
     if not import_ids:
         st.info("No candidate imports found.")
