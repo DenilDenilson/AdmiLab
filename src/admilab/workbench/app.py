@@ -209,8 +209,7 @@ def _render_generate_view(st: Any, settings: WorkbenchSettings) -> None:
         st.error(f"No existe el banco SQLite: {settings.db_path}")
         return
 
-    options = _load_bank_filter_options(st, settings, {})
-    form_state = _render_exam_form(st, options)
+    form_state = _render_exam_form(st, settings)
     request = build_exam_request_from_form(form_state)
 
     try:
@@ -279,12 +278,18 @@ def _render_bank_report(st: Any, report: Any) -> None:
         st.error("La sincronizacion no se completo correctamente.")
 
 
-def _render_exam_form(st: Any, options: dict[str, list[Any]]) -> dict[str, Any]:
+def _render_exam_form(st: Any, settings: WorkbenchSettings) -> dict[str, Any]:
+    options = _load_bank_filter_options(st, settings, {})
     university = _select_optional_value(
         st,
         "Universidad",
         options.get("university", []),
         key="exam_university",
+    )
+    options = _load_bank_filter_options(
+        st,
+        settings,
+        {"university": university},
     )
     course = _select_optional_value(
         st,
@@ -292,17 +297,44 @@ def _render_exam_form(st: Any, options: dict[str, list[Any]]) -> dict[str, Any]:
         options.get("course", []),
         key="exam_course",
     )
+    options = _load_bank_filter_options(
+        st,
+        settings,
+        {
+            "university": university,
+            "course": course,
+        },
+    )
     topic = _select_optional_value(
         st,
         "Tema",
         options.get("topic", []),
         key="exam_topic",
     )
+    options = _load_bank_filter_options(
+        st,
+        settings,
+        {
+            "university": university,
+            "course": course,
+            "topic": topic,
+        },
+    )
     subtopic = _select_optional_value(
         st,
         "Subtema",
         options.get("subtopic", []),
         key="exam_subtopic",
+    )
+    options = _load_bank_filter_options(
+        st,
+        settings,
+        {
+            "university": university,
+            "course": course,
+            "topic": topic,
+            "subtopic": subtopic,
+        },
     )
     difficulty = _select_optional_value(
         st,
