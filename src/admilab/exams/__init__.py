@@ -1,0 +1,102 @@
+"""Exam PDF generation package."""
+
+from .image_validator import (
+    SelectedQuestionImageValidationResult,
+    validate_selected_question_images,
+)
+from .manifest import (
+    ExamManifestWriteResult,
+    save_exam_manifest,
+    write_exam_manifest,
+)
+from .models import (
+    EXAM_GENERATION_STATUSES,
+    ExamFilters,
+    ExamGenerationReport,
+    ExamGenerationRequest,
+    ExamGenerationStatus,
+    ExamManifest,
+    ExamMessage,
+    ExamMessageSeverity,
+    SelectedQuestion,
+)
+from .output import (
+    DEFAULT_EXAM_OUTPUT_DIR,
+    EXAM_MANIFEST_FILENAME,
+    EXAM_PDF_FILENAME,
+    GENERATION_ID_PATTERN,
+    ExamOutputPathsResult,
+    generate_exam_generation_id,
+    prepare_exam_output,
+    prepare_exam_output_paths,
+)
+from .pdf_builder import (
+    A4_HEIGHT,
+    A4_WIDTH,
+    BaseExamPdfBuildResult,
+    build_base_exam_pdf,
+    build_exam_pdf,
+    build_exam_pdf_base,
+)
+from .request_validator import (
+    DEFAULT_MAX_QUESTIONS_PER_EXAM,
+    EXACT_SELECTOR_FIELDS,
+    ExamRequestValidationResult,
+    validate_exam_generation_request,
+)
+from .selector import (
+    EXAM_FILTER_FIELDS,
+    RESTRICTED_LICENSE_STATUS,
+    ExamQuestionSelectionResult,
+    list_exam_candidate_questions,
+    select_exam_questions,
+)
+
+__all__ = [
+    "A4_HEIGHT",
+    "A4_WIDTH",
+    "BaseExamPdfBuildResult",
+    "DEFAULT_EXAM_OUTPUT_DIR",
+    "DEFAULT_MAX_QUESTIONS_PER_EXAM",
+    "EXAM_GENERATION_STATUSES",
+    "EXAM_FILTER_FIELDS",
+    "EXAM_MANIFEST_FILENAME",
+    "EXAM_PDF_FILENAME",
+    "EXACT_SELECTOR_FIELDS",
+    "ExamFilters",
+    "ExamGenerationReport",
+    "ExamGenerationRequest",
+    "ExamGenerationStatus",
+    "ExamManifest",
+    "ExamManifestWriteResult",
+    "ExamMessage",
+    "ExamMessageSeverity",
+    "ExamOutputPathsResult",
+    "ExamQuestionSelectionResult",
+    "ExamRequestValidationResult",
+    "GENERATION_ID_PATTERN",
+    "RESTRICTED_LICENSE_STATUS",
+    "SelectedQuestion",
+    "SelectedQuestionImageValidationResult",
+    "build_base_exam_pdf",
+    "build_exam_pdf",
+    "build_exam_pdf_base",
+    "generate_exam_generation_id",
+    "generate_exam_pdf",
+    "list_exam_candidate_questions",
+    "prepare_exam_output",
+    "prepare_exam_output_paths",
+    "save_exam_manifest",
+    "select_exam_questions",
+    "validate_exam_generation_request",
+    "validate_selected_question_images",
+    "write_exam_manifest",
+]
+
+
+def __getattr__(name):
+    if name == "generate_exam_pdf":
+        from .generator import generate_exam_pdf
+
+        return generate_exam_pdf
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
