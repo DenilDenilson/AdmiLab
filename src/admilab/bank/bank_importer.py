@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
@@ -58,7 +59,11 @@ def sync_reviewed_import_to_bank(
     report.errors.extend(load_result.errors)
     report.warnings.extend(load_result.warnings)
     if not load_result.ok:
-        return _finish_report(report)
+        return _finish_and_persist_report(
+            report,
+            data_dir=data_dir,
+            db_path=resolved_db_path,
+        )
 
     report.import_id = load_result.import_id
     report.summary.questions_seen = len(load_result.reviewed_candidates)
@@ -85,7 +90,11 @@ def sync_reviewed_import_to_bank(
         )
         connection.commit()
 
-    return _finish_report(report)
+    return _finish_and_persist_report(
+        report,
+        data_dir=data_dir,
+        db_path=resolved_db_path,
+    )
 
 
 def _process_candidate(
@@ -342,6 +351,28 @@ def _finish_report(report: BankImportReport) -> BankImportReport:
     return report
 
 
+def _finish_and_persist_report(
+    report: BankImportReport,
+    *,
+    data_dir: str | Path,
+    db_path: str | Path,
+) -> BankImportReport:
+    report = _finish_report(report)
+    persistence_errors = _persist_import_report(
+        report,
+        data_dir=data_dir,
+        db_path=db_path,
+    )
+    if persistence_errors:
+        report.errors.extend(persistence_errors)
+        report = _finish_report(report)
+        _rewrite_import_report_if_possible(
+            report,
+            data_dir=data_dir,
+        )
+    return report
+
+
 def _update_summary(report: BankImportReport) -> None:
     summary = BankImportSummary(questions_seen=report.summary.questions_seen)
     for result in report.question_results:
@@ -365,6 +396,124 @@ def _update_summary(report: BankImportReport) -> None:
     report.summary = summary
 
 
+def _persist_import_report(
+    report: BankImportReport,
+    *,
+    data_dir: str | Path,
+    db_path: str | Path,
+) -> list[BankMessage]:
+    errors: list[BankMessage] = []
+    report_path = _report_path(data_dir, report)
+
+    try:
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        _write_json(report_path, report.to_dict())
+    except OSError as exc:
+        errors.append(
+            _error(
+                "bank_import_report_write_failed",
+                f"bank import report could not be written: {exc}",
+                "report_path",
+            )
+        )
+        return errors
+
+    try:
+        with closing(sqlite3.connect(Path(db_path))) as connection:
+            _insert_bank_import(connection, report, report_path)
+            connection.commit()
+    except sqlite3.Error as exc:
+        errors.append(
+            _error(
+                "bank_import_record_failed",
+                f"bank import row could not be recorded: {exc}",
+                "bank_imports",
+            )
+        )
+
+    return errors
+
+
+def _rewrite_import_report_if_possible(
+    report: BankImportReport,
+    *,
+    data_dir: str | Path,
+) -> None:
+    try:
+        _write_json(_report_path(data_dir, report), report.to_dict())
+    except OSError:
+        return
+
+
+def _insert_bank_import(
+    connection: sqlite3.Connection,
+    report: BankImportReport,
+    report_path: Path,
+) -> None:
+    summary = report.summary
+    connection.execute(
+        """
+        INSERT INTO bank_imports (
+            bank_import_id,
+            import_id,
+            reviewed_candidates_path,
+            started_at,
+            finished_at,
+            status,
+            questions_seen,
+            questions_imported,
+            questions_updated,
+            questions_skipped,
+            questions_invalid,
+            questions_deactivated,
+            errors_total,
+            warnings_total,
+            report_path
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        [
+            _required_text(report.bank_import_id),
+            _required_text(report.import_id),
+            _required_text(report.reviewed_candidates_path),
+            _required_text(report.started_at),
+            _optional_text(report.finished_at),
+            _required_text(report.status),
+            summary.questions_seen,
+            summary.questions_imported,
+            summary.questions_updated,
+            summary.questions_skipped,
+            summary.questions_invalid,
+            summary.questions_deactivated,
+            summary.errors_total,
+            summary.warnings_total,
+            str(report_path),
+        ],
+    )
+
+
+def _write_json(path: Path, payload: Any) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=True, indent=2, sort_keys=True)
+        handle.write("\n")
+
+
+def _report_path(data_dir: str | Path, report: BankImportReport) -> Path:
+    return (
+        Path(data_dir)
+        / "approved"
+        / "imports"
+        / f"{_safe_filename(report.bank_import_id)}.json"
+    )
+
+
+def _safe_filename(value: Any) -> str:
+    name = _optional_text(value) or "bank_import_report"
+    name = Path(name).name.strip().lstrip(".")
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", name)
+    name = name.strip("._-")
+    return name or "bank_import_report"
+
+
 def _resolve_db_path(data_dir: str | Path, db_path: str | Path) -> Path:
     if str(db_path) == DEFAULT_BANK_DB_PATH:
         return Path(data_dir) / "approved" / "question_bank.sqlite"
@@ -373,9 +522,9 @@ def _resolve_db_path(data_dir: str | Path, db_path: str | Path) -> Path:
 
 def _bank_import_id(import_id: str, started_at: str) -> str:
     compact = (
-        started_at.replace("-", "")
+        started_at.replace("+00:00", "Z")
+        .replace("-", "")
         .replace(":", "")
-        .replace("+00:00", "Z")
         .replace(".", "")
     )
     return f"{import_id}_{compact}"
