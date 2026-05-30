@@ -184,8 +184,8 @@ def _validate_image_bytes(
 
     try:
         with Image.open(BytesIO(image_bytes)) as image:
-            image.verify()
-    except (OSError, UnidentifiedImageError, ValueError) as exc:
+            image.load()
+    except (OSError, SyntaxError, UnidentifiedImageError, ValueError) as exc:
         errors.append(
             _error(
                 "replacement_image_invalid",

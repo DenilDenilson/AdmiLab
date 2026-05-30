@@ -208,10 +208,10 @@ def _validate_approved_requirements(
             )
 
     if _is_blank(candidate.get("reviewed_by")):
-        result.errors.append(
-            _error(
+        result.warnings.append(
+            _warning(
                 "reviewed_by_missing",
-                "reviewed_by is required to approve a candidate",
+                "reviewed_by will be required when saving an approved candidate",
                 "reviewed_by",
             )
         )
@@ -300,8 +300,8 @@ def _validate_current_image(
 
     try:
         with Image.open(path) as image:
-            image.verify()
-    except (OSError, UnidentifiedImageError, ValueError) as exc:
+            image.load()
+    except (OSError, SyntaxError, UnidentifiedImageError, ValueError) as exc:
         _add_image_issue(
             result,
             "current_image_unreadable",

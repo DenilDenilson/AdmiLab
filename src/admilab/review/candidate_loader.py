@@ -35,6 +35,7 @@ class CandidateLoadResult:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "ok": self.ok,
             "import_id": self.import_id,
             "candidates": list(self.candidates),
             "errors": [error.to_dict() for error in self.errors],
@@ -141,6 +142,45 @@ def load_candidates(
     return result
 
 
+def load_candidate_import(
+    *,
+    data_dir: str | Path = "data",
+    import_id: str,
+) -> CandidateLoadResult:
+    """Load candidates and merge any existing review state."""
+
+    result = load_candidates(import_id=import_id, data_dir=data_dir)
+    if result.errors:
+        return result
+
+    from .review_storage import load_review_state
+
+    review_state = load_review_state(
+        imported_candidates=result.candidates,
+        data_dir=data_dir,
+        import_id=import_id,
+    )
+    result.candidates = review_state.reviewed_candidates
+    result.errors.extend(review_state.errors)
+    result.warnings.extend(review_state.warnings)
+    return result
+
+
+def merge_candidate_reviews(
+    *,
+    imported_candidates: list[dict[str, Any]],
+    existing_reviews: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Merge imported candidates with existing review records."""
+
+    from .review_storage import merge_reviewed_candidates
+
+    return merge_reviewed_candidates(
+        imported_candidates=imported_candidates,
+        existing_reviews=existing_reviews,
+    )
+
+
 def _validate_candidate_fields(
     candidate: dict[str, Any],
     index: int,
@@ -210,8 +250,8 @@ def _validate_image_path(
 
     try:
         with Image.open(resolved_path) as image:
-            image.verify()
-    except (OSError, UnidentifiedImageError, ValueError) as exc:
+            image.load()
+    except (OSError, SyntaxError, UnidentifiedImageError, ValueError) as exc:
         errors.append(
             _error(
                 "candidate_image_unreadable",
@@ -254,5 +294,7 @@ __all__ = [
     "CandidateLoadResult",
     "REQUIRED_CANDIDATE_FIELDS",
     "list_candidate_imports",
+    "load_candidate_import",
     "load_candidates",
+    "merge_candidate_reviews",
 ]

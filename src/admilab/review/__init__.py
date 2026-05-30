@@ -4,7 +4,9 @@ from .candidate_loader import (
     REQUIRED_CANDIDATE_FIELDS,
     CandidateLoadResult,
     list_candidate_imports,
+    load_candidate_import,
     load_candidates,
+    merge_candidate_reviews,
 )
 from .image_replacement import (
     DEFAULT_REPLACEMENT_FILENAME,
@@ -80,10 +82,12 @@ __all__ = [
     "get_subtopic_options",
     "get_topic_options",
     "list_candidate_imports",
+    "load_candidate_import",
     "load_candidates",
     "load_review_state",
     "load_reviewed_candidates",
     "load_taxonomy_options",
+    "merge_candidate_reviews",
     "merge_reviewed_candidates",
     "replace_candidate_image",
     "reviewed_candidate_from_import",
