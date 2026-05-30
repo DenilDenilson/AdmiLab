@@ -116,3 +116,48 @@ venv/bin/streamlit run src/admilab/review/app.py
   `data/approved/`.
 - Confirm the app does not expose PDF generation, Telegram, credits, payments,
   B2B workflows, or approved-bank insertion.
+
+## 003-question-bank
+
+The first bank contracts cover T002 model/report serialization, T003 reviewed
+candidate loading, T004 SQLite schema initialization, and T005 approved-candidate
+validation, T006 approved-image storage, T007 initial sync, T008 idempotent
+updates/deactivation, T009 active-bank queries, T010 counts/filter options,
+T011 import report JSON plus `bank_imports` persistence, and T012 local CLI
+contracts. T013 has a focused integration contract for reviewed sync, approved
+SQLite rows, query filters, idempotent re-sync, deactivation, and preservation
+of `data/candidates/` plus `data/reviewed/`.
+T014 is treated as an audit/closure checklist over the existing contracts; it
+does not add a separate runtime feature.
+
+## 004-exam-pdf-generation
+
+The initial exam contracts cover T001 preparation: `admilab.exams` is importable,
+the package avoids legacy generation aliases/root CLI exports, and `requirements.txt`
+declares PyMuPDF. T002 covers JSON-ready serialization for generation requests,
+filters, selected questions, reports, manifests, and exam messages. T003 covers
+request validation, normalization, local limits, text sanitization, and rejection
+of exact question-ID selectors. T004 covers the exam question pool over the
+approved bank, including filters and exclusion of restricted licenses. T005
+covers deterministic question selection, duplicate suppression, insufficient
+availability, and local positions. T006 covers selected-image validation for
+valid, missing, nonexistent, and corrupt image paths without creating PDFs. T007
+covers generation identity and output folder/path preparation without writing
+`exam.pdf` or `manifest.json`. T008 covers base PDF creation/openability, cover
+metadata, alias/watermark text, and avoiding internal path/question-ID leaks.
+T009 covers rendering selected question images into the PDF, local numbering,
+different image sizes, hidden internal IDs/paths, and invalid-image failures.
+T010 covers optional answer-key rendering, local answer numbering, `sin clave`
+for missing answers, and no internal IDs/paths in the key.
+T011 covers writing the internal manifest JSON with stable serialization,
+selected-question traceability, status/messages, and no PDF creation.
+T012 covers the local generation orchestrator over a temporary SQLite bank,
+including successful PDF/manifest creation, clean failures, and read-only bank use.
+T013 covers the local generator CLI, core arguments, summary/exit behavior,
+module help under warnings-as-errors, and avoiding Streamlit/server startup.
+T014 covers focused end-to-end PDF generation with active/inactive/restricted
+bank rows, manifest/PDF checks, insufficient availability, and read-only bank use.
+T015 audits anti-extraction guardrails: exact-ID selectors, local count limits,
+public PDF redaction, and internal manifest traceability.
+T016 is treated as a closure audit over the existing PDF generation contracts;
+it does not add a separate runtime feature.

@@ -311,6 +311,26 @@ El banco debe permitir filtrar por:
 - estado legal;
 - disponibilidad de respuesta correcta.
 
+Sincronización local actual:
+
+```bash
+PYTHONPATH=src python -m admilab.bank.bank_importer <import_id>
+```
+
+Opciones útiles:
+
+```bash
+PYTHONPATH=src python -m admilab.bank.bank_importer <import_id> \
+  --data-dir data \
+  --taxonomy-path taxonomy/uni.yaml \
+  --db-path data/approved/question_bank.sqlite
+```
+
+El comando lee `data/reviewed/<import_id>/reviewed_candidates.json`, importa
+solo preguntas `approved`, copia imágenes vigentes a `data/approved/images/`,
+actualiza `data/approved/question_bank.sqlite` y escribe un reporte en
+`data/approved/imports/`.
+
 ### 4. Generación de simulacros PDF
 
 El usuario elige filtros y cantidad.
@@ -323,6 +343,24 @@ AdmiLab selecciona preguntas aprobadas y genera un PDF con:
 - marca de agua;
 - alias o identificador del usuario cuando aplique;
 - clave de respuestas si corresponde.
+
+Generación local actual:
+
+```bash
+PYTHONPATH=src python -m admilab.exams.generator \
+  --university UNI \
+  --course matematica \
+  --topic algebra \
+  --count 20 \
+  --db-path data/approved/question_bank.sqlite \
+  --output-dir data/generated \
+  --include-answer-key
+```
+
+El comando consulta solo preguntas `approved` y `active`, excluye preguntas
+`restricted`, genera `exam.pdf` y escribe `manifest.json` en
+`data/generated/<generation_id>/`. El PDF no muestra rutas internas ni IDs del
+banco; el manifest conserva esa trazabilidad para auditoría interna.
 
 ### 5. Telegram
 
