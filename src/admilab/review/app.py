@@ -156,12 +156,127 @@ def _render_summary(import_id: str, candidates: list[dict[str, Any]]) -> None:
 
 
 def _select_candidate(candidates: list[dict[str, Any]], *, import_id: str) -> int:
-    return st.selectbox(
-        "Question",
-        options=list(range(len(candidates))),
-        format_func=lambda index: _candidate_label(candidates[index]),
-        key=f"question_{_safe_key(import_id)}",
+    candidate_count = len(candidates)
+    current_index = _candidate_index_from_state(
+        st.session_state,
+        import_id=import_id,
+        candidate_count=candidate_count,
     )
+    selectbox_key = _candidate_selectbox_state_key(import_id)
+    if (
+        selectbox_key in st.session_state
+        and st.session_state[selectbox_key] != current_index
+    ):
+        st.session_state[selectbox_key] = current_index
+
+    selected_index = st.selectbox(
+        "Question",
+        options=list(range(candidate_count)),
+        index=current_index,
+        format_func=lambda index: _candidate_label(candidates[index]),
+        key=selectbox_key,
+    )
+    st.session_state[_candidate_index_state_key(import_id)] = selected_index
+
+    cols = st.columns(2)
+    cols[0].button(
+        "Anterior",
+        key=f"previous_question_{_safe_key(import_id)}",
+        disabled=selected_index <= 0,
+        on_click=_move_candidate_index_in_state,
+        args=(import_id, candidate_count, -1),
+    )
+    cols[1].button(
+        "Siguiente",
+        key=f"next_question_{_safe_key(import_id)}",
+        disabled=selected_index >= candidate_count - 1,
+        on_click=_move_candidate_index_in_state,
+        args=(import_id, candidate_count, 1),
+    )
+    return selected_index
+
+
+def _candidate_index_after_move(
+    current_index: Any,
+    candidate_count: int,
+    delta: Any,
+) -> int:
+    if candidate_count <= 0:
+        return 0
+    next_index = _coerce_index(current_index) + _coerce_index(delta)
+    return max(0, min(next_index, candidate_count - 1))
+
+
+def _candidate_index_from_state(
+    state: Any,
+    *,
+    import_id: str,
+    candidate_count: int,
+) -> int:
+    selectbox_key = _candidate_selectbox_state_key(import_id)
+    index_key = _candidate_index_state_key(import_id)
+    stored_index = state.get(selectbox_key, state.get(index_key, 0))
+    return _candidate_index_after_move(
+        current_index=stored_index,
+        candidate_count=candidate_count,
+        delta=0,
+    )
+
+
+def _set_candidate_index_in_state(
+    state: Any,
+    *,
+    import_id: str,
+    candidate_count: int,
+    candidate_index: int | None = None,
+    index: int | None = None,
+) -> int:
+    raw_index = candidate_index if candidate_index is not None else index
+    next_index = _candidate_index_after_move(
+        current_index=raw_index,
+        candidate_count=candidate_count,
+        delta=0,
+    )
+    state[_candidate_index_state_key(import_id)] = next_index
+    state[_candidate_selectbox_state_key(import_id)] = next_index
+    return next_index
+
+
+def _move_candidate_index_in_state(
+    import_id: str,
+    candidate_count: int,
+    move: int,
+) -> None:
+    current_index = _candidate_index_from_state(
+        st.session_state,
+        import_id=import_id,
+        candidate_count=candidate_count,
+    )
+    _set_candidate_index_in_state(
+        st.session_state,
+        import_id=import_id,
+        candidate_count=candidate_count,
+        candidate_index=_candidate_index_after_move(
+            current_index=current_index,
+            candidate_count=candidate_count,
+            delta=move,
+        ),
+    )
+
+
+def _candidate_index_state_key(import_id: str) -> str:
+    return f"review_index_{_safe_key(import_id)}"
+
+
+def _candidate_selectbox_state_key(import_id: str) -> str:
+    return f"question_{_safe_key(import_id)}"
+
+
+def _coerce_index(value: Any) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
 
 
 def _candidate_label(candidate: dict[str, Any]) -> str:
@@ -251,7 +366,10 @@ def _render_review_form(
     difficulty = _select_taxonomy_value(
         "Difficulty",
         taxonomy_options.difficulty_levels,
-        candidate.get("difficulty"),
+        _default_difficulty_value(
+            candidate.get("difficulty"),
+            taxonomy_options.difficulty_levels,
+        ),
         key=f"difficulty_{suffix}",
     )
     correct_answer = st.text_input(
@@ -448,6 +566,19 @@ def _select_taxonomy_value(
         disabled=len(ids) == 1,
     )
     return selected or None
+
+
+def _default_difficulty_value(
+    current_value: Any,
+    difficulty_options: list[TaxonomyOption],
+) -> str | None:
+    option_ids = {_option_id(option) for option in difficulty_options}
+    current = _text_value(current_value)
+    if current in option_ids:
+        return current
+    if "intermedio" in option_ids:
+        return "intermedio"
+    return None
 
 
 def _show_unknown_taxonomy_values(
