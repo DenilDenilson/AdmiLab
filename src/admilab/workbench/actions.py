@@ -34,8 +34,6 @@ EXAM_FORM_FIELDS = (
     "random_seed",
 )
 OPTIONAL_EXAM_TEXT_FIELDS = (
-    "course",
-    "topic",
     "subtopic",
     "difficulty",
     "source_name",
@@ -43,6 +41,7 @@ OPTIONAL_EXAM_TEXT_FIELDS = (
     "alias",
     "watermark_text",
 )
+MULTISELECT_EXAM_FIELDS = ("university", "course", "topic")
 
 
 @dataclass(frozen=True)
@@ -235,9 +234,9 @@ def _default_generate_exam_pdf_func() -> GenerateExamPdfFunc:
 
 
 def _normalize_exam_form_value(field_name: str, value: Any) -> Any:
+    if field_name in MULTISELECT_EXAM_FIELDS:
+        return _optional_text_list(value)
     if field_name in OPTIONAL_EXAM_TEXT_FIELDS:
-        return _optional_text(value)
-    if field_name == "university":
         return _optional_text(value)
     if field_name == "question_count":
         return _optional_int(value)
@@ -257,6 +256,20 @@ def _optional_text(value: Any) -> str | None:
         return None
     text = str(value).strip()
     return text or None
+
+
+def _optional_text_list(value: Any) -> list[str] | str | None:
+    if isinstance(value, (list, tuple, set)):
+        values: list[str] = []
+        seen: set[str] = set()
+        for item in value:
+            text = _optional_text(item)
+            if text is None or text in seen:
+                continue
+            seen.add(text)
+            values.append(text)
+        return values or None
+    return _optional_text(value)
 
 
 def _optional_int(value: Any) -> int | None:

@@ -26,9 +26,24 @@ BANK_QUESTION_RESULT_STATUSES: tuple[BankQuestionResultStatus, ...] = (
 BANK_STATUSES: tuple[BankStatus, ...] = ("active", "inactive")
 
 
+StringFilter = str | list[str] | tuple[str, ...] | set[str] | None
+
+
 def _none_if_blank(value: Any) -> Any:
     if isinstance(value, str) and value.strip() == "":
         return None
+    if isinstance(value, (list, tuple, set)):
+        values: list[str] = []
+        seen: set[str] = set()
+        for item in value:
+            if not isinstance(item, str):
+                continue
+            text = item.strip()
+            if not text or text in seen:
+                continue
+            seen.add(text)
+            values.append(text)
+        return values or None
     return value
 
 
@@ -138,17 +153,17 @@ class BankQuestion:
 class BankQuestionFilters:
     """Filters for approved bank queries."""
 
-    university: str | None = None
-    course: str | None = None
-    topic: str | None = None
-    subtopic: str | None = None
-    difficulty: str | None = None
-    source_name: str | None = None
-    source_type: str | None = None
+    university: StringFilter = None
+    course: StringFilter = None
+    topic: StringFilter = None
+    subtopic: StringFilter = None
+    difficulty: StringFilter = None
+    source_name: StringFilter = None
+    source_type: StringFilter = None
     question_year: int | str | None = None
-    exam_period: str | None = None
+    exam_period: StringFilter = None
     has_correct_answer: bool | None = None
-    license_status: str | None = None
+    license_status: StringFilter = None
     limit: int | None = None
     offset: int | None = None
 

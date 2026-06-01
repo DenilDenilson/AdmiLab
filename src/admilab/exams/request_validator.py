@@ -60,7 +60,6 @@ def validate_exam_generation_request(
 
     _validate_no_exact_selectors(data, result)
     normalized = _normalized_request_data(data, result)
-    _validate_required_fields(normalized, result)
     _validate_question_count(
         normalized,
         max_questions_per_exam=max_questions_per_exam,
@@ -113,10 +112,10 @@ def _normalized_request_data(
         include_answer_key = False
 
     return {
-        "university": _optional_text(data.get("university")),
+        "university": _optional_text_filter(data.get("university")),
         "question_count": _coerce_int(data.get("question_count")),
-        "course": _optional_text(data.get("course")),
-        "topic": _optional_text(data.get("topic")),
+        "course": _optional_text_filter(data.get("course")),
+        "topic": _optional_text_filter(data.get("topic")),
         "subtopic": _optional_text(data.get("subtopic")),
         "difficulty": _optional_text(data.get("difficulty")),
         "source_name": _optional_text(data.get("source_name")),
@@ -133,16 +132,6 @@ def _normalized_request_data(
         "random_seed": _coerce_optional_int(data.get("random_seed")),
         "output_dir": _optional_text(data.get("output_dir")),
     }
-
-
-def _validate_required_fields(
-    data: dict[str, Any],
-    result: ExamRequestValidationResult,
-) -> None:
-    if _is_blank(data.get("university")):
-        result.errors.append(
-            _error("university_required", "university is required", "university")
-        )
 
 
 def _validate_question_count(
@@ -214,6 +203,20 @@ def _optional_text(value: Any) -> str | None:
     return text or None
 
 
+def _optional_text_filter(value: Any) -> str | list[str] | None:
+    if isinstance(value, (list, tuple, set)):
+        values: list[str] = []
+        seen: set[str] = set()
+        for item in value:
+            text = _optional_text(item)
+            if text is None or text in seen:
+                continue
+            seen.add(text)
+            values.append(text)
+        return values or None
+    return _optional_text(value)
+
+
 def _optional_value(value: Any) -> Any:
     if isinstance(value, str):
         return value.strip() or None
@@ -253,7 +256,11 @@ def _optional_bool(
 
 
 def _is_blank(value: Any) -> bool:
-    return value is None or (isinstance(value, str) and not value.strip())
+    return (
+        value is None
+        or (isinstance(value, str) and not value.strip())
+        or (isinstance(value, (list, tuple, set)) and not value)
+    )
 
 
 def _is_unsafe_control_character(character: str) -> bool:

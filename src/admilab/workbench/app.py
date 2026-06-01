@@ -280,7 +280,7 @@ def _render_bank_report(st: Any, report: Any) -> None:
 
 def _render_exam_form(st: Any, settings: WorkbenchSettings) -> dict[str, Any]:
     options = _load_bank_filter_options(st, settings, {})
-    university = _select_optional_value(
+    university = _select_optional_values(
         st,
         "Universidad",
         options.get("university", []),
@@ -291,7 +291,7 @@ def _render_exam_form(st: Any, settings: WorkbenchSettings) -> dict[str, Any]:
         settings,
         {"university": university},
     )
-    course = _select_optional_value(
+    course = _select_optional_values(
         st,
         "Curso",
         options.get("course", []),
@@ -305,7 +305,7 @@ def _render_exam_form(st: Any, settings: WorkbenchSettings) -> dict[str, Any]:
             "course": course,
         },
     )
-    topic = _select_optional_value(
+    topic = _select_optional_values(
         st,
         "Tema",
         options.get("topic", []),
@@ -466,6 +466,29 @@ def _select_optional_value(
     values = [""] + [str(option) for option in options]
     selected = st.selectbox(label, options=values, key=key)
     return selected or None
+
+
+def _select_optional_values(
+    st: Any,
+    label: str,
+    options: list[Any],
+    *,
+    key: str,
+) -> list[str]:
+    values = [str(option) for option in options if str(option).strip()]
+    return _unique_texts(st.multiselect(label, options=values, key=key))
+
+
+def _unique_texts(values: Any) -> list[str]:
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for value in values or []:
+        text = str(value).strip()
+        if not text or text in seen:
+            continue
+        seen.add(text)
+        cleaned.append(text)
+    return cleaned
 
 
 def _answer_key_filter_value(label: str) -> bool | None:
