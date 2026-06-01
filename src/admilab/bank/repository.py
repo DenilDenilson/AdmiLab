@@ -14,6 +14,139 @@ from .models import BankMessage
 DEFAULT_BANK_DB_PATH = "data/approved/question_bank.sqlite"
 QUESTION_BANK_SCHEMA_VERSION = 1
 
+_QUESTIONS_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS questions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bank_question_id TEXT NOT NULL UNIQUE,
+    import_id TEXT NOT NULL,
+    candidate_id TEXT NOT NULL,
+    external_id TEXT NOT NULL,
+    source_name TEXT,
+    source_type TEXT,
+    source_path TEXT,
+    source_url TEXT,
+    institution TEXT,
+    university TEXT NOT NULL,
+    question_number TEXT,
+    question_year INTEGER,
+    exam_period TEXT,
+    course TEXT NOT NULL,
+    topic TEXT NOT NULL,
+    subtopic TEXT,
+    difficulty TEXT NOT NULL,
+    correct_answer TEXT,
+    has_correct_answer INTEGER NOT NULL,
+    bank_image_path TEXT NOT NULL,
+    original_image_path TEXT,
+    review_current_image_path TEXT,
+    image_sha256 TEXT NOT NULL,
+    statement TEXT,
+    alternatives_json TEXT,
+    solution TEXT,
+    review_status TEXT NOT NULL CHECK (review_status = 'approved'),
+    bank_status TEXT NOT NULL CHECK (
+        bank_status IN ('active', 'inactive')
+    ),
+    reviewed_at TEXT NOT NULL,
+    reviewed_by TEXT NOT NULL,
+    license_status TEXT,
+    legal_notes TEXT,
+    source_payload_json TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    synced_at TEXT NOT NULL,
+    CHECK (has_correct_answer IN (0, 1)),
+    UNIQUE(import_id, candidate_id)
+);
+"""
+
+_BANK_IMPORTS_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS bank_imports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bank_import_id TEXT NOT NULL UNIQUE,
+    import_id TEXT NOT NULL,
+    reviewed_candidates_path TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    status TEXT NOT NULL,
+    questions_seen INTEGER NOT NULL,
+    questions_imported INTEGER NOT NULL,
+    questions_updated INTEGER NOT NULL,
+    questions_skipped INTEGER NOT NULL,
+    questions_invalid INTEGER NOT NULL,
+    questions_deactivated INTEGER NOT NULL,
+    errors_total INTEGER NOT NULL,
+    warnings_total INTEGER NOT NULL,
+    report_path TEXT
+);
+"""
+
+_QUESTIONS_INDEXES_SQL = """
+CREATE INDEX IF NOT EXISTS idx_questions_filters
+    ON questions (
+        bank_status,
+        university,
+        course,
+        topic,
+        subtopic,
+        difficulty
+    );
+
+CREATE INDEX IF NOT EXISTS idx_questions_source
+    ON questions (
+        bank_status,
+        source_name,
+        question_year,
+        exam_period
+    );
+
+CREATE INDEX IF NOT EXISTS idx_questions_answer
+    ON questions (bank_status, has_correct_answer);
+
+CREATE INDEX IF NOT EXISTS idx_questions_import
+    ON questions (import_id, candidate_id);
+"""
+
+_QUESTION_COLUMNS = (
+    "id",
+    "bank_question_id",
+    "import_id",
+    "candidate_id",
+    "external_id",
+    "source_name",
+    "source_type",
+    "source_path",
+    "source_url",
+    "institution",
+    "university",
+    "question_number",
+    "question_year",
+    "exam_period",
+    "course",
+    "topic",
+    "subtopic",
+    "difficulty",
+    "correct_answer",
+    "has_correct_answer",
+    "bank_image_path",
+    "original_image_path",
+    "review_current_image_path",
+    "image_sha256",
+    "statement",
+    "alternatives_json",
+    "solution",
+    "review_status",
+    "bank_status",
+    "reviewed_at",
+    "reviewed_by",
+    "license_status",
+    "legal_notes",
+    "source_payload_json",
+    "created_at",
+    "updated_at",
+    "synced_at",
+)
+
 
 @dataclass
 class QuestionBankSchemaResult:
@@ -63,97 +196,68 @@ def initialize_question_bank(
 
 
 def _initialize_schema(connection: sqlite3.Connection) -> None:
-    connection.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS questions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            bank_question_id TEXT NOT NULL UNIQUE,
-            import_id TEXT NOT NULL,
-            candidate_id TEXT NOT NULL,
-            external_id TEXT NOT NULL,
-            source_name TEXT,
-            source_type TEXT,
-            source_path TEXT,
-            source_url TEXT,
-            institution TEXT,
-            university TEXT NOT NULL,
-            question_number TEXT,
-            question_year INTEGER,
-            exam_period TEXT,
-            course TEXT NOT NULL,
-            topic TEXT NOT NULL,
-            subtopic TEXT NOT NULL,
-            difficulty TEXT NOT NULL,
-            correct_answer TEXT,
-            has_correct_answer INTEGER NOT NULL,
-            bank_image_path TEXT NOT NULL,
-            original_image_path TEXT,
-            review_current_image_path TEXT,
-            image_sha256 TEXT NOT NULL,
-            statement TEXT,
-            alternatives_json TEXT,
-            solution TEXT,
-            review_status TEXT NOT NULL CHECK (review_status = 'approved'),
-            bank_status TEXT NOT NULL CHECK (
-                bank_status IN ('active', 'inactive')
-            ),
-            reviewed_at TEXT NOT NULL,
-            reviewed_by TEXT NOT NULL,
-            license_status TEXT,
-            legal_notes TEXT,
-            source_payload_json TEXT,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL,
-            synced_at TEXT NOT NULL,
-            CHECK (has_correct_answer IN (0, 1)),
-            UNIQUE(import_id, candidate_id)
-        );
+    connection.executescript(_QUESTIONS_TABLE_SQL)
+    _migrate_nullable_subtopic(connection)
+    connection.executescript(_BANK_IMPORTS_TABLE_SQL)
+    connection.executescript(_QUESTIONS_INDEXES_SQL)
+    connection.execute(f"PRAGMA user_version = {QUESTION_BANK_SCHEMA_VERSION}")
 
-        CREATE TABLE IF NOT EXISTS bank_imports (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            bank_import_id TEXT NOT NULL UNIQUE,
-            import_id TEXT NOT NULL,
-            reviewed_candidates_path TEXT NOT NULL,
-            started_at TEXT NOT NULL,
-            finished_at TEXT,
-            status TEXT NOT NULL,
-            questions_seen INTEGER NOT NULL,
-            questions_imported INTEGER NOT NULL,
-            questions_updated INTEGER NOT NULL,
-            questions_skipped INTEGER NOT NULL,
-            questions_invalid INTEGER NOT NULL,
-            questions_deactivated INTEGER NOT NULL,
-            errors_total INTEGER NOT NULL,
-            warnings_total INTEGER NOT NULL,
-            report_path TEXT
-        );
 
-        CREATE INDEX IF NOT EXISTS idx_questions_filters
-            ON questions (
-                bank_status,
-                university,
-                course,
-                topic,
-                subtopic,
-                difficulty
-            );
+def _migrate_nullable_subtopic(connection: sqlite3.Connection) -> None:
+    if not _table_exists(connection, "questions"):
+        return
 
-        CREATE INDEX IF NOT EXISTS idx_questions_source
-            ON questions (
-                bank_status,
-                source_name,
-                question_year,
-                exam_period
-            );
+    subtopic_column = _table_column(connection, "questions", "subtopic")
+    if subtopic_column is None or not int(subtopic_column["notnull"]):
+        return
 
-        CREATE INDEX IF NOT EXISTS idx_questions_answer
-            ON questions (bank_status, has_correct_answer);
-
-        CREATE INDEX IF NOT EXISTS idx_questions_import
-            ON questions (import_id, candidate_id);
+    legacy_table_name = "questions_subtopic_not_null_legacy"
+    columns = ", ".join(_QUESTION_COLUMNS)
+    if _table_exists(connection, legacy_table_name):
+        raise sqlite3.OperationalError(
+            f"migration table already exists: {legacy_table_name}"
+        )
+    connection.execute(f"ALTER TABLE questions RENAME TO {legacy_table_name}")
+    connection.executescript(_QUESTIONS_TABLE_SQL)
+    connection.execute(
+        f"""
+        INSERT INTO questions ({columns})
+        SELECT {columns}
+        FROM {legacy_table_name}
         """
     )
-    connection.execute(f"PRAGMA user_version = {QUESTION_BANK_SCHEMA_VERSION}")
+    connection.execute(f"DROP TABLE {legacy_table_name}")
+
+
+def _table_exists(connection: sqlite3.Connection, table_name: str) -> bool:
+    row = connection.execute(
+        """
+        SELECT 1
+        FROM sqlite_master
+        WHERE type = 'table' AND name = ?
+        """,
+        [table_name],
+    ).fetchone()
+    return row is not None
+
+
+def _table_column(
+    connection: sqlite3.Connection,
+    table_name: str,
+    column_name: str,
+) -> dict[str, Any] | None:
+    cursor = connection.execute(f"PRAGMA table_info({table_name})")
+    for row in cursor.fetchall():
+        if row[1] == column_name:
+            return {
+                "cid": row[0],
+                "name": row[1],
+                "type": row[2],
+                "notnull": row[3],
+                "default": row[4],
+                "pk": row[5],
+            }
+    return None
 
 
 def _error(code: str, message: str, field: str) -> BankMessage:

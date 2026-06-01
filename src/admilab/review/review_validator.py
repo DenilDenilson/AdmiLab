@@ -13,7 +13,6 @@ from .taxonomy_options import TaxonomyOptionsResult, load_taxonomy_options
 APPROVED_REQUIRED_FIELDS = (
     "course",
     "topic",
-    "subtopic",
     "difficulty",
 )
 MAX_CORRECT_ANSWER_LENGTH = 120
@@ -154,17 +153,11 @@ def _validate_classification(
         )
         return
 
-    if _is_blank(subtopic):
-        target.append(
-            issue(
-                "subtopic_missing",
-                "subtopic is required for taxonomy validation",
-                "subtopic",
-            )
-        )
-        return
-
-    if subtopic not in _subtopic_ids(options, course, topic):
+    if not _is_blank(subtopic) and subtopic not in _subtopic_ids(
+        options,
+        course,
+        topic,
+    ):
         target.append(
             issue(
                 "subtopic_unknown",
