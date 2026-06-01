@@ -129,6 +129,29 @@ class ReviewAppDifficultyDefaultContractTests(unittest.TestCase):
         self.assertIn(difficulty, {"", None})
 
 
+class ReviewAppCommandHelperContractTests(unittest.TestCase):
+    def test_navigation_commands_are_normalized(self) -> None:
+        app = _load_review_app(self, required="_review_command_action")
+
+        self.assertEqual("next", app._review_command_action(" n "))
+        self.assertEqual("previous", app._review_command_action("P"))
+
+    def test_decision_commands_are_normalized(self) -> None:
+        app = _load_review_app(self, required="_review_command_action")
+
+        self.assertEqual("approved", app._review_command_action("a"))
+        self.assertEqual("rejected", app._review_command_action("r"))
+        self.assertEqual("needs_fix", app._review_command_action("f"))
+        self.assertEqual("pending", app._review_command_action("g"))
+
+    def test_unknown_command_returns_none(self) -> None:
+        app = _load_review_app(self, required="_review_command_action")
+
+        self.assertIsNone(app._review_command_action(""))
+        self.assertIsNone(app._review_command_action("x"))
+        self.assertIsNone(app._review_command_action("next"))
+
+
 def _load_review_app(
     test_case: unittest.TestCase,
     *,

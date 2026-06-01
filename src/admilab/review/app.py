@@ -54,6 +54,14 @@ MESSAGE_FIELDS = (
     "review_warnings",
     "image_replacements",
 )
+REVIEW_COMMAND_ACTIONS = {
+    "n": "next",
+    "p": "previous",
+    "a": "approved",
+    "r": "rejected",
+    "f": "needs_fix",
+    "g": "pending",
+}
 st: Any | None = None
 
 
@@ -393,6 +401,18 @@ def _render_review_form(
         value="",
         key=f"replacement_reason_{suffix}",
     )
+    command_cols = st.columns([0.35, 0.65])
+    review_command = command_cols[0].text_input(
+        "Comando",
+        value="",
+        max_chars=1,
+        placeholder="n/p/a/r/f/g",
+        key=f"review_command_{suffix}",
+    )
+    run_command = command_cols[1].button(
+        "Ejecutar comando",
+        key=f"run_command_{suffix}",
+    )
 
     cols = st.columns(4)
     save_pending = cols[0].button("Save pending", key=f"save_pending_{suffix}")
@@ -404,11 +424,29 @@ def _render_review_form(
     reject = cols[2].button("Reject", key=f"reject_{suffix}")
     needs_fix = cols[3].button("Needs fix", key=f"needs_fix_{suffix}")
 
+    command_action = _review_command_action(review_command) if run_command else None
+    if run_command and command_action is None:
+        st.warning("Comando no reconocido.")
+        _show_unknown_taxonomy_values(candidate, taxonomy_options)
+        return
+    if command_action in {"previous", "next"}:
+        _move_candidate_index_in_state(
+            import_id,
+            len(candidates),
+            -1 if command_action == "previous" else 1,
+        )
+        st.rerun()
+
     action_status = _submitted_status(
         save_pending=save_pending,
         approve=approve,
         reject=reject,
         needs_fix=needs_fix,
+        command_status=(
+            command_action
+            if command_action in {"approved", "rejected", "needs_fix", "pending"}
+            else None
+        ),
     )
     if action_status is None:
         _show_unknown_taxonomy_values(candidate, taxonomy_options)
@@ -533,6 +571,7 @@ def _submitted_status(
     approve: bool,
     reject: bool,
     needs_fix: bool,
+    command_status: str | None = None,
 ) -> str | None:
     if save_pending:
         return "pending"
@@ -542,7 +581,14 @@ def _submitted_status(
         return "rejected"
     if needs_fix:
         return "needs_fix"
+    if command_status in {"pending", "approved", "rejected", "needs_fix"}:
+        return command_status
     return None
+
+
+def _review_command_action(value: Any) -> str | None:
+    command = _text_value(value).strip().lower()
+    return REVIEW_COMMAND_ACTIONS.get(command)
 
 
 def _select_taxonomy_value(
