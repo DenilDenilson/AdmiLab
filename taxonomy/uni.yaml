@@ -517,6 +517,8 @@ courses:
     aliases:
     - Fisica
     topics:
+      analisis_dimensional:
+        name: Análisis dimensional
       cinematica:
         name: Cinemática
         subtopics:
