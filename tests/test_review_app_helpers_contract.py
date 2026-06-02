@@ -86,7 +86,7 @@ class ReviewAppNavigationHelperContractTests(unittest.TestCase):
             ),
         )
 
-    def test_stored_review_index_wins_over_stale_selectbox_state(self) -> None:
+    def test_selectbox_state_wins_when_user_picks_specific_question(self) -> None:
         app = _load_review_app(self, required="_candidate_index_from_state")
         state = {
             "review_index_import_a": 29,
@@ -99,7 +99,7 @@ class ReviewAppNavigationHelperContractTests(unittest.TestCase):
             candidate_count=50,
         )
 
-        self.assertEqual(29, index)
+        self.assertEqual(1, index)
 
 
 class ReviewAppDifficultyDefaultContractTests(unittest.TestCase):

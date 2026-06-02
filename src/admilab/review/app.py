@@ -59,21 +59,11 @@ st: Any | None = None
 
 
 def main() -> None:
-    """Render the review app."""
+    """Compatibility entry point that opens the full workbench."""
 
-    global st
-    import streamlit as streamlit
+    from admilab.workbench.app import main as workbench_main
 
-    st = streamlit
-    st.set_page_config(page_title="AdmiLab Review", layout="wide")
-    st.title("AdmiLab Review")
-
-    data_dir, taxonomy_path, reviewed_by = _sidebar_settings()
-    render_review_view(
-        data_dir=data_dir,
-        taxonomy_path=taxonomy_path,
-        reviewed_by=reviewed_by,
-    )
+    workbench_main()
 
 
 def render_review_view(
@@ -345,7 +335,8 @@ def _select_candidate(candidates: list[dict[str, Any]], *, import_id: str) -> in
         key=f"next_question_{_safe_key(import_id)}",
         disabled=current_index >= candidate_count - 1,
     )
-    if previous_clicked or next_clicked:
+    moved_with_button = previous_clicked or next_clicked
+    if moved_with_button:
         current_index = _set_candidate_index_in_state(
             st.session_state,
             import_id=import_id,
@@ -356,8 +347,8 @@ def _select_candidate(candidates: list[dict[str, Any]], *, import_id: str) -> in
                 delta=-1 if previous_clicked else 1,
             ),
         )
+        st.session_state[selectbox_key] = current_index
 
-    st.session_state[selectbox_key] = current_index
     selected_index = st.selectbox(
         "Question",
         options=list(range(candidate_count)),
@@ -393,7 +384,7 @@ def _candidate_index_from_state(
 ) -> int:
     selectbox_key = _candidate_selectbox_state_key(import_id)
     index_key = _candidate_index_state_key(import_id)
-    stored_index = state.get(index_key, state.get(selectbox_key, 0))
+    stored_index = state.get(selectbox_key, state.get(index_key, 0))
     return _candidate_index_after_move(
         current_index=stored_index,
         candidate_count=candidate_count,

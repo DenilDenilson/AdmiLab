@@ -82,11 +82,12 @@ coverage manual unless a behavior can be tested through the pure review modules.
 Manual Streamlit verification for T009/T012:
 
 ```bash
-venv/bin/streamlit run src/admilab/review/app.py
+venv/bin/streamlit run src/admilab/workbench/app.py
 ```
 
 - Start from the project root with a small import under
   `data/candidates/<import_id>/`.
+- Open the `Revisar` view.
 - Confirm the app lists only imports with `candidates.json` and lets the reviewer
   open one import.
 - Confirm the question selector identifies records by `candidate_id`,
