@@ -18,15 +18,19 @@ from admilab.workbench.actions import (
     sync_reviewed_import,
 )
 from admilab.workbench.settings import WorkbenchSettings, normalize_settings
-from admilab.workbench.summaries import build_pipeline_summary
+from admilab.workbench.summaries import (
+    build_bank_question_breakdown,
+    build_pipeline_summary,
+)
 
 
 VIEW_STATUS = "Estado"
 VIEW_IMPORT = "Importar ZIP"
 VIEW_REVIEW = "Revisar"
 VIEW_SYNC = "Sincronizar banco"
+VIEW_BANK = "Banco aprobado"
 VIEW_GENERATE = "Generar PDF"
-VIEWS = (VIEW_STATUS, VIEW_IMPORT, VIEW_REVIEW, VIEW_SYNC, VIEW_GENERATE)
+VIEWS = (VIEW_STATUS, VIEW_IMPORT, VIEW_REVIEW, VIEW_SYNC, VIEW_BANK, VIEW_GENERATE)
 
 
 def main() -> None:
@@ -47,6 +51,8 @@ def main() -> None:
         _render_review_view(st, settings)
     elif view == VIEW_SYNC:
         _render_sync_view(st, settings)
+    elif view == VIEW_BANK:
+        _render_bank_view(st, settings)
     elif view == VIEW_GENERATE:
         _render_generate_view(st, settings)
     else:
@@ -181,6 +187,31 @@ def _render_sync_view(st: Any, settings: WorkbenchSettings) -> None:
             st.error(str(exc))
             return
         _render_bank_report(st, report)
+
+
+def _render_bank_view(st: Any, settings: WorkbenchSettings) -> None:
+    st.subheader("Banco aprobado")
+    summary = build_bank_question_breakdown(settings)
+    if summary.errors:
+        for error in summary.errors:
+            st.warning(error)
+        return
+
+    st.metric("Preguntas active/approved", summary.total)
+    by_course = [row.to_dict() for row in summary.by_course]
+    by_topic = [row.to_dict() for row in summary.by_topic]
+
+    st.subheader("Por curso")
+    if by_course:
+        st.dataframe(by_course, hide_index=True, use_container_width=True)
+    else:
+        st.info("No hay preguntas aprobadas por curso.")
+
+    st.subheader("Por tema")
+    if by_topic:
+        st.dataframe(by_topic, hide_index=True, use_container_width=True)
+    else:
+        st.info("No hay preguntas aprobadas por tema.")
 
 
 def _render_review_view(st: Any, settings: WorkbenchSettings) -> None:
