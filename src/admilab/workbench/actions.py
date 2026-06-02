@@ -94,6 +94,7 @@ def import_uploaded_zip(
     import_report = import_zip_package(
         prepared_upload.path,
         settings=active_settings,
+        import_id=prepared_upload.upload_id,
         import_package_func=import_package_func,
     )
     return ZipImportActionResult(
@@ -106,6 +107,7 @@ def import_zip_package(
     zip_path: str | Path,
     *,
     settings: WorkbenchSettings | None = None,
+    import_id: str | None = None,
     import_package_func: ImportPackageFunc | None = None,
 ) -> Any:
     """Run the domain package importer with workbench settings."""
@@ -116,6 +118,7 @@ def import_zip_package(
         zip_path,
         data_dir=active_settings.data_dir,
         taxonomy_path=active_settings.taxonomy_path,
+        import_id=import_id,
     )
 
 
