@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
 from typing import Any
 
 from admilab.review.taxonomy_options import TaxonomyOption
+from tests.fixtures.package_factory import TINY_PNG_BYTES
 
 
 class ReviewAppNavigationHelperContractTests(unittest.TestCase):
@@ -83,6 +86,21 @@ class ReviewAppNavigationHelperContractTests(unittest.TestCase):
             ),
         )
 
+    def test_stored_review_index_wins_over_stale_selectbox_state(self) -> None:
+        app = _load_review_app(self, required="_candidate_index_from_state")
+        state = {
+            "review_index_import_a": 29,
+            "question_import_a": 1,
+        }
+
+        index = app._candidate_index_from_state(
+            state,
+            import_id="import-a",
+            candidate_count=50,
+        )
+
+        self.assertEqual(29, index)
+
 
 class ReviewAppDifficultyDefaultContractTests(unittest.TestCase):
     def test_existing_valid_difficulty_is_preserved(self) -> None:
@@ -129,27 +147,55 @@ class ReviewAppDifficultyDefaultContractTests(unittest.TestCase):
         self.assertIn(difficulty, {"", None})
 
 
-class ReviewAppCommandHelperContractTests(unittest.TestCase):
-    def test_navigation_commands_are_normalized(self) -> None:
-        app = _load_review_app(self, required="_review_command_action")
+class ReviewAppBatchHelperContractTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.tmp_path = Path(self.tempdir.name)
+        self.image_path = self.tmp_path / "q001.png"
+        self.image_path.write_bytes(TINY_PNG_BYTES)
 
-        self.assertEqual("next", app._review_command_action(" n "))
-        self.assertEqual("previous", app._review_command_action("P"))
+    def tearDown(self) -> None:
+        self.tempdir.cleanup()
 
-    def test_decision_commands_are_normalized(self) -> None:
-        app = _load_review_app(self, required="_review_command_action")
+    def test_batch_warning_rows_include_only_candidates_with_missing_review_fields(self) -> None:
+        app = _load_review_app(self, required="_review_batch_warning_rows")
+        candidates = [
+            _review_candidate(self.image_path, external_id="q001", course=None),
+            _review_candidate(self.image_path, external_id="q002"),
+            _review_candidate(self.image_path, external_id="q003", correct_answer=None),
+        ]
 
-        self.assertEqual("approved", app._review_command_action("a"))
-        self.assertEqual("rejected", app._review_command_action("r"))
-        self.assertEqual("needs_fix", app._review_command_action("f"))
-        self.assertEqual("pending", app._review_command_action("g"))
+        rows = app._review_batch_warning_rows(candidates)
 
-    def test_unknown_command_returns_none(self) -> None:
-        app = _load_review_app(self, required="_review_command_action")
+        self.assertEqual(["q001", "q003"], [row["external_id"] for row in rows])
+        self.assertIn("course", rows[0]["missing_fields"])
+        self.assertIn("correct_answer", rows[1]["missing_fields"])
 
-        self.assertIsNone(app._review_command_action(""))
-        self.assertIsNone(app._review_command_action("x"))
-        self.assertIsNone(app._review_command_action("next"))
+    def test_batch_approval_approves_valid_non_rejected_candidates(self) -> None:
+        app = _load_review_app(self, required="_approve_review_batch_candidates")
+        candidates = [
+            _review_candidate(self.image_path, external_id="q001", difficulty=None),
+            _review_candidate(self.image_path, external_id="q002", review_status="rejected"),
+            _review_candidate(self.image_path, external_id="q003", topic=None),
+        ]
+
+        result = app._approve_review_batch_candidates(
+            candidates,
+            taxonomy_options=_taxonomy_options(),
+            reviewed_by="mary",
+        )
+
+        by_external_id = {
+            candidate["external_id"]: candidate
+            for candidate in result["candidates"]
+        }
+        self.assertEqual(1, result["approved_count"])
+        self.assertEqual("approved", by_external_id["q001"]["review_status"])
+        self.assertEqual("intermedio", by_external_id["q001"]["difficulty"])
+        self.assertEqual("mary", by_external_id["q001"]["reviewed_by"])
+        self.assertEqual("rejected", by_external_id["q002"]["review_status"])
+        self.assertNotEqual("approved", by_external_id["q003"]["review_status"])
+        self.assertEqual(["q003"], [row["external_id"] for row in result["blocked_rows"]])
 
 
 def _load_review_app(
@@ -182,6 +228,51 @@ def _difficulty_options() -> list[TaxonomyOption]:
         TaxonomyOption(id="intermedio", name="Intermedio"),
         TaxonomyOption(id="avanzado", name="Avanzado"),
     ]
+
+
+def _taxonomy_options() -> Any:
+    from admilab.review.taxonomy_options import TaxonomyOptionsResult
+
+    return TaxonomyOptionsResult(
+        taxonomy_path="taxonomy/uni.yaml",
+        taxonomy_available=True,
+        courses=[TaxonomyOption(id="matematica", name="Matematica")],
+        topics_by_course={
+            "matematica": [TaxonomyOption(id="algebra", name="Algebra")],
+        },
+        subtopics_by_topic={
+            "matematica": {
+                "algebra": [TaxonomyOption(id="ecuaciones", name="Ecuaciones")],
+            },
+        },
+        difficulty_levels=_difficulty_options(),
+    )
+
+
+def _review_candidate(
+    image_path: Path,
+    *,
+    external_id: str,
+    course: str | None = "matematica",
+    topic: str | None = "algebra",
+    subtopic: str | None = "ecuaciones",
+    difficulty: str | None = "intermedio",
+    correct_answer: str | None = "A",
+    review_status: str = "pending",
+) -> dict[str, Any]:
+    return {
+        "candidate_id": f"candidate-{external_id}",
+        "import_id": "test-import",
+        "external_id": external_id,
+        "course": course,
+        "topic": topic,
+        "subtopic": subtopic,
+        "difficulty": difficulty,
+        "correct_answer": correct_answer,
+        "review_status": review_status,
+        "image_path": str(image_path),
+        "current_image_path": str(image_path),
+    }
 
 
 if __name__ == "__main__":

@@ -54,14 +54,7 @@ MESSAGE_FIELDS = (
     "review_warnings",
     "image_replacements",
 )
-REVIEW_COMMAND_ACTIONS = {
-    "n": "next",
-    "p": "previous",
-    "a": "approved",
-    "r": "rejected",
-    "f": "needs_fix",
-    "g": "pending",
-}
+BATCH_REVIEW_WARNING_FIELDS = ("course", "topic", "subtopic", "correct_answer")
 st: Any | None = None
 
 
@@ -119,6 +112,13 @@ def render_review_view(
     _show_messages(taxonomy_options.errors, taxonomy_options.warnings)
 
     _render_summary(import_id, load_result.candidates)
+    _render_batch_review_tools(
+        candidates=load_result.candidates,
+        data_dir=data_dir,
+        import_id=import_id,
+        taxonomy_options=taxonomy_options,
+        reviewed_by=reviewed_by,
+    )
     candidate_index = _select_candidate(load_result.candidates, import_id=import_id)
     candidate = load_result.candidates[candidate_index]
 
@@ -163,6 +163,168 @@ def _render_summary(import_id: str, candidates: list[dict[str, Any]]) -> None:
     cols[5].metric("Images", summary.questions_with_replaced_image)
 
 
+def _render_batch_review_tools(
+    *,
+    candidates: list[dict[str, Any]],
+    data_dir: Path,
+    import_id: str,
+    taxonomy_options: TaxonomyOptionsResult,
+    reviewed_by: str,
+) -> None:
+    with st.expander("Revision masiva", expanded=False):
+        cols = st.columns(2)
+        validate_all = cols[0].button(
+            "Validar todas",
+            key=f"validate_all_{_safe_key(import_id)}",
+        )
+        approve_all = cols[1].button(
+            "Aprobar no rechazadas",
+            key=f"approve_all_{_safe_key(import_id)}",
+            type="primary",
+        )
+
+        if validate_all:
+            _render_batch_warning_rows(_review_batch_warning_rows(candidates))
+
+        if approve_all:
+            result = _approve_review_batch_candidates(
+                candidates,
+                taxonomy_options=taxonomy_options,
+                reviewed_by=reviewed_by,
+            )
+            _render_batch_warning_rows(result["blocked_rows"])
+            if result["blocked_rows"]:
+                st.warning("Algunas preguntas no se aprobaron por errores bloqueantes.")
+            save_result = save_reviewed_candidates(
+                reviewed_candidates=result["candidates"],
+                data_dir=data_dir,
+                import_id=import_id,
+                reviewed_by=reviewed_by,
+            )
+            _show_messages(save_result.errors, save_result.warnings)
+            if not save_result.ok:
+                return
+            st.session_state["review_flash"] = (
+                f"{result['approved_count']} preguntas aprobadas."
+            )
+            st.rerun()
+
+
+def _render_batch_warning_rows(rows: list[dict[str, Any]]) -> None:
+    if not rows:
+        st.success("No hay advertencias para mostrar.")
+        return
+    st.warning(f"{len(rows)} preguntas requieren revision manual.")
+    st.dataframe(rows, hide_index=True, use_container_width=True)
+
+
+def _review_batch_warning_rows(
+    candidates: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for index, candidate in enumerate(candidates):
+        missing_fields = [
+            field_name
+            for field_name in BATCH_REVIEW_WARNING_FIELDS
+            if _is_blank(candidate.get(field_name))
+        ]
+        if not missing_fields:
+            continue
+        rows.append(
+            _batch_review_row(
+                index,
+                candidate,
+                missing_fields=missing_fields,
+            )
+        )
+    return rows
+
+
+def _approve_review_batch_candidates(
+    candidates: list[dict[str, Any]],
+    *,
+    taxonomy_options: TaxonomyOptionsResult,
+    reviewed_by: str,
+) -> dict[str, Any]:
+    updated_candidates = list(candidates)
+    approved_count = 0
+    blocked_rows: list[dict[str, Any]] = []
+
+    for index, candidate in enumerate(candidates):
+        if _text_value(candidate.get("review_status")) == "rejected":
+            continue
+
+        edited_candidate = dict(candidate)
+        edited_candidate["review_status"] = "approved"
+        edited_candidate["difficulty"] = _default_difficulty_value(
+            edited_candidate.get("difficulty"),
+            taxonomy_options.difficulty_levels,
+        )
+        edited_candidate.setdefault(
+            "original_image_path",
+            edited_candidate.get("image_path"),
+        )
+        edited_candidate.setdefault(
+            "current_image_path",
+            edited_candidate.get("image_path"),
+        )
+        if not edited_candidate.get("reviewed_by"):
+            edited_candidate["reviewed_by"] = reviewed_by
+
+        validation = validate_review(
+            edited_candidate,
+            taxonomy_options=taxonomy_options,
+        )
+        if validation.errors:
+            blocked_rows.append(
+                _batch_review_row(
+                    index,
+                    candidate,
+                    missing_fields=_review_error_fields(validation.errors),
+                    errors=[_message_text(error) for error in validation.errors],
+                )
+            )
+            continue
+
+        updated_candidates[index] = edited_candidate
+        approved_count += 1
+
+    return {
+        "candidates": updated_candidates,
+        "approved_count": approved_count,
+        "blocked_rows": blocked_rows,
+    }
+
+
+def _batch_review_row(
+    index: int,
+    candidate: dict[str, Any],
+    *,
+    missing_fields: list[str],
+    errors: list[str] | None = None,
+) -> dict[str, Any]:
+    return {
+        "index": index + 1,
+        "external_id": candidate.get("external_id"),
+        "question_number": candidate.get("question_number"),
+        "review_status": candidate.get("review_status") or "pending",
+        "missing_fields": ", ".join(missing_fields),
+        "errors": "; ".join(errors or []),
+    }
+
+
+def _review_error_fields(errors: list[ReviewMessage]) -> list[str]:
+    fields: list[str] = []
+    seen: set[str] = set()
+    for error in errors:
+        field_name = error.field or "unknown"
+        if field_name in seen:
+            continue
+        seen.add(field_name)
+        fields.append(field_name)
+    return fields
+
+
 def _select_candidate(candidates: list[dict[str, Any]], *, import_id: str) -> int:
     candidate_count = len(candidates)
     current_index = _candidate_index_from_state(
@@ -171,12 +333,31 @@ def _select_candidate(candidates: list[dict[str, Any]], *, import_id: str) -> in
         candidate_count=candidate_count,
     )
     selectbox_key = _candidate_selectbox_state_key(import_id)
-    if (
-        selectbox_key in st.session_state
-        and st.session_state[selectbox_key] != current_index
-    ):
-        st.session_state[selectbox_key] = current_index
 
+    cols = st.columns(2)
+    previous_clicked = cols[0].button(
+        "Anterior",
+        key=f"previous_question_{_safe_key(import_id)}",
+        disabled=current_index <= 0,
+    )
+    next_clicked = cols[1].button(
+        "Siguiente",
+        key=f"next_question_{_safe_key(import_id)}",
+        disabled=current_index >= candidate_count - 1,
+    )
+    if previous_clicked or next_clicked:
+        current_index = _set_candidate_index_in_state(
+            st.session_state,
+            import_id=import_id,
+            candidate_count=candidate_count,
+            candidate_index=_candidate_index_after_move(
+                current_index=current_index,
+                candidate_count=candidate_count,
+                delta=-1 if previous_clicked else 1,
+            ),
+        )
+
+    st.session_state[selectbox_key] = current_index
     selected_index = st.selectbox(
         "Question",
         options=list(range(candidate_count)),
@@ -184,23 +365,12 @@ def _select_candidate(candidates: list[dict[str, Any]], *, import_id: str) -> in
         format_func=lambda index: _candidate_label(candidates[index]),
         key=selectbox_key,
     )
+    selected_index = _candidate_index_after_move(
+        current_index=selected_index,
+        candidate_count=candidate_count,
+        delta=0,
+    )
     st.session_state[_candidate_index_state_key(import_id)] = selected_index
-
-    cols = st.columns(2)
-    cols[0].button(
-        "Anterior",
-        key=f"previous_question_{_safe_key(import_id)}",
-        disabled=selected_index <= 0,
-        on_click=_move_candidate_index_in_state,
-        args=(import_id, candidate_count, -1),
-    )
-    cols[1].button(
-        "Siguiente",
-        key=f"next_question_{_safe_key(import_id)}",
-        disabled=selected_index >= candidate_count - 1,
-        on_click=_move_candidate_index_in_state,
-        args=(import_id, candidate_count, 1),
-    )
     return selected_index
 
 
@@ -223,7 +393,7 @@ def _candidate_index_from_state(
 ) -> int:
     selectbox_key = _candidate_selectbox_state_key(import_id)
     index_key = _candidate_index_state_key(import_id)
-    stored_index = state.get(selectbox_key, state.get(index_key, 0))
+    stored_index = state.get(index_key, state.get(selectbox_key, 0))
     return _candidate_index_after_move(
         current_index=stored_index,
         candidate_count=candidate_count,
@@ -401,19 +571,6 @@ def _render_review_form(
         value="",
         key=f"replacement_reason_{suffix}",
     )
-    command_cols = st.columns([0.35, 0.65])
-    review_command = command_cols[0].text_input(
-        "Comando",
-        value="",
-        max_chars=1,
-        placeholder="n/p/a/r/f/g",
-        key=f"review_command_{suffix}",
-    )
-    run_command = command_cols[1].button(
-        "Ejecutar comando",
-        key=f"run_command_{suffix}",
-    )
-
     cols = st.columns(4)
     save_pending = cols[0].button("Save pending", key=f"save_pending_{suffix}")
     approve = cols[1].button(
@@ -424,29 +581,11 @@ def _render_review_form(
     reject = cols[2].button("Reject", key=f"reject_{suffix}")
     needs_fix = cols[3].button("Needs fix", key=f"needs_fix_{suffix}")
 
-    command_action = _review_command_action(review_command) if run_command else None
-    if run_command and command_action is None:
-        st.warning("Comando no reconocido.")
-        _show_unknown_taxonomy_values(candidate, taxonomy_options)
-        return
-    if command_action in {"previous", "next"}:
-        _move_candidate_index_in_state(
-            import_id,
-            len(candidates),
-            -1 if command_action == "previous" else 1,
-        )
-        st.rerun()
-
     action_status = _submitted_status(
         save_pending=save_pending,
         approve=approve,
         reject=reject,
         needs_fix=needs_fix,
-        command_status=(
-            command_action
-            if command_action in {"approved", "rejected", "needs_fix", "pending"}
-            else None
-        ),
     )
     if action_status is None:
         _show_unknown_taxonomy_values(candidate, taxonomy_options)
@@ -571,7 +710,6 @@ def _submitted_status(
     approve: bool,
     reject: bool,
     needs_fix: bool,
-    command_status: str | None = None,
 ) -> str | None:
     if save_pending:
         return "pending"
@@ -581,14 +719,7 @@ def _submitted_status(
         return "rejected"
     if needs_fix:
         return "needs_fix"
-    if command_status in {"pending", "approved", "rejected", "needs_fix"}:
-        return command_status
     return None
-
-
-def _review_command_action(value: Any) -> str | None:
-    command = _text_value(value).strip().lower()
-    return REVIEW_COMMAND_ACTIONS.get(command)
 
 
 def _select_taxonomy_value(
@@ -758,6 +889,10 @@ def _text_value(value: Any) -> str:
 def _optional_text(value: str) -> str | None:
     text = value.strip()
     return text or None
+
+
+def _is_blank(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
 
 
 def _show_flash() -> None:
