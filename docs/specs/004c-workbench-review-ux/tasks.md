@@ -195,3 +195,38 @@
 - [ ] Revisar que no se implemento Telegram, creditos, pagos, B2B, LMS ni CRM.
 - [ ] Preparar commits pequenos con formato
   `<type>(004c-workbench-review-ux/T0XX): ...`.
+
+## T020 - Correcciones Post Prueba Manual De Navegacion
+
+- [ ] Corregir `Anterior` y `Siguiente` para que avancen desde la pregunta
+  actualmente seleccionada.
+- [ ] Confirmar que seleccionar manualmente una pregunta alta no reinicia el
+  indice a la segunda pregunta.
+- [ ] Eliminar comando corto basado en input si no puede operar como hotkey real
+  sin dependencia pesada.
+- [ ] Mantener tests puros de helpers de navegacion.
+
+## T021 - Nombre De ZIP E Import ID Desde Streamlit
+
+- [ ] Guardar el ZIP subido con nombre original sanitizado.
+- [ ] Evitar prefijos hash/UUID visibles cuando no hay colision.
+- [ ] Usar el nombre del ZIP como `import_id` seguro para carpetas de importacion
+  y candidatos.
+- [ ] Agregar sufijo local cuando el nombre ya exista para no pisar datos.
+
+## T022 - Validacion Y Aprobacion Masiva De Revision
+
+- [ ] Agregar boton `Validar todas`.
+- [ ] Mostrar solo preguntas con faltantes de curso, tema, subtema o clave.
+- [ ] Agregar boton para aprobar preguntas no rechazadas.
+- [ ] No cambiar preguntas `rejected`.
+- [ ] No aprobar candidatas con errores bloqueantes del validador.
+- [ ] Guardar resultados mediante `save_reviewed_candidates`.
+
+## T023 - Pantalla De Banco Aprobado
+
+- [ ] Agregar vista de Workbench para banco aprobado.
+- [ ] Mostrar total de preguntas active/approved.
+- [ ] Mostrar conteo por curso.
+- [ ] Mostrar conteo por curso y tema.
+- [ ] No listar preguntas individuales ni IDs internos.
