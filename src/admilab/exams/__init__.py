@@ -38,6 +38,14 @@ from .pdf_builder import (
     build_exam_pdf,
     build_exam_pdf_base,
 )
+from .pdf_content import (
+    PdfCoverMessageContent,
+    PdfMotivationalPhrasesContent,
+    PdfSelectedMotivationalPhrase,
+    load_pdf_cover_message,
+    load_pdf_motivational_phrases,
+    select_motivational_phrase,
+)
 from .pdf_filenames import build_public_pdf_filenames
 from .availability import calculate_dynamic_exam_availability
 from .profiles import (
@@ -88,6 +96,9 @@ __all__ = [
     "ExamQuestionSelectionResult",
     "ExamRequestValidationResult",
     "GENERATION_ID_PATTERN",
+    "PdfCoverMessageContent",
+    "PdfMotivationalPhrasesContent",
+    "PdfSelectedMotivationalPhrase",
     "RESTRICTED_LICENSE_STATUS",
     "SelectedQuestion",
     "SelectedQuestionImageValidationResult",
@@ -100,12 +111,15 @@ __all__ = [
     "generate_exam_generation_id",
     "generate_exam_pdf",
     "list_exam_candidate_questions",
+    "load_pdf_cover_message",
+    "load_pdf_motivational_phrases",
     "load_exam_profiles",
     "prepare_exam_output",
     "prepare_exam_output_paths",
     "save_exam_manifest",
     "select_exam_questions",
     "select_dynamic_exam_questions",
+    "select_motivational_phrase",
     "validate_exam_generation_request",
     "validate_exam_profiles",
     "validate_selected_question_images",
