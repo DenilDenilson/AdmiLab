@@ -48,15 +48,52 @@ class ExamRequestValidatorContractTests(unittest.TestCase):
         self.assertEqual("AdmiLab", request["watermark_text"])
         self.assertEqual(123, request["random_seed"])
 
-    def test_university_is_required(self) -> None:
+    def test_valid_request_accepts_multiple_universities(self) -> None:
+        result = _validate(
+            self,
+            _valid_payload(university=[" UNI ", "UNMSM", "", "UNI"]),
+        )
+
+        self.assertTrue(result["ok"], result)
+        request = _normalized_request(result)
+        self.assertEqual(["UNI", "UNMSM"], request["university"])
+
+    def test_valid_request_accepts_multiple_courses_and_topics(self) -> None:
+        result = _validate(
+            self,
+            _valid_payload(
+                course=["matematica", "fisica"],
+                topic=["algebra", "cinematica"],
+            ),
+        )
+
+        self.assertTrue(result["ok"], result)
+        request = _normalized_request(result)
+        self.assertEqual(["matematica", "fisica"], request["course"])
+        self.assertEqual(["algebra", "cinematica"], request["topic"])
+
+    def test_empty_filter_lists_are_normalized_to_none(self) -> None:
+        result = _validate(
+            self,
+            _valid_payload(university=[], course=[], topic=[]),
+        )
+
+        self.assertTrue(result["ok"], result)
+        request = _normalized_request(result)
+        self.assertIsNone(request["university"])
+        self.assertIsNone(request["course"])
+        self.assertIsNone(request["topic"])
+
+    def test_blank_university_is_normalized_to_unfiltered(self) -> None:
         for university in [None, "", "   "]:
             with self.subTest(university=university):
                 payload = _valid_payload(university=university)
 
                 result = _validate(self, payload)
 
-                self.assertFalse(result["ok"], result)
-                self.assertIn("university", all_bank_text(result["errors"]))
+                self.assertTrue(result["ok"], result)
+                request = _normalized_request(result)
+                self.assertIsNone(request["university"])
 
     def test_question_count_must_be_positive_integer_within_limit(self) -> None:
         invalid_counts = [0, -1, "5", 1.5, None]

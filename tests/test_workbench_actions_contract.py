@@ -34,7 +34,7 @@ class WorkbenchActionsContractTests(unittest.TestCase):
             / "imports"
             / "packages"
             / "_workbench_uploads"
-            / "upload_uni-package.zip"
+            / "uni-package.zip"
         )
         calls: dict[str, Any] = {}
 
@@ -50,7 +50,7 @@ class WorkbenchActionsContractTests(unittest.TestCase):
             return actions.PreparedUpload(
                 original_filename=upload.name,
                 safe_filename="uni-package.zip",
-                upload_id="upload",
+                upload_id="uni-package",
                 path=saved_zip_path,
                 bytes_written=len(b"PK\x03\x04fake zip bytes"),
             )
@@ -60,13 +60,15 @@ class WorkbenchActionsContractTests(unittest.TestCase):
             *,
             data_dir: str | Path = "data",
             taxonomy_path: str | Path = "taxonomy/uni.yaml",
+            import_id: str | None = None,
             **_: Any,
         ) -> dict[str, Any]:
             calls["import_zip_path"] = Path(zip_path)
             calls["import_data_dir"] = Path(data_dir)
             calls["import_taxonomy_path"] = Path(taxonomy_path)
+            calls["import_id"] = import_id
             return {
-                "import_id": "import_20260530T120000Z",
+                "import_id": import_id,
                 "status": "success",
                 "summary": {
                     "questions_total": 2,
@@ -95,7 +97,8 @@ class WorkbenchActionsContractTests(unittest.TestCase):
         self.assertEqual(saved_zip_path, calls["import_zip_path"])
         self.assertEqual(self.data_dir, calls["import_data_dir"])
         self.assertEqual(self.taxonomy_path, calls["import_taxonomy_path"])
-        self.assertEqual("import_20260530T120000Z", report["import_id"])
+        self.assertEqual("uni-package", calls["import_id"])
+        self.assertEqual("uni-package", report["import_id"])
         self.assertEqual("success", report["status"])
         self.assertEqual(2, report["summary"]["questions_imported"])
         self.assertFalse((self.data_dir / "approved").exists())

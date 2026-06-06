@@ -18,15 +18,19 @@ from admilab.workbench.actions import (
     sync_reviewed_import,
 )
 from admilab.workbench.settings import WorkbenchSettings, normalize_settings
-from admilab.workbench.summaries import build_pipeline_summary
+from admilab.workbench.summaries import (
+    build_bank_question_breakdown,
+    build_pipeline_summary,
+)
 
 
 VIEW_STATUS = "Estado"
 VIEW_IMPORT = "Importar ZIP"
 VIEW_REVIEW = "Revisar"
 VIEW_SYNC = "Sincronizar banco"
+VIEW_BANK = "Banco aprobado"
 VIEW_GENERATE = "Generar PDF"
-VIEWS = (VIEW_STATUS, VIEW_IMPORT, VIEW_REVIEW, VIEW_SYNC, VIEW_GENERATE)
+VIEWS = (VIEW_STATUS, VIEW_IMPORT, VIEW_REVIEW, VIEW_SYNC, VIEW_BANK, VIEW_GENERATE)
 
 
 def main() -> None:
@@ -47,6 +51,8 @@ def main() -> None:
         _render_review_view(st, settings)
     elif view == VIEW_SYNC:
         _render_sync_view(st, settings)
+    elif view == VIEW_BANK:
+        _render_bank_view(st, settings)
     elif view == VIEW_GENERATE:
         _render_generate_view(st, settings)
     else:
@@ -183,6 +189,31 @@ def _render_sync_view(st: Any, settings: WorkbenchSettings) -> None:
         _render_bank_report(st, report)
 
 
+def _render_bank_view(st: Any, settings: WorkbenchSettings) -> None:
+    st.subheader("Banco aprobado")
+    summary = build_bank_question_breakdown(settings)
+    if summary.errors:
+        for error in summary.errors:
+            st.warning(error)
+        return
+
+    st.metric("Preguntas active/approved", summary.total)
+    by_course = [row.to_dict() for row in summary.by_course]
+    by_topic = [row.to_dict() for row in summary.by_topic]
+
+    st.subheader("Por curso")
+    if by_course:
+        st.dataframe(by_course, hide_index=True, use_container_width=True)
+    else:
+        st.info("No hay preguntas aprobadas por curso.")
+
+    st.subheader("Por tema")
+    if by_topic:
+        st.dataframe(by_topic, hide_index=True, use_container_width=True)
+    else:
+        st.info("No hay preguntas aprobadas por tema.")
+
+
 def _render_review_view(st: Any, settings: WorkbenchSettings) -> None:
     st.subheader("Revisar")
     st.info(
@@ -280,7 +311,7 @@ def _render_bank_report(st: Any, report: Any) -> None:
 
 def _render_exam_form(st: Any, settings: WorkbenchSettings) -> dict[str, Any]:
     options = _load_bank_filter_options(st, settings, {})
-    university = _select_optional_value(
+    university = _select_optional_values(
         st,
         "Universidad",
         options.get("university", []),
@@ -291,7 +322,7 @@ def _render_exam_form(st: Any, settings: WorkbenchSettings) -> dict[str, Any]:
         settings,
         {"university": university},
     )
-    course = _select_optional_value(
+    course = _select_optional_values(
         st,
         "Curso",
         options.get("course", []),
@@ -305,7 +336,7 @@ def _render_exam_form(st: Any, settings: WorkbenchSettings) -> dict[str, Any]:
             "course": course,
         },
     )
-    topic = _select_optional_value(
+    topic = _select_optional_values(
         st,
         "Tema",
         options.get("topic", []),
@@ -466,6 +497,29 @@ def _select_optional_value(
     values = [""] + [str(option) for option in options]
     selected = st.selectbox(label, options=values, key=key)
     return selected or None
+
+
+def _select_optional_values(
+    st: Any,
+    label: str,
+    options: list[Any],
+    *,
+    key: str,
+) -> list[str]:
+    values = [str(option) for option in options if str(option).strip()]
+    return _unique_texts(st.multiselect(label, options=values, key=key))
+
+
+def _unique_texts(values: Any) -> list[str]:
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for value in values or []:
+        text = str(value).strip()
+        if not text or text in seen:
+            continue
+        seen.add(text)
+        cleaned.append(text)
+    return cleaned
 
 
 def _answer_key_filter_value(label: str) -> bool | None:

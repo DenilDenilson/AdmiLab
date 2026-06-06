@@ -7,7 +7,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from admilab.bank import count_bank_questions, list_reviewed_imports
+from admilab.bank import (
+    count_bank_questions,
+    get_bank_filter_options,
+    list_reviewed_imports,
+)
 from admilab.review.candidate_loader import (
     list_candidate_imports,
     load_candidate_import,
@@ -59,6 +63,43 @@ class PipelineSummary:
         }
 
 
+@dataclass(frozen=True)
+class BankQuestionCountRow:
+    """One aggregate row for approved bank questions."""
+
+    question_count: int
+    course: str | None = None
+    topic: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        data: dict[str, Any] = {
+            "question_count": self.question_count,
+        }
+        if self.course is not None:
+            data["course"] = self.course
+        if self.topic is not None:
+            data["topic"] = self.topic
+        return data
+
+
+@dataclass(frozen=True)
+class BankQuestionBreakdown:
+    """Aggregate counts for the approved question bank."""
+
+    total: int = 0
+    by_course: list[BankQuestionCountRow] = field(default_factory=list)
+    by_topic: list[BankQuestionCountRow] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "total": self.total,
+            "by_course": [row.to_dict() for row in self.by_course],
+            "by_topic": [row.to_dict() for row in self.by_topic],
+            "errors": list(self.errors),
+        }
+
+
 def build_pipeline_summary(
     settings: WorkbenchSettings | None = None,
 ) -> PipelineSummary:
@@ -84,6 +125,77 @@ def build_pipeline_summary(
         recent_generated_pdfs=list_recent_generated_pdfs(active_settings.data_dir),
         errors=errors,
     )
+
+
+def build_bank_question_breakdown(
+    settings: WorkbenchSettings | None = None,
+) -> BankQuestionBreakdown:
+    """Build aggregate counts for active approved bank questions."""
+
+    active_settings = settings or normalize_settings()
+    if not active_settings.db_path.is_file():
+        return BankQuestionBreakdown(errors=["question bank is missing"])
+
+    errors: list[str] = []
+    try:
+        total = count_bank_questions(db_path=active_settings.db_path)
+        options = get_bank_filter_options(db_path=active_settings.db_path)
+        by_course = _course_count_rows(options.get("course", []), active_settings)
+        by_topic = _topic_count_rows(options.get("course", []), active_settings)
+    except Exception as exc:  # pragma: no cover - Streamlit displays this safely.
+        return BankQuestionBreakdown(errors=[f"question bank could not be read: {exc}"])
+
+    return BankQuestionBreakdown(
+        total=total,
+        by_course=by_course,
+        by_topic=by_topic,
+        errors=errors,
+    )
+
+
+def _course_count_rows(
+    courses: list[Any],
+    settings: WorkbenchSettings,
+) -> list[BankQuestionCountRow]:
+    rows = [
+        BankQuestionCountRow(
+            course=str(course),
+            question_count=count_bank_questions(
+                {"course": course},
+                db_path=settings.db_path,
+            ),
+        )
+        for course in courses
+    ]
+    return sorted(rows, key=lambda row: (row.course or ""))
+
+
+def _topic_count_rows(
+    courses: list[Any],
+    settings: WorkbenchSettings,
+) -> list[BankQuestionCountRow]:
+    rows: list[BankQuestionCountRow] = []
+    for course in courses:
+        course_text = str(course)
+        topic_options = get_bank_filter_options(
+            {"course": course_text},
+            db_path=settings.db_path,
+        ).get("topic", [])
+        rows.extend(
+            BankQuestionCountRow(
+                course=course_text,
+                topic=str(topic),
+                question_count=count_bank_questions(
+                    {
+                        "course": course_text,
+                        "topic": topic,
+                    },
+                    db_path=settings.db_path,
+                ),
+            )
+            for topic in topic_options
+        )
+    return sorted(rows, key=lambda row: (row.course or "", row.topic or ""))
 
 
 def list_recent_generated_pdfs(
@@ -181,8 +293,11 @@ def _safe_mtime(path: Path) -> float:
 
 
 __all__ = [
+    "BankQuestionBreakdown",
+    "BankQuestionCountRow",
     "GeneratedPdfSummary",
     "PipelineSummary",
+    "build_bank_question_breakdown",
     "build_pipeline_summary",
     "list_recent_generated_pdfs",
 ]

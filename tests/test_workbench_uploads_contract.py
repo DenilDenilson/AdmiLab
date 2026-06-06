@@ -67,12 +67,25 @@ class WorkbenchUploadsContractTests(unittest.TestCase):
 
         expected_root = self.data_dir / "imports" / "packages" / "_workbench_uploads"
         self.assertEqual(expected_root, saved_path.parent)
+        self.assertEqual("simulacro_UNI.zip", saved_path.name)
         self.assertTrue(saved_path.name.endswith(".zip"))
         self.assertTrue(saved_path.is_file())
         self.assertEqual(b"PK\x03\x04fake zip bytes", saved_path.read_bytes())
         self.assertFalse((self.data_dir / "imports" / "extracted").exists())
         self.assertFalse((self.data_dir / "candidates").exists())
         self.assertFalse((self.data_dir / "approved").exists())
+
+    def test_save_uploaded_zip_keeps_original_name_with_suffix_on_collision(self) -> None:
+        first = NamedBytesIO(b"first", "uni_2008_1_questions.zip")
+        second = NamedBytesIO(b"second", "uni_2008_1_questions.zip")
+
+        first_path = _save_uploaded_zip(self, first, data_dir=self.data_dir)
+        second_path = _save_uploaded_zip(self, second, data_dir=self.data_dir)
+
+        self.assertEqual("uni_2008_1_questions.zip", first_path.name)
+        self.assertEqual("uni_2008_1_questions_2.zip", second_path.name)
+        self.assertEqual(b"first", first_path.read_bytes())
+        self.assertEqual(b"second", second_path.read_bytes())
 
     def test_save_uploaded_zip_rejects_unsafe_upload_name_without_writing(self) -> None:
         uploaded = NamedBytesIO(b"PK\x03\x04fake zip bytes", "../package.zip")

@@ -79,6 +79,84 @@ class WorkbenchExamActionsContractTests(unittest.TestCase):
         self.assertNotIn("show_bank_table", request)
         self.assertNotIn("output_dir", request)
 
+    def test_build_exam_request_from_form_accepts_selected_filter_lists(self) -> None:
+        actions = _load_actions(self, required="build_exam_request_from_form")
+
+        request = object_to_dict(
+            actions.build_exam_request_from_form(
+                {
+                    "university": ["UNI", "UNMSM"],
+                    "question_count": 8,
+                    "course": ["matematica", "fisica"],
+                    "topic": ["algebra", "cinematica"],
+                    "include_answer_key": True,
+                }
+            )
+        )
+
+        self.assertEqual(["UNI", "UNMSM"], request["university"])
+        self.assertEqual(["matematica", "fisica"], request["course"])
+        self.assertEqual(["algebra", "cinematica"], request["topic"])
+        self.assertEqual(8, request["question_count"])
+        self.assertTrue(request["include_answer_key"])
+
+    def test_build_exam_request_from_form_treats_empty_lists_as_unrestricted(self) -> None:
+        actions = _load_actions(self, required="build_exam_request_from_form")
+
+        request = object_to_dict(
+            actions.build_exam_request_from_form(
+                {
+                    "university": [],
+                    "question_count": 5,
+                    "course": [],
+                    "topic": [],
+                }
+            )
+        )
+
+        self.assertIsNone(request["university"])
+        self.assertIsNone(request["course"])
+        self.assertIsNone(request["topic"])
+
+    def test_build_exam_request_from_form_cleans_blank_and_duplicate_list_values(
+        self,
+    ) -> None:
+        actions = _load_actions(self, required="build_exam_request_from_form")
+
+        request = object_to_dict(
+            actions.build_exam_request_from_form(
+                {
+                    "university": [" UNI ", "", "UNI", "UNMSM", "   ", "UNMSM"],
+                    "question_count": 5,
+                    "course": [" matematica ", "matematica", "", "fisica"],
+                    "topic": [" algebra ", "cinematica", "algebra"],
+                }
+            )
+        )
+
+        self.assertEqual(["UNI", "UNMSM"], request["university"])
+        self.assertEqual(["matematica", "fisica"], request["course"])
+        self.assertEqual(["algebra", "cinematica"], request["topic"])
+
+    def test_build_exam_request_from_form_never_includes_exact_ids(self) -> None:
+        actions = _load_actions(self, required="build_exam_request_from_form")
+
+        request = object_to_dict(
+            actions.build_exam_request_from_form(
+                {
+                    "university": ["UNI"],
+                    "question_count": 5,
+                    "bank_question_id": "test-import:candidate-q001",
+                    "bank_question_ids": ["test-import:candidate-q001"],
+                    "question_ids": ["q001"],
+                    "selected_questions": ["test-import:candidate-q001"],
+                }
+            )
+        )
+
+        for field_name in FORBIDDEN_EXACT_SELECTOR_FIELDS:
+            self.assertNotIn(field_name, request)
+
     def test_build_exam_request_from_form_normalizes_blank_filters_to_none(self) -> None:
         actions = _load_actions(self, required="build_exam_request_from_form")
 

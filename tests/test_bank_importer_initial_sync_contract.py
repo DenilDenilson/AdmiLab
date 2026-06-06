@@ -225,6 +225,43 @@ class BankImporterInitialSyncContractTests(unittest.TestCase):
         self.assertEqual(original_review_json, reviewed_path.read_text(encoding="utf-8"))
         self.assertEqual(original_valid_image_bytes, valid_image.read_bytes())
 
+    def test_initial_sync_imports_active_question_with_null_subtopic(self) -> None:
+        valid_image = write_bank_image(
+            self.tmp_path,
+            "data/reviewed/test-import/images/q001.png",
+        )
+        reviewed_candidates = [
+            reviewed_candidate(
+                "q001",
+                current_image_path=str(valid_image),
+                image_path=str(valid_image),
+                original_image_path=str(valid_image),
+                subtopic=None,
+                license_status="authorized",
+            )
+        ]
+        write_reviewed_candidates(self.tmp_path, reviewed_candidates)
+
+        from admilab.bank import sync_reviewed_import_to_bank
+
+        report = object_to_dict(
+            sync_reviewed_import_to_bank(
+                import_id=TEST_IMPORT_ID,
+                data_dir=data_dir(self.tmp_path),
+                taxonomy_path=self.taxonomy_path,
+                db_path=self.db_path,
+            )
+        )
+
+        self.assertIn(report["status"], {"success", "partial"})
+        self.assertEqual(1, report["summary"]["questions_imported"])
+        self.assertEqual(0, report["summary"]["questions_invalid"])
+
+        rows = _question_rows(self.db_path)
+        self.assertEqual(1, len(rows))
+        self.assertEqual("active", rows[0]["bank_status"])
+        self.assertIsNone(rows[0]["subtopic"])
+
 
 def _question_rows(db_path: Path) -> list[dict[str, Any]]:
     with closing(sqlite3.connect(db_path)) as connection:

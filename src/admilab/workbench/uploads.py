@@ -6,7 +6,6 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Protocol
-from uuid import uuid4
 
 from .settings import normalize_data_dir
 
@@ -79,7 +78,7 @@ def prepare_zip_upload(
 
     original_filename = getattr(upload, "name", None)
     safe_name = safe_upload_filename(original_filename)
-    safe_upload_id = _safe_upload_id(upload_id or uuid4().hex)
+    requested_upload_id = _safe_upload_id(upload_id) if upload_id else None
     upload_dir = (
         normalize_data_dir(data_dir)
         / "imports"
@@ -88,7 +87,7 @@ def prepare_zip_upload(
     )
     upload_dir.mkdir(parents=True, exist_ok=True)
 
-    destination = upload_dir / f"{safe_upload_id}_{safe_name}"
+    destination = _available_upload_path(upload_dir, safe_name, requested_upload_id)
     payload = _read_upload_bytes(upload)
     with destination.open("xb") as handle:
         handle.write(payload)
@@ -96,7 +95,7 @@ def prepare_zip_upload(
     return PreparedUpload(
         original_filename=str(original_filename),
         safe_filename=safe_name,
-        upload_id=safe_upload_id,
+        upload_id=destination.stem,
         path=destination,
         bytes_written=len(payload),
     )
@@ -134,6 +133,27 @@ def _safe_upload_id(value: str) -> str:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", value):
         raise ValueError("upload_id must be a simple local identifier")
     return value
+
+
+def _available_upload_path(
+    upload_dir: Path,
+    safe_name: str,
+    upload_id: str | None,
+) -> Path:
+    base_path = upload_dir / (
+        f"{upload_id}_{safe_name}" if upload_id else safe_name
+    )
+    if not base_path.exists():
+        return base_path
+
+    stem = base_path.stem
+    suffix = base_path.suffix
+    counter = 2
+    while True:
+        candidate = upload_dir / f"{stem}_{counter}{suffix}"
+        if not candidate.exists():
+            return candidate
+        counter += 1
 
 
 __all__ = [

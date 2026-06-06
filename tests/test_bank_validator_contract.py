@@ -48,6 +48,24 @@ class BankValidatorContractTests(unittest.TestCase):
         self.assertEqual([], result["errors"])
         self.assertEqual([], result["warnings"])
 
+    def test_approved_candidate_without_subtopic_is_importable_when_core_fields_are_valid(self) -> None:
+        from admilab.bank import validate_reviewed_candidate_for_bank
+
+        candidate = reviewed_candidate(
+            license_status="authorized",
+            subtopic=None,
+        )
+
+        result = object_to_dict(
+            validate_reviewed_candidate_for_bank(
+                candidate,
+                taxonomy_path=self.taxonomy_path,
+            )
+        )
+
+        self.assertEqual("imported", result["result"])
+        self.assertEqual([], result["errors"])
+
     def test_non_approved_review_statuses_are_skipped_without_error(self) -> None:
         from admilab.bank import validate_reviewed_candidate_for_bank
 
@@ -75,6 +93,25 @@ class BankValidatorContractTests(unittest.TestCase):
             "reviewed_at",
             "reviewed_by",
         ]:
+            with self.subTest(field_name=field_name):
+                candidate = reviewed_candidate(license_status="authorized")
+                candidate[field_name] = None
+
+                result = object_to_dict(
+                    validate_reviewed_candidate_for_bank(
+                        candidate,
+                        taxonomy_path=self.taxonomy_path,
+                    )
+                )
+
+                self.assertEqual("invalid", result["result"])
+                self.assertGreaterEqual(len(result["errors"]), 1)
+                self.assertIn(field_name, all_bank_text(result))
+
+    def test_approved_candidate_missing_course_topic_or_difficulty_is_invalid(self) -> None:
+        from admilab.bank import validate_reviewed_candidate_for_bank
+
+        for field_name in ["course", "topic", "difficulty"]:
             with self.subTest(field_name=field_name):
                 candidate = reviewed_candidate(license_status="authorized")
                 candidate[field_name] = None
