@@ -129,6 +129,27 @@ Reglas de validacion:
 - cada curso referenciado debe existir en taxonomia.
 - no se aceptan courses o topics inventados desde el perfil.
 
+### Decision T015 - Perfil UNI Real
+
+Validacion contra `taxonomy/uni.yaml`:
+
+- `aptitud_academica` usa cuotas directas de 25 preguntas para
+  `razonamiento_matematico` y 25 para `razonamiento_verbal`.
+- `humanidades` se mantiene como curso real con `allocation: topic_quotas`; no
+  se modelan sus areas como cursos independientes.
+- Las cuotas de `humanidades` quedan en 5 preguntas por topic para
+  `comunicacion_y_lengua`, `literatura`, `historia_del_peru`,
+  `historia_del_mundo`, `geografia_y_desarrollo_nacional`, `economia`,
+  `filosofia`, `logica`, `psicologia` e `ingles`.
+- En `humanidades`, los topics son areas internas y los subtopics son los temas
+  seleccionables por rango; el orden vive en `taxonomy/uni.yaml`, no en
+  `taxonomy/exam_profiles.yaml`.
+- `matematica` usa `aritmetica`, `algebra`, `geometria` y `trigonometria`, con
+  10 preguntas por curso.
+- `ciencias` usa `fisica` y `quimica`, con 20 preguntas por curso.
+- No quedan cuotas de `humanidades` pendientes por falta de taxonomia o decision
+  de producto para este perfil.
+
 ## Paso 3 - Orden De Topics En Taxonomia
 
 Extender carga o validacion de taxonomia para reconocer `order` en cada topic y,

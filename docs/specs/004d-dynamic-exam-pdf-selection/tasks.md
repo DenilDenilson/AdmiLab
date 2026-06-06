@@ -182,17 +182,17 @@
 
 ## T015 - Implementar Y Validar Perfil UNI
 
-- [ ] Confirmar IDs reales de cursos UNI en taxonomia.
-- [ ] Mapear aptitud academica a cursos y cuotas reales disponibles.
-- [ ] Si Aptitud Academica incluye Humanidades, modelar `humanidades` como curso
+- [x] Confirmar IDs reales de cursos UNI en taxonomia.
+- [x] Mapear aptitud academica a cursos y cuotas reales disponibles.
+- [x] Si Aptitud Academica incluye Humanidades, modelar `humanidades` como curso
   con cuotas por topic, no como cursos independientes inventados.
-- [ ] En Humanidades, tratar los topics como areas internas y los subtopics como
+- [x] En Humanidades, tratar los topics como areas internas y los subtopics como
   temas seleccionables por rango.
-- [ ] Mapear matematica a aritmetica, algebra, geometria y trigonometria.
-- [ ] Mapear ciencias a fisica y quimica.
-- [ ] Documentar cualquier cuota de humanidades que quede pendiente por falta de
+- [x] Mapear matematica a aritmetica, algebra, geometria y trigonometria.
+- [x] Mapear ciencias a fisica y quimica.
+- [x] Documentar cualquier cuota de humanidades que quede pendiente por falta de
   taxonomia o decision de producto.
-- [ ] Ejecutar tests de perfil UNI obligatorio.
+- [x] Ejecutar tests de perfil UNI obligatorio.
 
 ## T016 - Tests De PDF Con Trazabilidad
 
