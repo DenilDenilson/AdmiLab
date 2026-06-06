@@ -11,6 +11,7 @@ if __package__ in {None, ""}:
 
 from admilab.workbench.actions import (
     build_dynamic_exam_generation_preview,
+    build_pdf_download_report,
     build_reviewed_import_preview,
     generate_dynamic_exam_from_workbench,
     import_uploaded_zip,
@@ -950,22 +951,37 @@ def _render_exam_report(st: Any, report: Any) -> None:
         st.error("La generacion no se completo correctamente.")
         return
 
-    pdf_path = data.get("output_pdf_path")
-    if not pdf_path:
+    download_report = build_pdf_download_report(data)
+    downloads = download_report.get("pdf_downloads", [])
+    if not downloads:
         st.success("PDF generado.")
         return
 
-    path = Path(str(pdf_path))
-    if path.is_file():
-        st.success("PDF generado.")
-        st.download_button(
-            "Descargar PDF",
-            data=path.read_bytes(),
-            file_name=path.name,
-            mime="application/pdf",
-        )
-    else:
-        st.warning("El reporte indica exito, pero el PDF no se encontro en disco.")
+    st.success("PDF generado.")
+    for download in downloads:
+        _render_pdf_download_button(st, download)
+
+
+def _render_pdf_download_button(st: Any, download: dict[str, Any]) -> None:
+    path = Path(str(download.get("path") or ""))
+    role = download.get("role")
+    label = (
+        "Descargar clave de respuestas"
+        if role == "answer_key_pdf"
+        else "Descargar PDF principal"
+    )
+    public_filename = str(download.get("public_filename") or path.name)
+    if not path.is_file():
+        st.warning(f"No se encontro el archivo para {label.lower()}.")
+        return
+
+    st.caption(public_filename)
+    st.download_button(
+        label,
+        data=path.read_bytes(),
+        file_name=public_filename,
+        mime=str(download.get("mime") or "application/pdf"),
+    )
 
 
 def _load_bank_filter_options(

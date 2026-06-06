@@ -379,6 +379,41 @@ def build_dynamic_exam_generation_preview(
     }
 
 
+def build_pdf_download_report(report: Any) -> dict[str, Any]:
+    """Build JSON-ready PDF download metadata for a generation report."""
+
+    data = _json_ready(report)
+    if not isinstance(data, dict):
+        data = {}
+
+    main_pdf_path = _optional_text(data.get("main_pdf_path"))
+    if main_pdf_path is None:
+        main_pdf_path = _optional_text(data.get("output_pdf_path"))
+
+    downloads: list[dict[str, Any]] = []
+    main_download = _pdf_download_entry(
+        role="main_pdf",
+        path=main_pdf_path,
+        public_filename=_optional_text(data.get("main_pdf_public_filename")),
+    )
+    if main_download is not None:
+        downloads.append(main_download)
+
+    answer_key_download = _pdf_download_entry(
+        role="answer_key_pdf",
+        path=_optional_text(data.get("answer_key_pdf_path")),
+        public_filename=_optional_text(data.get("answer_key_pdf_public_filename")),
+    )
+    if answer_key_download is not None:
+        downloads.append(answer_key_download)
+
+    return {
+        "pdf_downloads": downloads,
+        "answer_key_embedded_in_main_pdf": False,
+        "answer_key_delivery": "separate_pdf",
+    }
+
+
 def _default_import_package_func() -> ImportPackageFunc:
     from admilab.imports import import_chatgpt_package
 
@@ -648,9 +683,29 @@ def _empty_dynamic_availability_report(
     }
 
 
+def _pdf_download_entry(
+    *,
+    role: str,
+    path: str | None,
+    public_filename: str | None,
+) -> dict[str, Any] | None:
+    if path is None:
+        return None
+
+    pdf_path = Path(path)
+    return {
+        "role": role,
+        "path": str(pdf_path),
+        "exists": pdf_path.is_file(),
+        "public_filename": public_filename or pdf_path.name,
+        "mime": "application/pdf",
+    }
+
+
 __all__ = [
     "ReviewedImportPreview",
     "ZipImportActionResult",
+    "build_pdf_download_report",
     "build_exam_request_from_form",
     "build_dynamic_exam_generation_preview",
     "build_dynamic_exam_request_from_wizard",
