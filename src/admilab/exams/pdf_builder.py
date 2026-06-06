@@ -438,6 +438,26 @@ def _add_answer_key_page(
     selected_questions: list[dict[str, Any]],
     generation_id: str,
 ) -> None:
+    answer_lines = [
+        f"{position}. {_answer_text(question.get('correct_answer'))}"
+        for position, question in enumerate(selected_questions, start=1)
+    ]
+    lines_per_page = _answer_key_lines_per_page()
+    for start in range(0, max(1, len(answer_lines)), lines_per_page):
+        _add_answer_key_page_chunk(
+            document,
+            fitz,
+            generation_id,
+            answer_lines[start : start + lines_per_page],
+        )
+
+
+def _add_answer_key_page_chunk(
+    document: Any,
+    fitz: Any,
+    generation_id: str,
+    answer_lines: list[str],
+) -> None:
     page = document.new_page(width=A4_WIDTH, height=A4_HEIGHT)
     margin = 56
     y = 82
@@ -459,18 +479,23 @@ def _add_answer_key_page(
     )
     y += 34
 
-    answer_lines = [
-        f"{position}. {_answer_text(question.get('correct_answer'))}"
-        for position, question in enumerate(selected_questions, start=1)
-    ]
-    page.insert_textbox(
-        fitz.Rect(margin, y, A4_WIDTH - margin, A4_HEIGHT - 72),
-        "\n".join(answer_lines),
-        fontsize=12,
-        fontname="helv",
-        color=(0.12, 0.14, 0.18),
-        lineheight=1.35,
-    )
+    column_count = 3
+    line_height = 17
+    bottom = A4_HEIGHT - 72
+    rows_per_column = max(1, int((bottom - y) / line_height))
+    column_width = (A4_WIDTH - (margin * 2)) / column_count
+    for offset, line in enumerate(answer_lines):
+        column = offset // rows_per_column
+        row = offset % rows_per_column
+        if column >= column_count:
+            break
+        page.insert_text(
+            (margin + (column * column_width), y + (row * line_height)),
+            line,
+            fontsize=11,
+            fontname="helv",
+            color=(0.12, 0.14, 0.18),
+        )
 
 
 def _fit_image_rect(fitz: Any, image_path: Path, bounds: Any) -> Any:
@@ -487,6 +512,15 @@ def _fit_image_rect(fitz: Any, image_path: Path, bounds: Any) -> Any:
     x0 = bounds.x0 + (bounds.width - width) / 2
     y0 = bounds.y0 + (bounds.height - height) / 2
     return fitz.Rect(x0, y0, x0 + width, y0 + height)
+
+
+def _answer_key_lines_per_page() -> int:
+    start_y = 82 + 42 + 34
+    bottom = A4_HEIGHT - 72
+    line_height = 17
+    column_count = 3
+    rows_per_column = max(1, int((bottom - start_y) / line_height))
+    return rows_per_column * column_count
 
 
 def _pdf_page_count(output_pdf_path: Path) -> int:
