@@ -38,6 +38,7 @@ from .pdf_builder import (
     build_exam_pdf,
     build_exam_pdf_base,
 )
+from .answer_key_pdf import build_public_answer_key_pdf
 from .pdf_content import (
     PdfCoverMessageContent,
     PdfMotivationalPhrasesContent,
@@ -154,6 +155,7 @@ __all__ = [
     "build_base_exam_pdf",
     "build_exam_pdf",
     "build_exam_pdf_base",
+    "build_public_answer_key_pdf",
     "build_public_cover_page",
     "build_public_exam_document",
     "build_public_exam_pdf",
