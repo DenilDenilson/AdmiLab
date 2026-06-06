@@ -29,7 +29,6 @@ from .pdf_content import (
     load_pdf_motivational_phrases,
     select_motivational_phrase,
 )
-from .pdf_builder import build_exam_pdf
 from .pdf_filenames import build_public_pdf_filenames
 from .pdf_layout import LAYOUT_VERSION
 from .public_pdf_builder import build_public_exam_pdf
@@ -373,17 +372,25 @@ def generate_dynamic_exam_pdf(
             availability_snapshot,
         )
 
-    pdf_result = build_exam_pdf(
-        output_pdf_path=str(report.output_pdf_path),
+    public_pdf_metadata = _public_pdf_metadata(
+        request=enriched_request,
+        generation_id=str(report.generation_id),
+        generated_at=started_at,
+        generation_dir=_generation_dir_from_output(output),
+        random_seed=_optional_int(enriched_request.get("random_seed")),
+    )
+    _apply_public_pdf_metadata(report, public_pdf_metadata)
+    _extend_unique_messages(report.warnings, public_pdf_metadata["warnings"])
+
+    pdf_result = build_public_exam_pdf(
+        output_pdf_path=str(public_pdf_metadata["main_pdf_path"]),
         generation_id=str(report.generation_id),
         selected_questions=selected_questions,
         generated_at=started_at,
         request=enriched_request,
-        include_answer_key=_bool_value(enriched_request.get("include_answer_key")),
-        alias=_optional_text(enriched_request.get("alias")),
-        watermark_text=_optional_text(enriched_request.get("watermark_text")),
+        content_dir=public_pdf_metadata["content_dir"],
     )
-    report.warnings.extend(pdf_result.warnings)
+    _extend_unique_messages(report.warnings, pdf_result.warnings)
     if not pdf_result.ok:
         report.errors.extend(pdf_result.errors)
         return _finish_and_write_dynamic_manifest(
@@ -393,8 +400,27 @@ def generate_dynamic_exam_pdf(
             availability_snapshot,
         )
 
+    answer_key_result = build_public_answer_key_pdf(
+        output_pdf_path=str(public_pdf_metadata["answer_key_pdf_path"]),
+        generation_id=str(report.generation_id),
+        selected_questions=selected_questions,
+        generated_at=started_at,
+        request=enriched_request,
+    )
+    _extend_unique_messages(report.warnings, answer_key_result.warnings)
+    if not answer_key_result.ok:
+        report.errors.extend(answer_key_result.errors)
+        return _finish_and_write_dynamic_manifest(
+            report,
+            enriched_request,
+            selected_questions,
+            availability_snapshot,
+        )
+
     report.status = "success"
     report.output_pdf_path = pdf_result.output_pdf_path
+    report.main_pdf_path = pdf_result.output_pdf_path
+    report.answer_key_pdf_path = answer_key_result.output_pdf_path
     report.question_count_selected = len(selected_questions)
     return _finish_and_write_dynamic_manifest(
         report,
@@ -510,6 +536,14 @@ def _dynamic_manifest_from_report(
         watermark_text=_optional_text(request.get("watermark_text")),
         alias=_optional_text(request.get("alias")),
         output_pdf_path=report.output_pdf_path,
+        main_pdf_path=report.main_pdf_path,
+        answer_key_pdf_path=report.answer_key_pdf_path,
+        main_pdf_public_filename=report.main_pdf_public_filename,
+        answer_key_pdf_public_filename=report.answer_key_pdf_public_filename,
+        cover_message_source=report.cover_message_source,
+        motivational_phrase_source=report.motivational_phrase_source,
+        motivational_phrase_selected=report.motivational_phrase_selected,
+        layout_version=report.layout_version,
         manifest_path=report.manifest_path,
         exam_profile_version=request.get(
             "exam_profile_version",
@@ -829,6 +863,15 @@ def _int_value(value: Any) -> int:
         return int(value)
     except (TypeError, ValueError):
         return 0
+
+
+def _optional_int(value: Any) -> int | None:
+    if value is None or value == "" or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _positive_int(value: Any) -> int | None:

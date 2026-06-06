@@ -239,7 +239,18 @@
 - [ ] Verificar que no aparecen rutas ni IDs internos en texto extraible.
 - [ ] Verificar que el manifest queda en `data/generated/<generation_id>/`.
 
-## T022 - Verificacion Manual
+## T022 - Implementar PDF Publico Dinamico
+
+- [ ] Generar PDF principal publico en `generate_dynamic_exam_pdf`.
+- [ ] Generar PDF de clave separado en `generate_dynamic_exam_pdf`.
+- [ ] Mantener `output_pdf_path` como alias del PDF principal.
+- [ ] Registrar rutas y nombres publicos de ambos PDFs en reporte y manifest.
+- [ ] Registrar contenido editorial, frase motivacional y version de layout.
+- [ ] Conservar `availability_snapshot` y contexto dinamico del perfil.
+- [ ] Evitar clave y watermark en el PDF principal publico.
+- [ ] Ejecutar tests end-to-end dinamicos.
+
+## T023 - Verificacion Manual
 
 - [ ] Ejecutar la generacion desde Workbench o flujo local existente.
 - [ ] Generar un perfil completo UNI disponible.
