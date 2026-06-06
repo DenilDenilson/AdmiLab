@@ -38,6 +38,7 @@ from .pdf_builder import (
     build_exam_pdf,
     build_exam_pdf_base,
 )
+from .pdf_filenames import build_public_pdf_filenames
 from .availability import calculate_dynamic_exam_availability
 from .profiles import (
     DEFAULT_EXAM_PROFILES_PATH,
@@ -93,6 +94,7 @@ __all__ = [
     "build_base_exam_pdf",
     "build_exam_pdf",
     "build_exam_pdf_base",
+    "build_public_pdf_filenames",
     "calculate_dynamic_exam_availability",
     "generate_dynamic_exam_pdf",
     "generate_exam_generation_id",
