@@ -73,8 +73,6 @@ perfil de examen
   trazabilidad de examen, fuente, universidad, anio, periodo, curso, topic y
   numero original cuando exista.
 - Como operador, quiero poder imprimir una hoja final de respuestas.
-- Como responsable del banco, quiero preparar un perfil futuro para Callao con
-  cuotas configurables o manuales hasta completar 100 preguntas.
 
 ## Alcance
 
@@ -97,8 +95,6 @@ Incluye:
   - `aptitud_academica`;
   - `matematica`;
   - `ciencias`.
-- Soporte futuro para Callao con un examen ordinario de 100 preguntas y cuotas
-  configurables o manuales.
 - Selector de preguntas por cuotas del perfil.
 - Disponibilidad por curso y por topic, usando los mismos filtros que la
   generacion.
@@ -178,12 +174,6 @@ universities:
             quota: 20
           - course: quimica
             quota: 20
-  callao:
-    exams:
-      ordinario:
-        label: "Ordinario"
-        total_questions: 100
-        mode: configurable_quotas
 ```
 
 Reglas:
@@ -200,11 +190,7 @@ Reglas:
   entrada manual para el total.
 - Un perfil con `topic_quotas` dentro de un curso debe cubrir cada topic
   declarado sin compensar automaticamente faltantes con otros topics.
-- Un perfil con `configurable_quotas` puede permitir cuotas manuales o
-  configurables en UI, pero debe validar que sumen `total_questions`.
 - `exam_profiles.yaml` no debe introducir topics, subtopics ni cursos nuevos.
-- Si una cuota oficial aun no se conoce, el perfil debe marcarlo explicitamente
-  como configurable, pendiente o manual, no inventar una distribucion oficial.
 
 ## Orden Natural De Topics
 
@@ -255,20 +241,6 @@ Reglas:
 7. El sistema genera un PDF aleatorio respetando cuotas, universidad, tipo de
    examen, cursos, rangos de topics, filtros adicionales permitidos y reglas
    anti-extraccion.
-
-## Flujo Callao Futuro
-
-1. El operador selecciona universidad Callao.
-2. La UI muestra un unico examen ordinario de 100 preguntas.
-3. Por cada curso incluido o configurado, el operador selecciona todos los temas
-   o rango `desde topic` / `hasta topic`.
-4. Si las cuotas por curso aun no se conocen, el perfil puede usar cuotas
-   configurables o manuales hasta completar 100.
-5. La generacion debe validar que la suma de cuotas sea exactamente 100 antes de
-   consultar el banco.
-
-Esta spec puede dejar Callao preparado por contrato aunque la primera
-implementacion se enfoque en UNI.
 
 ## Disponibilidad
 

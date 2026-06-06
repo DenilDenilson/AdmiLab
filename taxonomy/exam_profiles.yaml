@@ -1,0 +1,16 @@
+uni:
+  aptitud_academica:
+    quotas:
+      razonamiento_matematico: 25
+      razonamiento_verbal: 25
+      humanidades: 50
+  matematica:
+    quotas:
+      aritmetica: 10
+      algebra: 10
+      geometria: 10
+      trigonometria: 10
+  ciencias:
+    quotas:
+      fisica: 20
+      quimica: 20

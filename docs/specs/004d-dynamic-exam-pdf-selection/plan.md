@@ -122,12 +122,10 @@ Reglas de validacion:
 - cada universidad debe existir en taxonomia.
 - cada examen debe tener `label`, `exam_kind`, `mode`.
 - `mode` valido:
-  - `fixed_quotas`;
-  - `configurable_quotas`.
+  - `fixed_quotas`.
 - `fixed_quotas` requiere lista de cursos con cuota positiva.
 - una entrada de curso puede usar cuota directa por curso o cuotas por topic;
 - cuotas por topic requieren que cada topic exista bajo ese curso;
-- `configurable_quotas` requiere `total_questions` positivo.
 - cada curso referenciado debe existir en taxonomia.
 - no se aceptan courses o topics inventados desde el perfil.
 
@@ -193,8 +191,7 @@ quota
 Reglas:
 
 - el request no acepta IDs exactos de preguntas;
-- el request deriva cursos y cuotas desde perfil, salvo perfiles
-  `configurable_quotas`;
+- el request deriva cursos y cuotas desde el perfil;
 - el request puede derivar cuotas por topic dentro de un curso cuando el perfil
   lo define, especialmente para Humanidades en Aptitud Academica UNI;
 - para `humanidades`, el request puede seleccionar subtopics dentro de cada
@@ -304,7 +301,6 @@ Reglas de UI:
 - al cambiar universidad, resetear examen y cursos;
 - al cambiar examen, resetear selecciones de topics incompatibles;
 - mostrar cuotas como informacion derivada del perfil;
-- permitir cuotas manuales solo en perfiles `configurable_quotas`;
 - deshabilitar generacion si `can_generate` es falso;
 - no mostrar listados de preguntas individuales.
 
@@ -368,21 +364,7 @@ errors[]
 `selected_questions[]` puede incluir IDs internos porque el manifest es interno.
 El PDF visible no debe exponerlos.
 
-## Paso 10 - Callao Preparado Por Contrato
-
-Agregar soporte de contrato para Callao sin forzar implementacion completa si no
-hay taxonomia o cuotas finales.
-
-Reglas:
-
-- perfil `callao.ordinario` puede usar `configurable_quotas`;
-- `total_questions` debe ser 100;
-- la UI puede mostrar cuotas manuales cuando el perfil lo permita;
-- la validacion debe exigir que cuotas manuales sumen 100;
-- si falta taxonomia Callao, la UI debe reportar que el perfil no esta listo, no
-  inventar cursos.
-
-## Paso 11 - Anti-Extraccion
+## Paso 10 - Anti-Extraccion
 
 Revisar que el wizard no cree un modo de exportacion masiva.
 

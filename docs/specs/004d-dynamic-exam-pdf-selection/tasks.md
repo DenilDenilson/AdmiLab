@@ -25,7 +25,6 @@
 - [ ] Agregar test que rechaza cuotas fijas faltantes o no positivas.
 - [ ] Agregar test que valida `fixed_quotas`.
 - [ ] Agregar test que valida cuotas por topic dentro de un curso.
-- [ ] Agregar test que valida `configurable_quotas` con `total_questions`.
 - [ ] Agregar test que rechaza cursos inventados por el perfil.
 
 ## T003 - Crear Y Cargar `exam_profiles.yaml`
@@ -35,8 +34,6 @@
 - [ ] Definir perfil UNI `aptitud_academica`.
 - [ ] Definir perfil UNI `matematica`.
 - [ ] Definir perfil UNI `ciencias`.
-- [ ] Definir contrato futuro Callao `ordinario` si existe taxonomia suficiente o
-  dejarlo marcado como pendiente/configurable.
 - [ ] Implementar loader de perfiles.
 - [ ] Implementar validacion de perfiles contra taxonomia.
 - [ ] Ejecutar tests de contrato de perfiles.
@@ -86,8 +83,6 @@
 - [ ] Derivar cursos y cuotas desde perfil para `fixed_quotas`.
 - [ ] Derivar cuotas por topic cuando el perfil las defina dentro de un curso.
 - [ ] Permitir seleccion por subtopics para `humanidades`.
-- [ ] Permitir cuotas manuales solo para `configurable_quotas`.
-- [ ] Validar que cuotas manuales sumen `total_questions`.
 - [ ] Mantener rechazo de selectores exactos.
 - [ ] Ejecutar tests de request dinamico.
 
@@ -199,23 +194,7 @@
   taxonomia o decision de producto.
 - [ ] Ejecutar tests de perfil UNI obligatorio.
 
-## T016 - Tests De Callao Futuro
-
-- [ ] Agregar test de perfil Callao `ordinario` cuando exista taxonomia.
-- [ ] Agregar test de `total_questions: 100`.
-- [ ] Agregar test de cuotas manuales que suman 100.
-- [ ] Agregar test de cuotas manuales que no suman 100.
-- [ ] Agregar test que no inventa cursos si falta taxonomia Callao.
-
-## T017 - Preparar Contrato Callao
-
-- [ ] Definir perfil futuro Callao solo si la taxonomia permite validarlo.
-- [ ] Usar `configurable_quotas` si no hay cuotas oficiales por curso.
-- [ ] Exigir suma 100 para cuotas manuales.
-- [ ] Mostrar error claro si Callao no esta listo por falta de taxonomia.
-- [ ] Ejecutar tests de Callao futuro.
-
-## T018 - Tests De PDF Con Trazabilidad
+## T016 - Tests De PDF Con Trazabilidad
 
 - [ ] Agregar test que PDF incluye universidad y tipo de examen.
 - [ ] Agregar test que PDF incluye `generation_id`.
@@ -227,7 +206,7 @@
 - [ ] Agregar test que PDF no incluye rutas internas.
 - [ ] Agregar test de hoja final de respuestas imprimible.
 
-## T019 - Implementar PDF Y Manifest Dinamicos
+## T017 - Implementar PDF Y Manifest Dinamicos
 
 - [ ] Extender PDF para mostrar perfil de examen.
 - [ ] Agregar resumen de cuotas y rangos seleccionados.
@@ -239,7 +218,7 @@
 - [ ] No exponer IDs internos ni rutas en PDF visible.
 - [ ] Ejecutar tests de PDF y manifest.
 
-## T020 - Tests End-To-End De Generacion Dinamica
+## T018 - Tests End-To-End De Generacion Dinamica
 
 - [ ] Crear banco temporal suficiente para UNI matematica.
 - [ ] Generar examen UNI matematica desde request dinamico.
@@ -250,7 +229,7 @@
 - [ ] Crear banco temporal insuficiente y confirmar error antes de PDF exitoso.
 - [ ] Confirmar que el banco SQLite no cambia durante la generacion.
 
-## T021 - Seguridad Anti-Extraccion
+## T019 - Seguridad Anti-Extraccion
 
 - [ ] Confirmar que wizard no tiene selector por `bank_question_id`.
 - [ ] Confirmar que request no acepta `bank_question_id`.
@@ -262,7 +241,7 @@
 - [ ] Confirmar que PDF no muestra rutas internas.
 - [ ] Confirmar que cada generacion queda registrada en manifest interno.
 
-## T022 - Verificacion Manual En Workbench
+## T020 - Verificacion Manual En Workbench
 
 - [ ] Ejecutar `streamlit run src/admilab/workbench/app.py`.
 - [ ] Abrir vista de generacion PDF.
@@ -277,7 +256,7 @@
 - [ ] Confirmar que no aparecen IDs internos ni rutas.
 - [ ] Probar rango insuficiente y confirmar que no genera PDF exitoso.
 
-## T023 - Cierre De Feature
+## T021 - Cierre De Feature
 
 - [ ] Ejecutar tests relevantes.
 - [ ] Revisar que `exam_profiles.yaml` no inventa cursos ni topics.
