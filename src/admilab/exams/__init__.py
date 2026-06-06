@@ -46,6 +46,7 @@ from .pdf_content import (
     load_pdf_motivational_phrases,
     select_motivational_phrase,
 )
+from .pdf_cover import COVER_LAYOUT_VERSION, build_public_cover_page
 from .pdf_filenames import build_public_pdf_filenames
 from .pdf_layout import (
     A4_PORTRAIT_HEIGHT,
@@ -103,6 +104,7 @@ __all__ = [
     "A4_PORTRAIT_WIDTH",
     "A4_WIDTH",
     "BaseExamPdfBuildResult",
+    "COVER_LAYOUT_VERSION",
     "DEFAULT_COLUMN_GAP",
     "DEFAULT_EXAM_OUTPUT_DIR",
     "DEFAULT_EXAM_PROFILES_PATH",
@@ -151,6 +153,7 @@ __all__ = [
     "build_base_exam_pdf",
     "build_exam_pdf",
     "build_exam_pdf_base",
+    "build_public_cover_page",
     "build_public_exam_document",
     "build_public_pdf_filenames",
     "calculate_dynamic_exam_availability",

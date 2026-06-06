@@ -65,6 +65,36 @@ class PublicExamCoverContractTests(unittest.TestCase):
         ]:
             self.assertNotIn(forbidden_fragment, text)
 
+    def test_dynamic_request_uses_university_acronym_without_breaking_topics(
+        self,
+    ) -> None:
+        cover = _build_public_cover_page(
+            generation_id=GENERATION_ID,
+            generated_at="2026-06-06",
+            request={
+                "university": "uni",
+                "exam_type": "simulacro_personalizado",
+                "course_quotas": [{"course": "aritmetica", "quota": 4}],
+                "topic_selections": [
+                    {
+                        "course": "aritmetica",
+                        "mode": "topic_range",
+                        "from_topic": "razones_y_proporciones",
+                        "to_topic": "razones_y_proporciones",
+                    }
+                ],
+                "total_quota": 4,
+            },
+            content_dir=CONTENT_DIR,
+        )
+
+        text = _visible_text(cover)
+
+        self.assertIn("Universidad: UNI", text)
+        self.assertNotIn("Universidad: Uni", text)
+        self.assertIn("Aritmetica", text)
+        self.assertIn("Razones y Proporciones", text)
+
 
 def _build_public_cover_page(**kwargs: Any) -> dict[str, Any]:
     from admilab.exams.pdf_cover import build_public_cover_page
