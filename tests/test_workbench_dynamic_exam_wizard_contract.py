@@ -270,6 +270,185 @@ class WorkbenchDynamicExamWizardContractTests(unittest.TestCase):
         self.assertNotIn("internal-q001", serialized)
         self.assertNotIn("nested-internal-q001", serialized)
 
+    def test_generate_dynamic_exam_from_workbench_delegates_to_dynamic_generator(
+        self,
+    ) -> None:
+        actions = _load_actions(
+            self,
+            required="generate_dynamic_exam_from_workbench",
+        )
+        settings = actions.WorkbenchSettings(
+            data_dir=self.data_dir,
+            taxonomy_path=self.taxonomy_path,
+            db_path=self.db_path,
+            reviewed_by="mary",
+        )
+        generator_calls: list[dict[str, Any]] = []
+        availability_calls: list[dict[str, Any]] = []
+
+        def fake_availability_func(
+            request: Any,
+            *,
+            db_path: str | Path,
+        ) -> dict[str, Any]:
+            availability_calls.append(
+                {
+                    "request": _to_json_ready(request),
+                    "db_path": Path(db_path),
+                }
+            )
+            return _available_dynamic_exam_report()
+
+        def fake_generate_pdf_func(
+            request: Any,
+            *,
+            db_path: str | Path,
+            output_dir: str | Path,
+        ) -> dict[str, Any]:
+            generator_calls.append(
+                {
+                    "request": _to_json_ready(request),
+                    "db_path": Path(db_path),
+                    "output_dir": Path(output_dir),
+                }
+            )
+            return {
+                "ok": True,
+                "status": "success",
+                "generation_id": "dyn-test-001",
+                "output_pdf_path": str(Path(output_dir) / "dyn-test-001.pdf"),
+            }
+
+        report = _to_json_ready(
+            actions.generate_dynamic_exam_from_workbench(
+                _wizard_state(
+                    selected_questions=["internal-q001"],
+                    bank_question_ids=["internal-q001"],
+                    topic_selections={
+                        "aritmetica": {"mode": "all_topics"},
+                        "algebra": {
+                            "mode": "topic_range",
+                            "from_topic": "factorizacion",
+                            "to_topic": "ecuaciones",
+                            "selected_questions": ["nested-internal-q001"],
+                        },
+                        "geometria": {"mode": "all_topics"},
+                        "trigonometria": {"mode": "all_topics"},
+                    },
+                ),
+                settings,
+                _minimal_uni_profiles(),
+                _minimal_uni_taxonomy(),
+                availability_func=fake_availability_func,
+                generate_pdf_func=fake_generate_pdf_func,
+            )
+        )
+
+        self.assertEqual(
+            {
+                "ok": True,
+                "status": "success",
+                "generation_id": "dyn-test-001",
+                "output_pdf_path": str(self.data_dir / "generated" / "dyn-test-001.pdf"),
+            },
+            report,
+        )
+        self.assertEqual(1, len(availability_calls))
+        self.assertEqual(1, len(generator_calls))
+        self.assertEqual(self.db_path, availability_calls[0]["db_path"])
+        self.assertEqual(self.db_path, generator_calls[0]["db_path"])
+        self.assertEqual(self.data_dir / "generated", generator_calls[0]["output_dir"])
+        self.assertEqual("matematica", generator_calls[0]["request"]["exam_type"])
+        self.assertEqual(UNI_MATEMATICA_QUOTAS, _course_quota_map(generator_calls[0]["request"]))
+
+        serialized_request = _json_text(generator_calls[0]["request"])
+        for field_name in FORBIDDEN_EXACT_SELECTOR_FIELDS:
+            self.assertNotIn(field_name, serialized_request)
+        self.assertNotIn("internal-q001", serialized_request)
+        self.assertNotIn("nested-internal-q001", serialized_request)
+
+    def test_generate_dynamic_exam_from_workbench_stops_when_unavailable(
+        self,
+    ) -> None:
+        actions = _load_actions(
+            self,
+            required="generate_dynamic_exam_from_workbench",
+        )
+        settings = actions.WorkbenchSettings(
+            data_dir=self.data_dir,
+            taxonomy_path=self.taxonomy_path,
+            db_path=self.db_path,
+            reviewed_by="mary",
+        )
+        generator_calls: list[dict[str, Any]] = []
+
+        def fake_availability_func(
+            request: Any,
+            *,
+            db_path: str | Path,
+        ) -> dict[str, Any]:
+            return {
+                "can_generate": False,
+                "total_required": 40,
+                "total_available": 35,
+                "courses": [
+                    {
+                        "course": "algebra",
+                        "quota": 10,
+                        "available": 5,
+                        "can_fill_quota": False,
+                        "topics": [],
+                    },
+                ],
+                "errors": [
+                    {
+                        "severity": "error",
+                        "code": "course_quota_insufficient",
+                        "field": "course_quotas.algebra",
+                        "message": "course algebra is below the required quota",
+                    }
+                ],
+                "warnings": [],
+            }
+
+        def fake_generate_pdf_func(
+            request: Any,
+            *,
+            db_path: str | Path,
+            output_dir: str | Path,
+        ) -> dict[str, Any]:
+            generator_calls.append(
+                {
+                    "request": _to_json_ready(request),
+                    "db_path": Path(db_path),
+                    "output_dir": Path(output_dir),
+                }
+            )
+            return {"ok": True, "status": "success"}
+
+        report = _to_json_ready(
+            actions.generate_dynamic_exam_from_workbench(
+                _wizard_state(),
+                settings,
+                _minimal_uni_profiles(),
+                _minimal_uni_taxonomy(),
+                availability_func=fake_availability_func,
+                generate_pdf_func=fake_generate_pdf_func,
+            )
+        )
+
+        self.assertEqual([], generator_calls)
+        self.assertIsInstance(report, dict)
+        self.assertFalse(report["ok"], report)
+        self.assertFalse(report["can_generate"], report)
+        self.assertTrue(report["generation_disabled"], report)
+        self.assertEqual("matematica", report["request"]["exam_type"])
+        self.assertFalse(report["availability"]["can_generate"])
+        self.assertEqual(
+            "course_quota_insufficient",
+            report["errors"][0]["code"],
+        )
+
 
 def _normalize_wizard_state(
     test_case: unittest.TestCase,
@@ -343,6 +522,26 @@ def _build_generation_preview(
     test_case.assertIsInstance(preview["can_generate"], bool)
     test_case.assertIsInstance(preview["generation_disabled"], bool)
     return preview
+
+
+def _available_dynamic_exam_report() -> dict[str, Any]:
+    return {
+        "can_generate": True,
+        "total_required": 40,
+        "total_available": 80,
+        "courses": [
+            {
+                "course": course,
+                "quota": quota,
+                "available": quota * 2,
+                "can_fill_quota": True,
+                "topics": [],
+            }
+            for course, quota in UNI_MATEMATICA_QUOTAS.items()
+        ],
+        "errors": [],
+        "warnings": [],
+    }
 
 
 def _load_actions(test_case: unittest.TestCase, *, required: str) -> Any:
