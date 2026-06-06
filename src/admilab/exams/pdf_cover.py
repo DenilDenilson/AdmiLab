@@ -169,6 +169,7 @@ def _summary_section(
             _label_line("Preguntas", _question_count(request_data)),
             _label_line("Fecha", _format_generated_at(generated_at)),
             _label_line("Alias", _clean_text(request_data.get("alias"))),
+            _label_line("Generacion", generation_id),
             _label_line("Codigo", _generation_code(generation_id)),
         ]
     )

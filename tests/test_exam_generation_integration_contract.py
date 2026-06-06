@@ -74,10 +74,15 @@ class ExamGenerationIntegrationContractTests(unittest.TestCase):
         pdf_path = Path(str(report["output_pdf_path"]))
         manifest_path = Path(str(report["manifest_path"]))
         self.assertTrue(pdf_path.is_file(), report)
-        self.assertGreaterEqual(_pdf_page_count(pdf_path), 3)
+        self.assertGreaterEqual(_pdf_page_count(pdf_path), 2)
         self.assertTrue(manifest_path.is_file(), report)
 
         manifest = _read_json(manifest_path)
+        answer_key_pdf_path = Path(str(manifest["answer_key_pdf_path"]))
+        self.assertEqual(str(pdf_path), manifest["main_pdf_path"])
+        self.assertTrue(answer_key_pdf_path.is_file(), manifest)
+        self.assertNotEqual(pdf_path, answer_key_pdf_path)
+
         selected_ids = {
             question["bank_question_id"]
             for question in manifest["selected_questions"]

@@ -187,6 +187,14 @@ class ExamGenerationReport:
     question_count_available: int = 0
     question_count_selected: int = 0
     output_pdf_path: str | None = None
+    main_pdf_path: str | None = None
+    answer_key_pdf_path: str | None = None
+    main_pdf_public_filename: str | None = None
+    answer_key_pdf_public_filename: str | None = None
+    cover_message_source: str | None = None
+    motivational_phrase_source: str | None = None
+    motivational_phrase_selected: str | None = None
+    layout_version: str | None = None
     manifest_path: str | None = None
     warnings: list[ExamMessage] = field(default_factory=list)
     errors: list[ExamMessage] = field(default_factory=list)
@@ -201,6 +209,14 @@ class ExamGenerationReport:
             "question_count_available": self.question_count_available,
             "question_count_selected": self.question_count_selected,
             "output_pdf_path": self.output_pdf_path,
+            "main_pdf_path": self.main_pdf_path,
+            "answer_key_pdf_path": self.answer_key_pdf_path,
+            "main_pdf_public_filename": self.main_pdf_public_filename,
+            "answer_key_pdf_public_filename": self.answer_key_pdf_public_filename,
+            "cover_message_source": self.cover_message_source,
+            "motivational_phrase_source": self.motivational_phrase_source,
+            "motivational_phrase_selected": self.motivational_phrase_selected,
+            "layout_version": self.layout_version,
             "manifest_path": self.manifest_path,
             "warnings": [warning.to_dict() for warning in self.warnings],
             "errors": [error.to_dict() for error in self.errors],
@@ -226,6 +242,14 @@ class ExamManifest:
     watermark_text: str | None = None
     alias: str | None = None
     output_pdf_path: str | None = None
+    main_pdf_path: str | None = None
+    answer_key_pdf_path: str | None = None
+    main_pdf_public_filename: str | None = None
+    answer_key_pdf_public_filename: str | None = None
+    cover_message_source: str | None = None
+    motivational_phrase_source: str | None = None
+    motivational_phrase_selected: str | None = None
+    layout_version: str | None = None
     manifest_path: str | None = None
     exam_profile_version: int | str | None = None
     exam_type: str | None = None
@@ -255,6 +279,14 @@ class ExamManifest:
             "watermark_text": self.watermark_text,
             "alias": self.alias,
             "output_pdf_path": self.output_pdf_path,
+            "main_pdf_path": self.main_pdf_path,
+            "answer_key_pdf_path": self.answer_key_pdf_path,
+            "main_pdf_public_filename": self.main_pdf_public_filename,
+            "answer_key_pdf_public_filename": self.answer_key_pdf_public_filename,
+            "cover_message_source": self.cover_message_source,
+            "motivational_phrase_source": self.motivational_phrase_source,
+            "motivational_phrase_selected": self.motivational_phrase_selected,
+            "layout_version": self.layout_version,
             "manifest_path": self.manifest_path,
             "selected_questions": [
                 question.to_dict() for question in self.selected_questions

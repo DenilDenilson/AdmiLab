@@ -9,6 +9,7 @@ from typing import Any
 
 from admilab.bank import DEFAULT_BANK_DB_PATH
 
+from .answer_key_pdf import build_public_answer_key_pdf
 from .availability import calculate_dynamic_exam_availability
 from .image_validator import validate_selected_question_images
 from .manifest import write_exam_manifest
@@ -20,13 +21,41 @@ from .models import (
     SelectedQuestion,
 )
 from .output import DEFAULT_EXAM_OUTPUT_DIR, prepare_exam_output
+from .pdf_content import (
+    DEFAULT_PDF_CONTENT_DIR,
+    PDF_COVER_MESSAGE_FILENAME,
+    PDF_MOTIVATIONAL_PHRASES_FILENAME,
+    load_pdf_cover_message,
+    load_pdf_motivational_phrases,
+    select_motivational_phrase,
+)
 from .pdf_builder import build_exam_pdf
+from .pdf_filenames import build_public_pdf_filenames
+from .pdf_layout import LAYOUT_VERSION
+from .public_pdf_builder import build_public_exam_pdf
 from .quota_selector import select_dynamic_exam_questions
 from .request_validator import (
     DEFAULT_MAX_QUESTIONS_PER_EXAM,
     validate_exam_generation_request,
 )
 from .selector import list_exam_candidate_questions, select_exam_questions
+
+
+_PUBLIC_REQUEST_EXTRA_FIELDS = (
+    "content_dir",
+    "exam_type",
+    "exam_label",
+    "topic_summary",
+    "courses",
+    "topics",
+    "course_quotas",
+    "topic_selections",
+    "total_quota",
+    "total_questions",
+    "profile_mode",
+    "exam_profile_version",
+    "version",
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -55,6 +84,7 @@ def generate_exam_pdf(
 
     started_at = _utc_now()
     report = ExamGenerationReport(started_at=started_at, status="failed")
+    raw_request_payload = _raw_request_payload(request)
 
     validation = validate_exam_generation_request(
         request,
@@ -68,6 +98,10 @@ def generate_exam_pdf(
 
     normalized_request = validation.request
     report.request = normalized_request
+    public_request_payload = _public_request_payload(
+        raw_request_payload=raw_request_payload,
+        normalized_request=normalized_request,
+    )
 
     output = prepare_exam_output(
         output_dir=_resolve_output_dir(normalized_request, output_dir),
@@ -133,23 +167,53 @@ def generate_exam_pdf(
         report.errors.extend(image_validation.errors)
         return _finish_and_write_manifest(report, normalized_request, selected_questions)
 
-    pdf_result = build_exam_pdf(
-        output_pdf_path=str(report.output_pdf_path),
+    public_pdf_metadata = _public_pdf_metadata(
+        request=public_request_payload,
+        generation_id=str(report.generation_id),
+        generated_at=started_at,
+        generation_dir=_generation_dir_from_output(output),
+        random_seed=normalized_request.random_seed,
+    )
+    _apply_public_pdf_metadata(report, public_pdf_metadata)
+    _extend_unique_messages(report.warnings, public_pdf_metadata["warnings"])
+
+    pdf_result = build_public_exam_pdf(
+        output_pdf_path=str(public_pdf_metadata["main_pdf_path"]),
         generation_id=str(report.generation_id),
         selected_questions=selected_questions,
         generated_at=started_at,
-        request=normalized_request,
-        include_answer_key=normalized_request.include_answer_key,
-        alias=normalized_request.alias,
-        watermark_text=normalized_request.watermark_text,
+        request=public_request_payload,
+        content_dir=public_pdf_metadata["content_dir"],
     )
-    report.warnings.extend(pdf_result.warnings)
+    _extend_unique_messages(report.warnings, pdf_result.warnings)
     if not pdf_result.ok:
         report.errors.extend(pdf_result.errors)
-        return _finish_and_write_manifest(report, normalized_request, selected_questions)
+        return _finish_and_write_manifest(
+            report,
+            normalized_request,
+            selected_questions,
+        )
+
+    answer_key_result = build_public_answer_key_pdf(
+        output_pdf_path=str(public_pdf_metadata["answer_key_pdf_path"]),
+        generation_id=str(report.generation_id),
+        selected_questions=selected_questions,
+        generated_at=started_at,
+        request=public_request_payload,
+    )
+    _extend_unique_messages(report.warnings, answer_key_result.warnings)
+    if not answer_key_result.ok:
+        report.errors.extend(answer_key_result.errors)
+        return _finish_and_write_manifest(
+            report,
+            normalized_request,
+            selected_questions,
+        )
 
     report.status = "success"
     report.output_pdf_path = pdf_result.output_pdf_path
+    report.main_pdf_path = pdf_result.output_pdf_path
+    report.answer_key_pdf_path = answer_key_result.output_pdf_path
     report.question_count_selected = len(selected_questions)
     return _finish_and_write_manifest(report, normalized_request, selected_questions)
 
@@ -409,6 +473,14 @@ def _manifest_from_report(
         watermark_text=request.watermark_text,
         alias=request.alias,
         output_pdf_path=report.output_pdf_path,
+        main_pdf_path=report.main_pdf_path,
+        answer_key_pdf_path=report.answer_key_pdf_path,
+        main_pdf_public_filename=report.main_pdf_public_filename,
+        answer_key_pdf_public_filename=report.answer_key_pdf_public_filename,
+        cover_message_source=report.cover_message_source,
+        motivational_phrase_source=report.motivational_phrase_source,
+        motivational_phrase_selected=report.motivational_phrase_selected,
+        layout_version=report.layout_version,
         manifest_path=report.manifest_path,
         selected_questions=selected_questions,
         warnings=list(report.warnings),
@@ -452,6 +524,175 @@ def _dynamic_manifest_from_report(
         warnings=list(report.warnings),
         errors=list(report.errors),
     )
+
+
+def _raw_request_payload(request: Any) -> dict[str, Any]:
+    if isinstance(request, dict):
+        return _json_ready({str(key): value for key, value in request.items()})
+    if hasattr(request, "to_dict"):
+        payload = request.to_dict()
+        if isinstance(payload, dict):
+            return _json_ready({str(key): value for key, value in payload.items()})
+    return {}
+
+
+def _public_request_payload(
+    *,
+    raw_request_payload: dict[str, Any],
+    normalized_request: ExamGenerationRequest,
+) -> dict[str, Any]:
+    payload = normalized_request.to_dict()
+    for field_name in _PUBLIC_REQUEST_EXTRA_FIELDS:
+        if field_name in raw_request_payload:
+            payload[field_name] = _json_ready(raw_request_payload[field_name])
+    return payload
+
+
+def _public_pdf_metadata(
+    *,
+    request: dict[str, Any],
+    generation_id: str,
+    generated_at: str,
+    generation_dir: Path,
+    random_seed: int | None,
+) -> dict[str, Any]:
+    content_dir = _public_content_dir(request)
+    filenames = build_public_pdf_filenames(
+        university_label=_public_university_label(request.get("university")),
+        exam_label=_public_exam_label(request),
+        generated_at=generated_at,
+        generation_id=generation_id,
+    )
+    main_pdf_filename = str(filenames["main_pdf_filename"])
+    answer_key_pdf_filename = str(filenames["answer_key_pdf_filename"])
+    content_path = Path(content_dir)
+    cover_message_path = content_path / PDF_COVER_MESSAGE_FILENAME
+    motivational_phrases_path = content_path / PDF_MOTIVATIONAL_PHRASES_FILENAME
+
+    warnings: list[ExamMessage] = []
+    cover_message = load_pdf_cover_message(content_dir=content_dir)
+    warnings.extend(cover_message.warnings)
+    motivational_phrases = load_pdf_motivational_phrases(content_dir=content_dir)
+    warnings.extend(motivational_phrases.warnings)
+    selected_phrase = select_motivational_phrase(
+        motivational_phrases.phrases,
+        generation_id=generation_id,
+        random_seed=random_seed,
+    )
+
+    return {
+        "main_pdf_path": generation_dir / main_pdf_filename,
+        "answer_key_pdf_path": generation_dir / answer_key_pdf_filename,
+        "main_pdf_public_filename": main_pdf_filename,
+        "answer_key_pdf_public_filename": answer_key_pdf_filename,
+        "cover_message_source": str(cover_message_path),
+        "motivational_phrase_source": str(motivational_phrases_path),
+        "motivational_phrase_selected": selected_phrase.phrase,
+        "layout_version": LAYOUT_VERSION,
+        "content_dir": content_dir,
+        "warnings": warnings,
+    }
+
+
+def _apply_public_pdf_metadata(
+    report: ExamGenerationReport,
+    metadata: dict[str, Any],
+) -> None:
+    main_pdf_path = str(metadata["main_pdf_path"])
+    report.output_pdf_path = main_pdf_path
+    report.main_pdf_path = main_pdf_path
+    report.answer_key_pdf_path = str(metadata["answer_key_pdf_path"])
+    report.main_pdf_public_filename = str(metadata["main_pdf_public_filename"])
+    report.answer_key_pdf_public_filename = str(
+        metadata["answer_key_pdf_public_filename"]
+    )
+    report.cover_message_source = str(metadata["cover_message_source"])
+    report.motivational_phrase_source = str(metadata["motivational_phrase_source"])
+    report.motivational_phrase_selected = _optional_text(
+        metadata.get("motivational_phrase_selected")
+    )
+    report.layout_version = str(metadata["layout_version"])
+
+
+def _generation_dir_from_output(output: Any) -> Path:
+    generation_dir = _optional_text(getattr(output, "generation_dir", None))
+    if generation_dir is not None:
+        return Path(generation_dir)
+
+    output_pdf_path = _optional_text(getattr(output, "output_pdf_path", None))
+    if output_pdf_path is not None:
+        return Path(output_pdf_path).parent
+
+    manifest_path = _optional_text(getattr(output, "manifest_path", None))
+    if manifest_path is not None:
+        return Path(manifest_path).parent
+
+    generation_id = _optional_text(getattr(output, "generation_id", None)) or "exam"
+    return Path(DEFAULT_EXAM_OUTPUT_DIR) / generation_id
+
+
+def _public_content_dir(request: dict[str, Any]) -> str | Path:
+    return _optional_text(request.get("content_dir")) or DEFAULT_PDF_CONTENT_DIR
+
+
+def _public_university_label(value: Any) -> str:
+    text = _joined_text(value)
+    if text is None:
+        return "Universidad"
+    if text.isalpha() and len(text) <= 5:
+        return text.upper()
+    return _human_filename_label(text) or "Universidad"
+
+
+def _public_exam_label(request: dict[str, Any]) -> str:
+    for field_name in ("exam_type", "exam_label", "course", "topic"):
+        text = _joined_text(request.get(field_name))
+        if text is not None:
+            return _human_filename_label(text) or "Simulacro"
+    return "Simulacro"
+
+
+def _joined_text(value: Any) -> str | None:
+    if isinstance(value, (list, tuple, set)):
+        values = [
+            text
+            for item in value
+            if (text := _optional_text(item)) is not None
+        ]
+        return " ".join(values) if values else None
+    if isinstance(value, dict):
+        return None
+    return _optional_text(value)
+
+
+def _human_filename_label(value: str) -> str | None:
+    text = _optional_text(value)
+    if text is None:
+        return None
+    normalized = text.replace("_", " ").replace("-", " ")
+    normalized = " ".join(normalized.split())
+    if not normalized:
+        return None
+    if normalized.islower() or normalized != text:
+        return normalized.title()
+    return normalized
+
+
+def _extend_unique_messages(
+    messages: list[ExamMessage],
+    additions: list[ExamMessage],
+) -> None:
+    seen = {_message_key(message) for message in messages}
+    for message in additions:
+        key = _message_key(message)
+        if key in seen:
+            continue
+        messages.append(message)
+        seen.add(key)
+
+
+def _message_key(message: ExamMessage) -> tuple[str, str, str, str | None]:
+    return (message.severity, message.code, message.message, message.field)
 
 
 def _resolve_output_dir(
