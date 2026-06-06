@@ -74,6 +74,7 @@ from .pdf_public_document import (
     PublicExamQuestion,
     build_public_exam_document,
 )
+from .public_pdf_builder import build_public_exam_pdf
 from .availability import calculate_dynamic_exam_availability
 from .profiles import (
     DEFAULT_EXAM_PROFILES_PATH,
@@ -155,6 +156,7 @@ __all__ = [
     "build_exam_pdf_base",
     "build_public_cover_page",
     "build_public_exam_document",
+    "build_public_exam_pdf",
     "build_public_pdf_filenames",
     "calculate_dynamic_exam_availability",
     "generate_dynamic_exam_pdf",
