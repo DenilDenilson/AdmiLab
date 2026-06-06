@@ -94,6 +94,7 @@ __all__ = [
     "build_exam_pdf",
     "build_exam_pdf_base",
     "calculate_dynamic_exam_availability",
+    "generate_dynamic_exam_pdf",
     "generate_exam_generation_id",
     "generate_exam_pdf",
     "list_exam_candidate_questions",
@@ -111,6 +112,10 @@ __all__ = [
 
 
 def __getattr__(name):
+    if name == "generate_dynamic_exam_pdf":
+        from .generator import generate_dynamic_exam_pdf
+
+        return generate_dynamic_exam_pdf
     if name == "generate_exam_pdf":
         from .generator import generate_exam_pdf
 
