@@ -16,6 +16,7 @@ ListReviewedImportsFunc = Callable[..., list[str]]
 LoadReviewedForBankFunc = Callable[..., Any]
 SyncReviewedToBankFunc = Callable[..., Any]
 GenerateExamPdfFunc = Callable[..., Any]
+GenerateDynamicExamPdfFunc = Callable[..., Any]
 DynamicAvailabilityFunc = Callable[..., Any]
 
 EXAM_FORM_FIELDS = (
@@ -229,6 +230,43 @@ def generate_exam_from_workbench(
     )
 
 
+def generate_dynamic_exam_from_workbench(
+    state: dict[str, Any],
+    settings: WorkbenchSettings,
+    profiles: dict[str, Any],
+    taxonomy: dict[str, Any],
+    *,
+    availability_func: DynamicAvailabilityFunc | None = None,
+    generate_pdf_func: GenerateDynamicExamPdfFunc | None = None,
+) -> Any:
+    """Generate one dynamic exam PDF from a safe workbench wizard request."""
+
+    preview = build_dynamic_exam_generation_preview(
+        state,
+        settings,
+        profiles,
+        taxonomy,
+        availability_func=availability_func,
+    )
+    if not preview.get("can_generate"):
+        return {
+            "ok": False,
+            "can_generate": False,
+            "generation_disabled": True,
+            "request": preview.get("request"),
+            "availability": preview.get("availability"),
+            "errors": preview.get("errors", []),
+            "warnings": preview.get("warnings", []),
+        }
+
+    generate_pdf = generate_pdf_func or _default_generate_dynamic_exam_pdf_func()
+    return generate_pdf(
+        preview["request"],
+        db_path=settings.db_path,
+        output_dir=settings.data_dir / "generated",
+    )
+
+
 def normalize_dynamic_exam_wizard_state(
     state: dict[str, Any],
     profiles: dict[str, Any],
@@ -369,6 +407,12 @@ def _default_generate_exam_pdf_func() -> GenerateExamPdfFunc:
     from admilab.exams import generate_exam_pdf
 
     return generate_exam_pdf
+
+
+def _default_generate_dynamic_exam_pdf_func() -> GenerateDynamicExamPdfFunc:
+    from admilab.exams import generate_dynamic_exam_pdf
+
+    return generate_dynamic_exam_pdf
 
 
 def _default_dynamic_exam_availability_func() -> DynamicAvailabilityFunc:
@@ -611,6 +655,7 @@ __all__ = [
     "build_dynamic_exam_generation_preview",
     "build_dynamic_exam_request_from_wizard",
     "build_reviewed_import_preview",
+    "generate_dynamic_exam_from_workbench",
     "generate_exam_from_workbench",
     "import_uploaded_zip",
     "import_zip_package",

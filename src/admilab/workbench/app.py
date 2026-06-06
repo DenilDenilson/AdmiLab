@@ -12,6 +12,7 @@ if __package__ in {None, ""}:
 from admilab.workbench.actions import (
     build_dynamic_exam_generation_preview,
     build_reviewed_import_preview,
+    generate_dynamic_exam_from_workbench,
     import_uploaded_zip,
     list_reviewed_import_options,
     normalize_dynamic_exam_wizard_state,
@@ -256,9 +257,17 @@ def _render_generate_view(st: Any, settings: WorkbenchSettings) -> None:
 
     disabled = bool(preview.get("generation_disabled", True))
     if st.button("Generar PDF", type="primary", disabled=disabled):
-        st.success("Solicitud dinamica preparada.")
-        with st.expander("Request dinamico", expanded=False):
-            st.json(preview.get("request") or {})
+        try:
+            report = generate_dynamic_exam_from_workbench(
+                wizard_state,
+                settings,
+                profiles,
+                taxonomy,
+            )
+        except (OSError, ValueError) as exc:
+            st.error(str(exc))
+            return
+        _render_exam_report(st, report)
 
 
 def _render_placeholder_view(st: Any, view: str) -> None:
