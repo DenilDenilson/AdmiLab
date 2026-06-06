@@ -908,6 +908,13 @@ def _option_index(
     return 0
 
 
+def _optional_text(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
 def _positive_int(value: Any) -> int | None:
     if isinstance(value, bool):
         return None

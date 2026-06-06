@@ -270,6 +270,21 @@ class WorkbenchDynamicExamWizardContractTests(unittest.TestCase):
         self.assertNotIn("internal-q001", serialized)
         self.assertNotIn("nested-internal-q001", serialized)
 
+    def test_workbench_option_index_handles_blank_and_trimmed_values(self) -> None:
+        try:
+            from admilab.workbench import app
+        except ModuleNotFoundError as exc:
+            self.fail("Expected admilab.workbench.app for dynamic exam wizard")
+            raise exc
+
+        options = ["uni", "san_marcos", "callao"]
+
+        self.assertEqual(0, app._option_index(options, None))
+        self.assertEqual(0, app._option_index(options, ""))
+        self.assertEqual(0, app._option_index(options, " unknown "))
+        self.assertEqual(1, app._option_index(options, " san_marcos "))
+        self.assertEqual(2, app._option_index(options, "missing", default_last=True))
+
     def test_generate_dynamic_exam_from_workbench_delegates_to_dynamic_generator(
         self,
     ) -> None:
