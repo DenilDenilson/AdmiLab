@@ -148,6 +148,7 @@ class SelectedQuestion:
     subtopic: str | None = None
     difficulty: str | None = None
     question_year: int | str | None = None
+    question_number: int | str | None = None
     exam_period: str | None = None
     has_correct_answer: bool | None = None
     correct_answer: str | None = None
@@ -165,6 +166,7 @@ class SelectedQuestion:
             "subtopic": self.subtopic,
             "difficulty": self.difficulty,
             "question_year": self.question_year,
+            "question_number": self.question_number,
             "exam_period": self.exam_period,
             "has_correct_answer": self.has_correct_answer,
             "correct_answer": self.correct_answer,
@@ -225,18 +227,25 @@ class ExamManifest:
     alias: str | None = None
     output_pdf_path: str | None = None
     manifest_path: str | None = None
+    exam_profile_version: int | str | None = None
+    exam_type: str | None = None
+    profile_mode: str | None = None
+    course_quotas: list[Any] | None = None
+    topic_selections: list[Any] | None = None
+    availability_snapshot: dict[str, Any] | None = None
     selected_questions: list[SelectedQuestion] = field(default_factory=list)
     warnings: list[ExamMessage] = field(default_factory=list)
     errors: list[ExamMessage] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        request_payload = _model_to_dict(self.request)
+        data = {
             "generation_id": self.generation_id,
             "created_at": self.created_at,
             "started_at": self.started_at,
             "finished_at": self.finished_at,
             "status": self.status,
-            "request": _model_to_dict(self.request),
+            "request": request_payload,
             "filters": _model_to_dict(self.filters),
             "random_seed": self.random_seed,
             "question_count_requested": self.question_count_requested,
@@ -253,6 +262,17 @@ class ExamManifest:
             "warnings": [warning.to_dict() for warning in self.warnings],
             "errors": [error.to_dict() for error in self.errors],
         }
+        dynamic_fields = _dynamic_manifest_fields(
+            request_payload,
+            exam_profile_version=self.exam_profile_version,
+            exam_type=self.exam_type,
+            profile_mode=self.profile_mode,
+            course_quotas=self.course_quotas,
+            topic_selections=self.topic_selections,
+            availability_snapshot=self.availability_snapshot,
+        )
+        data.update(dynamic_fields)
+        return data
 
 
 def _model_to_dict(value: Any) -> Any:
@@ -265,6 +285,77 @@ def _model_to_dict(value: Any) -> Any:
     if isinstance(value, list):
         return [_model_to_dict(item) for item in value]
     return value
+
+
+def _dynamic_manifest_fields(
+    request_payload: Any,
+    *,
+    exam_profile_version: int | str | None,
+    exam_type: str | None,
+    profile_mode: str | None,
+    course_quotas: list[Any] | None,
+    topic_selections: list[Any] | None,
+    availability_snapshot: dict[str, Any] | None,
+) -> dict[str, Any]:
+    request_data = request_payload if isinstance(request_payload, dict) else {}
+    fields: dict[str, Any] = {}
+
+    _set_dynamic_manifest_field(
+        fields,
+        "exam_profile_version",
+        (
+            exam_profile_version
+            if exam_profile_version is not None
+            else request_data.get("version")
+        ),
+    )
+    _set_dynamic_manifest_field(
+        fields,
+        "exam_type",
+        exam_type if exam_type is not None else request_data.get("exam_type"),
+    )
+    _set_dynamic_manifest_field(
+        fields,
+        "profile_mode",
+        profile_mode if profile_mode is not None else request_data.get("profile_mode"),
+    )
+    _set_dynamic_manifest_field(
+        fields,
+        "course_quotas",
+        course_quotas if course_quotas is not None else request_data.get("course_quotas"),
+    )
+    _set_dynamic_manifest_field(
+        fields,
+        "topic_selections",
+        (
+            topic_selections
+            if topic_selections is not None
+            else request_data.get("topic_selections")
+        ),
+    )
+    _set_dynamic_manifest_field(
+        fields,
+        "availability_snapshot",
+        (
+            availability_snapshot
+            if availability_snapshot is not None
+            else request_data.get(
+                "availability_snapshot",
+                request_data.get("availability"),
+            )
+        ),
+    )
+
+    return fields
+
+
+def _set_dynamic_manifest_field(
+    fields: dict[str, Any],
+    field_name: str,
+    value: Any,
+) -> None:
+    if value is not None:
+        fields[field_name] = _model_to_dict(value)
 
 
 __all__ = [

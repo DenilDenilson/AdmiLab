@@ -474,6 +474,7 @@ def _selected_question_from_row(position: int, row: dict[str, Any]) -> SelectedQ
         subtopic=_optional_text(row.get("subtopic")),
         difficulty=_optional_text(row.get("difficulty")),
         question_year=_none_if_blank(row.get("question_year")),
+        question_number=_none_if_blank(row.get("question_number")),
         exam_period=_optional_text(row.get("exam_period")),
         has_correct_answer=_optional_bool(row.get("has_correct_answer")),
         correct_answer=_optional_text(row.get("correct_answer")),
