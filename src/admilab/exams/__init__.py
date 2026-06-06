@@ -47,6 +47,14 @@ from .pdf_content import (
     select_motivational_phrase,
 )
 from .pdf_filenames import build_public_pdf_filenames
+from .pdf_public_document import (
+    PublicAnswerKey,
+    PublicAnswerKeyItem,
+    PublicExamCover,
+    PublicExamDocument,
+    PublicExamQuestion,
+    build_public_exam_document,
+)
 from .availability import calculate_dynamic_exam_availability
 from .profiles import (
     DEFAULT_EXAM_PROFILES_PATH,
@@ -99,12 +107,18 @@ __all__ = [
     "PdfCoverMessageContent",
     "PdfMotivationalPhrasesContent",
     "PdfSelectedMotivationalPhrase",
+    "PublicAnswerKey",
+    "PublicAnswerKeyItem",
+    "PublicExamCover",
+    "PublicExamDocument",
+    "PublicExamQuestion",
     "RESTRICTED_LICENSE_STATUS",
     "SelectedQuestion",
     "SelectedQuestionImageValidationResult",
     "build_base_exam_pdf",
     "build_exam_pdf",
     "build_exam_pdf_base",
+    "build_public_exam_document",
     "build_public_pdf_filenames",
     "calculate_dynamic_exam_availability",
     "generate_dynamic_exam_pdf",
