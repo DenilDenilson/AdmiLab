@@ -38,6 +38,7 @@ from .pdf_builder import (
     build_exam_pdf,
     build_exam_pdf_base,
 )
+from .availability import calculate_dynamic_exam_availability
 from .profiles import (
     DEFAULT_EXAM_PROFILES_PATH,
     load_exam_profiles,
@@ -87,6 +88,7 @@ __all__ = [
     "build_base_exam_pdf",
     "build_exam_pdf",
     "build_exam_pdf_base",
+    "calculate_dynamic_exam_availability",
     "generate_exam_generation_id",
     "generate_exam_pdf",
     "list_exam_candidate_questions",
