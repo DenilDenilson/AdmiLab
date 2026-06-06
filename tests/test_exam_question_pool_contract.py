@@ -62,6 +62,20 @@ class ExamQuestionPoolContractTests(unittest.TestCase):
                     {row.get("license_status") for row in rows},
                 )
 
+    def test_question_pool_uses_multiple_filters(self) -> None:
+        rows = _list_exam_candidates(
+            self,
+            {
+                "university": ["UNI", "UNMSM"],
+                "course": ["matematica", "fisica"],
+                "topic": ["algebra", "cinematica"],
+            },
+            db_path=self.db_path,
+        )
+
+        self.assertEqual(["candidate-q001", "candidate-q003"], _candidate_ids(rows))
+        self.assertNotIn("restricted", {row.get("license_status") for row in rows})
+
     def test_question_pool_excludes_restricted_rows_even_when_filter_matches(self) -> None:
         rows = _list_exam_candidates(
             self,

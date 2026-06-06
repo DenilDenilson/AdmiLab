@@ -161,12 +161,9 @@ def _validate_taxonomy(
             )
         )
 
-    if _is_blank(subtopic):
-        result.errors.append(
-            _error("subtopic_missing", "subtopic is required", "subtopic")
-        )
-    elif (
-        not _is_blank(course)
+    if (
+        not _is_blank(subtopic)
+        and not _is_blank(course)
         and not _is_blank(topic)
         and subtopic not in _subtopic_ids(options, str(course), str(topic))
     ):

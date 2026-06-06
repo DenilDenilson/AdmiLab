@@ -124,6 +124,53 @@ class BankQueriesContractTests(unittest.TestCase):
             ),
         )
 
+    def test_count_bank_questions_accepts_multiple_universities(self) -> None:
+        from admilab.bank import count_bank_questions
+
+        count = count_bank_questions(
+            {"university": ["UNI", "UNMSM"]},
+            db_path=self.db_path,
+        )
+
+        self.assertEqual(3, count)
+
+    def test_count_bank_questions_accepts_multiple_courses_and_topics(self) -> None:
+        from admilab.bank import count_bank_questions
+
+        count = count_bank_questions(
+            {
+                "course": ["matematica", "fisica"],
+                "topic": ["algebra", "cinematica"],
+            },
+            db_path=self.db_path,
+        )
+
+        self.assertEqual(2, count)
+
+    def test_count_bank_questions_treats_empty_filter_lists_as_unfiltered(self) -> None:
+        from admilab.bank import count_bank_questions
+
+        self.assertEqual(
+            3,
+            count_bank_questions(
+                {"university": [], "course": [], "topic": []},
+                db_path=self.db_path,
+            ),
+        )
+
+    def test_count_bank_questions_cleans_blank_and_duplicate_filter_values(self) -> None:
+        from admilab.bank import count_bank_questions
+
+        count = count_bank_questions(
+            {
+                "university": [" UNI ", "", "UNI", "   ", "UNMSM", "UNMSM"],
+                "course": ["matematica", "matematica", " fisica "],
+            },
+            db_path=self.db_path,
+        )
+
+        self.assertEqual(3, count)
+
     def test_filter_options_include_only_active_approved_values(self) -> None:
         from admilab.bank import get_bank_filter_options
 
@@ -162,6 +209,24 @@ class BankQueriesContractTests(unittest.TestCase):
             ["avanzado", "intermedio"],
             _option_values(options["difficulty"]),
         )
+
+    def test_filter_options_can_be_reduced_by_multiple_filters(self) -> None:
+        from admilab.bank import get_bank_filter_options
+
+        options = get_bank_filter_options(
+            {
+                "university": ["UNI", "UNMSM"],
+                "course": ["matematica", "fisica"],
+                "topic": ["algebra", "cinematica"],
+            },
+            db_path=self.db_path,
+        )
+
+        self.assertEqual(["UNI", "UNMSM"], _option_values(options["university"]))
+        self.assertEqual(["fisica", "matematica"], _option_values(options["course"]))
+        self.assertEqual(["algebra", "cinematica"], _option_values(options["topic"]))
+        self.assertEqual(["ecuaciones", "mru"], _option_values(options["subtopic"]))
+        self.assertEqual(["basico", "intermedio"], _option_values(options["difficulty"]))
 
     def _initialize_seed_bank(self) -> None:
         from admilab.bank import initialize_question_bank

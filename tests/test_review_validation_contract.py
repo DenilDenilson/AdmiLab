@@ -46,6 +46,31 @@ class ReviewValidationContractTests(unittest.TestCase):
         self.assertIsNone(candidate["correct_answer"])
         self.assertIn("correct_answer", all_review_text(result))
 
+    def test_approved_candidate_without_subtopic_is_allowed_when_core_fields_are_valid(self) -> None:
+        candidate = as_reviewed_candidate(
+            candidate_record(self.tmp_path, subtopic=None),
+            review_status="approved",
+            reviewed_by="mary",
+        )
+
+        result = call_validate_review(candidate, self.taxonomy_path)
+
+        self.assertTrue(result["ok"], result)
+        self.assertEqual([], result["errors"])
+
+    def test_approved_candidate_with_unknown_subtopic_is_rejected(self) -> None:
+        candidate = as_reviewed_candidate(
+            candidate_record(self.tmp_path, subtopic="inecuaciones"),
+            review_status="approved",
+            reviewed_by="mary",
+        )
+
+        result = call_validate_review(candidate, self.taxonomy_path)
+
+        self.assertFalse(result["ok"])
+        self.assertGreaterEqual(len(result["errors"]), 1)
+        self.assertIn("subtopic", all_review_text(result))
+
     def test_approved_candidate_outside_taxonomy_is_rejected(self) -> None:
         candidate = as_reviewed_candidate(
             candidate_record(
@@ -94,6 +119,7 @@ class ReviewValidationContractTests(unittest.TestCase):
         self.assertGreaterEqual(len(result["errors"]), 1)
         self.assertIn("course", all_review_text(result))
         self.assertIn("difficulty", all_review_text(result))
+        self.assertNotIn("subtopic is required to approve", all_review_text(result))
 
     def test_rejected_and_needs_fix_allow_incomplete_classification(self) -> None:
         for review_status in ["rejected", "needs_fix"]:

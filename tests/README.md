@@ -82,11 +82,12 @@ coverage manual unless a behavior can be tested through the pure review modules.
 Manual Streamlit verification for T009/T012:
 
 ```bash
-venv/bin/streamlit run src/admilab/review/app.py
+venv/bin/streamlit run src/admilab/workbench/app.py
 ```
 
 - Start from the project root with a small import under
   `data/candidates/<import_id>/`.
+- Open the `Revisar` view.
 - Confirm the app lists only imports with `candidates.json` and lets the reviewer
   open one import.
 - Confirm the question selector identifies records by `candidate_id`,
@@ -161,3 +162,56 @@ T015 audits anti-extraction guardrails: exact-ID selectors, local count limits,
 public PDF redaction, and internal manifest traceability.
 T016 is treated as a closure audit over the existing PDF generation contracts;
 it does not add a separate runtime feature.
+
+## 004b-internal-streamlit-workbench
+
+The first workbench contracts cover T003 settings/path helpers, T004 compact
+status summaries, T005 safe ZIP upload helpers, T006 import orchestration from
+the workbench, T009 approved bank sync orchestration, and T010-T012 exam
+filters/PDF generation from the workbench. They intentionally avoid importing
+Streamlit.
+
+Expected public modules:
+
+```python
+admilab.workbench.settings
+admilab.workbench.uploads
+admilab.workbench.actions
+admilab.workbench.summaries
+```
+
+Coverage by area:
+
+- Settings: project defaults for `data`, `taxonomy/uni.yaml`, and
+  `data/approved/question_bank.sqlite`; normalization of strings/path objects;
+  local DB filenames resolved under `data/approved/`; unsafe `data_dir` values
+  rejected.
+- Safe identifiers: `import_id` and `generation_id` style values reject blanks,
+  separators, and `..`.
+- Uploads: `.zip` filenames are sanitized; non-ZIP, empty, ambiguous, or
+  path-like names are rejected; uploaded bytes are saved only under
+  `data/imports/packages/_workbench_uploads/` and are not extracted by the UI
+  helper.
+- Summaries: generated PDF artifacts are summarized compactly by generation
+  folder/path metadata without exposing bank question IDs or selected-question
+  lists.
+- Import action: `import_uploaded_zip(upload, settings, ...)` stores the
+  uploaded ZIP through the safe upload helper, delegates to
+  `import_chatgpt_package(zip_path, data_dir, taxonomy_path)`, exposes the
+  importer report with `import_id`, `status`, and `summary`, and does not write
+  into `data/approved/` by itself.
+- Bank sync action: `sync_reviewed_import(import_id, settings, ...)` validates
+  `import_id` as a safe local identifier, delegates to
+  `sync_reviewed_import_to_bank(import_id, data_dir, taxonomy_path, db_path)`,
+  returns a report/summary object, and does not directly modify
+  `data/candidates/` or `data/reviewed/`.
+- Exam request action: `build_exam_request_from_form(form_state)` builds a
+  generation request only from the allowed UI fields, trims string values,
+  normalizes blank optional filters/labels to `None`, ignores UI-only fields,
+  and removes exact question selectors such as `bank_question_id`,
+  `bank_question_ids`, `question_ids`, and `selected_questions`.
+- Exam generation action: `generate_exam_from_workbench(form_state, settings,
+  ...)` builds the safe request, delegates to `generate_exam_pdf(request,
+  db_path=settings.db_path, output_dir=settings.data_dir / "generated")`, and
+  returns the generator report without exposing exact IDs or selected-question
+  lists in the public request.

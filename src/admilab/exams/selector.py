@@ -233,6 +233,18 @@ def _error(code: str, message: str, field_name: str) -> ExamMessage:
 def _none_if_blank(value: Any) -> Any:
     if isinstance(value, str) and not value.strip():
         return None
+    if isinstance(value, (list, tuple, set)):
+        values: list[str] = []
+        seen: set[str] = set()
+        for item in value:
+            if not isinstance(item, str):
+                continue
+            text = item.strip()
+            if not text or text in seen:
+                continue
+            seen.add(text)
+            values.append(text)
+        return values or None
     return value
 
 

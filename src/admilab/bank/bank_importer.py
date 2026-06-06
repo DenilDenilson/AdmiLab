@@ -329,7 +329,7 @@ def _question_row(
         "exam_period": _optional_text(candidate.get("exam_period")),
         "course": _required_text(candidate.get("course")),
         "topic": _required_text(candidate.get("topic")),
-        "subtopic": _required_text(candidate.get("subtopic")),
+        "subtopic": _none_if_blank(candidate.get("subtopic")),
         "difficulty": _required_text(candidate.get("difficulty")),
         "correct_answer": correct_answer,
         "has_correct_answer": 0 if correct_answer is None else 1,
@@ -613,6 +613,13 @@ def _optional_text(value: Any) -> str | None:
     if value is None:
         return None
     return str(value)
+
+
+def _none_if_blank(value: Any) -> str | None:
+    text = _optional_text(value)
+    if _is_blank(text):
+        return None
+    return str(text)
 
 
 def _required_text(value: Any) -> str:

@@ -105,6 +105,56 @@ class QuestionBankRepositorySchemaContractTests(unittest.TestCase):
             ]:
                 self.assertIn(index_name, index_names)
 
+    def test_questions_table_allows_null_subtopic(self) -> None:
+        self._initialize_schema()
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            column_info = _column_info(connection, "questions")
+            self.assertEqual(0, column_info["subtopic"]["notnull"])
+
+            _insert_question(connection, sqlite_question_row(subtopic=None))
+
+            stored_subtopic = connection.execute(
+                "SELECT subtopic FROM questions WHERE external_id = ?",
+                ["q001"],
+            ).fetchone()[0]
+            self.assertIsNone(stored_subtopic)
+
+    def test_initialize_question_bank_migrates_legacy_not_null_subtopic(self) -> None:
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            _create_legacy_questions_table(connection)
+            _insert_legacy_question(connection, sqlite_question_row())
+            connection.commit()
+
+        from admilab.bank import initialize_question_bank
+
+        result = object_to_dict(initialize_question_bank(self.db_path))
+
+        self.assertTrue(result["ok"], result)
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            column_info = _column_info(connection, "questions")
+            self.assertEqual(0, column_info["subtopic"]["notnull"])
+            rows = connection.execute(
+                "SELECT external_id, subtopic FROM questions ORDER BY external_id"
+            ).fetchall()
+            self.assertEqual([("q001", "ecuaciones")], rows)
+
+            _insert_question(
+                connection,
+                sqlite_question_row(
+                    bank_question_id="test-import:candidate-q002",
+                    candidate_id="candidate-q002",
+                    external_id="q002",
+                    subtopic=None,
+                ),
+            )
+            stored_subtopic = connection.execute(
+                "SELECT subtopic FROM questions WHERE external_id = ?",
+                ["q002"],
+            ).fetchone()[0]
+            self.assertIsNone(stored_subtopic)
+
     def test_initialize_question_bank_is_idempotent(self) -> None:
         from admilab.bank import initialize_question_bank
 
@@ -169,6 +219,19 @@ def _column_names(connection: sqlite3.Connection, table_name: str) -> set[str]:
     return {str(row[1]) for row in cursor.fetchall()}
 
 
+def _column_info(connection: sqlite3.Connection, table_name: str) -> dict[str, dict[str, Any]]:
+    cursor = connection.execute(f"PRAGMA table_info({table_name})")
+    return {
+        str(row[1]): {
+            "type": row[2],
+            "notnull": row[3],
+            "default": row[4],
+            "pk": row[5],
+        }
+        for row in cursor.fetchall()
+    }
+
+
 def _index_names(connection: sqlite3.Connection, table_name: str) -> set[str]:
     cursor = connection.execute(f"PRAGMA index_list({table_name})")
     return {str(row[1]) for row in cursor.fetchall()}
@@ -184,6 +247,71 @@ def _insert_question(connection: sqlite3.Connection, row: dict[str, Any]) -> Non
         values,
     )
     connection.commit()
+
+
+def _create_legacy_questions_table(connection: sqlite3.Connection) -> None:
+    connection.executescript(
+        """
+        CREATE TABLE questions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            bank_question_id TEXT NOT NULL UNIQUE,
+            import_id TEXT NOT NULL,
+            candidate_id TEXT NOT NULL,
+            external_id TEXT NOT NULL,
+            source_name TEXT,
+            source_type TEXT,
+            source_path TEXT,
+            source_url TEXT,
+            institution TEXT,
+            university TEXT NOT NULL,
+            question_number TEXT,
+            question_year INTEGER,
+            exam_period TEXT,
+            course TEXT NOT NULL,
+            topic TEXT NOT NULL,
+            subtopic TEXT NOT NULL,
+            difficulty TEXT NOT NULL,
+            correct_answer TEXT,
+            has_correct_answer INTEGER NOT NULL,
+            bank_image_path TEXT NOT NULL,
+            original_image_path TEXT,
+            review_current_image_path TEXT,
+            image_sha256 TEXT NOT NULL,
+            statement TEXT,
+            alternatives_json TEXT,
+            solution TEXT,
+            review_status TEXT NOT NULL CHECK (review_status = 'approved'),
+            bank_status TEXT NOT NULL CHECK (
+                bank_status IN ('active', 'inactive')
+            ),
+            reviewed_at TEXT NOT NULL,
+            reviewed_by TEXT NOT NULL,
+            license_status TEXT,
+            legal_notes TEXT,
+            source_payload_json TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            synced_at TEXT NOT NULL,
+            CHECK (has_correct_answer IN (0, 1)),
+            UNIQUE(import_id, candidate_id)
+        );
+        """
+    )
+
+
+def _insert_legacy_question(connection: sqlite3.Connection, row: dict[str, Any]) -> None:
+    columns = [
+        column
+        for column in row
+        if column in _column_names(connection, "questions")
+    ]
+    placeholders = ", ".join("?" for _column in columns)
+    quoted_columns = ", ".join(columns)
+    values = [row[column] for column in columns]
+    connection.execute(
+        f"INSERT INTO questions ({quoted_columns}) VALUES ({placeholders})",
+        values,
+    )
 
 
 if __name__ == "__main__":

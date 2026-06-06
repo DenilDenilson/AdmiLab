@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 ExamGenerationStatus = Literal["success", "failed"]
 ExamMessageSeverity = Literal["error", "warning"]
+StringFilter = str | list[str] | tuple[str, ...] | set[str] | None
 
 EXAM_GENERATION_STATUSES: tuple[ExamGenerationStatus, ...] = (
     "success",
@@ -18,6 +19,18 @@ EXAM_GENERATION_STATUSES: tuple[ExamGenerationStatus, ...] = (
 def _none_if_blank(value: Any) -> Any:
     if isinstance(value, str) and value.strip() == "":
         return None
+    if isinstance(value, (list, tuple, set)):
+        values: list[str] = []
+        seen: set[str] = set()
+        for item in value:
+            if not isinstance(item, str):
+                continue
+            text = item.strip()
+            if not text or text in seen:
+                continue
+            seen.add(text)
+            values.append(text)
+        return values or None
     return value
 
 
@@ -45,9 +58,9 @@ class ExamMessage:
 class ExamFilters:
     """Filters used to select bank questions for an exam."""
 
-    university: str | None = None
-    course: str | None = None
-    topic: str | None = None
+    university: StringFilter = None
+    course: StringFilter = None
+    topic: StringFilter = None
     subtopic: str | None = None
     difficulty: str | None = None
     source_name: str | None = None
@@ -73,10 +86,10 @@ class ExamFilters:
 class ExamGenerationRequest:
     """Local request for generating one exam PDF."""
 
-    university: str
-    question_count: int
-    course: str | None = None
-    topic: str | None = None
+    university: StringFilter = None
+    question_count: int | None = None
+    course: StringFilter = None
+    topic: StringFilter = None
     subtopic: str | None = None
     difficulty: str | None = None
     source_name: str | None = None
