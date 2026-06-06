@@ -44,6 +44,10 @@ from .profiles import (
     load_exam_profiles,
     validate_exam_profiles,
 )
+from .quota_selector import (
+    DynamicExamQuotaSelectionResult,
+    select_dynamic_exam_questions,
+)
 from .request_validator import (
     DEFAULT_MAX_QUESTIONS_PER_EXAM,
     EXACT_SELECTOR_FIELDS,
@@ -65,6 +69,7 @@ __all__ = [
     "DEFAULT_EXAM_OUTPUT_DIR",
     "DEFAULT_EXAM_PROFILES_PATH",
     "DEFAULT_MAX_QUESTIONS_PER_EXAM",
+    "DynamicExamQuotaSelectionResult",
     "EXAM_GENERATION_STATUSES",
     "EXAM_FILTER_FIELDS",
     "EXAM_MANIFEST_FILENAME",
@@ -97,6 +102,7 @@ __all__ = [
     "prepare_exam_output_paths",
     "save_exam_manifest",
     "select_exam_questions",
+    "select_dynamic_exam_questions",
     "validate_exam_generation_request",
     "validate_exam_profiles",
     "validate_selected_question_images",
