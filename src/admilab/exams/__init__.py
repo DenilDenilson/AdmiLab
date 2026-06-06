@@ -38,6 +38,16 @@ from .pdf_builder import (
     build_exam_pdf,
     build_exam_pdf_base,
 )
+from .availability import calculate_dynamic_exam_availability
+from .profiles import (
+    DEFAULT_EXAM_PROFILES_PATH,
+    load_exam_profiles,
+    validate_exam_profiles,
+)
+from .quota_selector import (
+    DynamicExamQuotaSelectionResult,
+    select_dynamic_exam_questions,
+)
 from .request_validator import (
     DEFAULT_MAX_QUESTIONS_PER_EXAM,
     EXACT_SELECTOR_FIELDS,
@@ -57,7 +67,9 @@ __all__ = [
     "A4_WIDTH",
     "BaseExamPdfBuildResult",
     "DEFAULT_EXAM_OUTPUT_DIR",
+    "DEFAULT_EXAM_PROFILES_PATH",
     "DEFAULT_MAX_QUESTIONS_PER_EXAM",
+    "DynamicExamQuotaSelectionResult",
     "EXAM_GENERATION_STATUSES",
     "EXAM_FILTER_FIELDS",
     "EXAM_MANIFEST_FILENAME",
@@ -81,20 +93,29 @@ __all__ = [
     "build_base_exam_pdf",
     "build_exam_pdf",
     "build_exam_pdf_base",
+    "calculate_dynamic_exam_availability",
+    "generate_dynamic_exam_pdf",
     "generate_exam_generation_id",
     "generate_exam_pdf",
     "list_exam_candidate_questions",
+    "load_exam_profiles",
     "prepare_exam_output",
     "prepare_exam_output_paths",
     "save_exam_manifest",
     "select_exam_questions",
+    "select_dynamic_exam_questions",
     "validate_exam_generation_request",
+    "validate_exam_profiles",
     "validate_selected_question_images",
     "write_exam_manifest",
 ]
 
 
 def __getattr__(name):
+    if name == "generate_dynamic_exam_pdf":
+        from .generator import generate_dynamic_exam_pdf
+
+        return generate_dynamic_exam_pdf
     if name == "generate_exam_pdf":
         from .generator import generate_exam_pdf
 

@@ -16,6 +16,8 @@ ListReviewedImportsFunc = Callable[..., list[str]]
 LoadReviewedForBankFunc = Callable[..., Any]
 SyncReviewedToBankFunc = Callable[..., Any]
 GenerateExamPdfFunc = Callable[..., Any]
+GenerateDynamicExamPdfFunc = Callable[..., Any]
+DynamicAvailabilityFunc = Callable[..., Any]
 
 EXAM_FORM_FIELDS = (
     "university",
@@ -42,6 +44,28 @@ OPTIONAL_EXAM_TEXT_FIELDS = (
     "watermark_text",
 )
 MULTISELECT_EXAM_FIELDS = ("university", "course", "topic")
+DYNAMIC_EXAM_WIZARD_FIELDS = (
+    "university",
+    "exam_type",
+    "topic_selections",
+    "include_answer_key",
+    "alias",
+    "watermark_text",
+    "random_seed",
+)
+DYNAMIC_TOPIC_SELECTION_FIELDS = frozenset(
+    (
+        "mode",
+        "from_topic",
+        "to_topic",
+        "topic",
+        "from_subtopic",
+        "to_subtopic",
+    )
+)
+DYNAMIC_TOPIC_SELECTION_MODES = frozenset(
+    ("all_topics", "topic_range", "subtopic_range")
+)
 
 
 @dataclass(frozen=True)
@@ -206,6 +230,155 @@ def generate_exam_from_workbench(
     )
 
 
+def generate_dynamic_exam_from_workbench(
+    state: dict[str, Any],
+    settings: WorkbenchSettings,
+    profiles: dict[str, Any],
+    taxonomy: dict[str, Any],
+    *,
+    availability_func: DynamicAvailabilityFunc | None = None,
+    generate_pdf_func: GenerateDynamicExamPdfFunc | None = None,
+) -> Any:
+    """Generate one dynamic exam PDF from a safe workbench wizard request."""
+
+    preview = build_dynamic_exam_generation_preview(
+        state,
+        settings,
+        profiles,
+        taxonomy,
+        availability_func=availability_func,
+    )
+    if not preview.get("can_generate"):
+        return {
+            "ok": False,
+            "can_generate": False,
+            "generation_disabled": True,
+            "request": preview.get("request"),
+            "availability": preview.get("availability"),
+            "errors": preview.get("errors", []),
+            "warnings": preview.get("warnings", []),
+        }
+
+    generate_pdf = generate_pdf_func or _default_generate_dynamic_exam_pdf_func()
+    return generate_pdf(
+        preview["request"],
+        db_path=settings.db_path,
+        output_dir=settings.data_dir / "generated",
+    )
+
+
+def normalize_dynamic_exam_wizard_state(
+    state: dict[str, Any],
+    profiles: dict[str, Any],
+) -> dict[str, Any]:
+    """Normalize Streamlit dynamic exam wizard state using profile boundaries."""
+
+    payload = state if isinstance(state, dict) else {}
+    profiles_payload = _profiles_payload(profiles)
+
+    university = _optional_text(payload.get("university"))
+    if university not in _profile_universities(profiles_payload):
+        university = None
+
+    exam_type = _optional_text(payload.get("exam_type"))
+    if _profile_exam(profiles_payload, university, exam_type) is None:
+        exam_type = None
+
+    allowed_courses = _profile_exam_courses(profiles_payload, university, exam_type)
+    return {
+        "university": university,
+        "exam_type": exam_type,
+        "topic_selections": _normalize_dynamic_topic_selections(
+            payload.get("topic_selections"),
+            allowed_courses=allowed_courses,
+        ),
+        "include_answer_key": bool(payload.get("include_answer_key")),
+        "alias": _optional_text(payload.get("alias")),
+        "watermark_text": _optional_text(payload.get("watermark_text")),
+        "random_seed": _optional_int(payload.get("random_seed")),
+    }
+
+
+def build_dynamic_exam_request_from_wizard(
+    state: dict[str, Any],
+    profiles: dict[str, Any],
+    taxonomy: dict[str, Any],
+) -> dict[str, Any]:
+    """Build a dynamic exam request from whitelisted wizard fields only."""
+
+    from admilab.exams.dynamic_request import build_dynamic_exam_request
+
+    normalized = normalize_dynamic_exam_wizard_state(state, profiles)
+    request_payload = {
+        field_name: normalized.get(field_name)
+        for field_name in DYNAMIC_EXAM_WIZARD_FIELDS
+    }
+    return build_dynamic_exam_request(request_payload, profiles, taxonomy)
+
+
+def build_dynamic_exam_generation_preview(
+    state: dict[str, Any],
+    settings: WorkbenchSettings,
+    profiles: dict[str, Any],
+    taxonomy: dict[str, Any],
+    *,
+    availability_func: DynamicAvailabilityFunc | None = None,
+) -> dict[str, Any]:
+    """Build request and aggregated availability preview for the wizard."""
+
+    calculate_availability = (
+        availability_func or _default_dynamic_exam_availability_func()
+    )
+    request_result = _json_ready(
+        build_dynamic_exam_request_from_wizard(state, profiles, taxonomy)
+    )
+    request = request_result.get("request") if isinstance(request_result, dict) else None
+    request_errors = _messages_to_dicts(
+        request_result.get("errors") if isinstance(request_result, dict) else []
+    )
+    request_warnings = _messages_to_dicts(
+        request_result.get("warnings") if isinstance(request_result, dict) else []
+    )
+
+    if not isinstance(request_result, dict) or not request_result.get("ok") or request is None:
+        availability = _empty_dynamic_availability_report()
+        errors = request_errors
+        warnings = request_warnings
+        can_generate = False
+    else:
+        availability = _json_ready(
+            calculate_availability(
+                request,
+                db_path=settings.db_path,
+            )
+        )
+        if not isinstance(availability, dict):
+            availability = _empty_dynamic_availability_report(
+                errors=[
+                    {
+                        "severity": "error",
+                        "code": "availability_invalid",
+                        "field": "availability",
+                        "message": "availability function returned an invalid report",
+                    }
+                ]
+            )
+        availability_errors = _messages_to_dicts(availability.get("errors", []))
+        availability_warnings = _messages_to_dicts(availability.get("warnings", []))
+        errors = request_errors + availability_errors
+        warnings = request_warnings + availability_warnings
+        can_generate = bool(availability.get("can_generate")) and not errors
+
+    return {
+        "request": request,
+        "availability": availability,
+        "can_generate": can_generate,
+        "generation_disabled": not can_generate,
+        "errors": errors,
+        "warnings": warnings,
+    }
+
+
 def _default_import_package_func() -> ImportPackageFunc:
     from admilab.imports import import_chatgpt_package
 
@@ -234,6 +407,18 @@ def _default_generate_exam_pdf_func() -> GenerateExamPdfFunc:
     from admilab.exams import generate_exam_pdf
 
     return generate_exam_pdf
+
+
+def _default_generate_dynamic_exam_pdf_func() -> GenerateDynamicExamPdfFunc:
+    from admilab.exams import generate_dynamic_exam_pdf
+
+    return generate_dynamic_exam_pdf
+
+
+def _default_dynamic_exam_availability_func() -> DynamicAvailabilityFunc:
+    from admilab.exams import calculate_dynamic_exam_availability
+
+    return calculate_dynamic_exam_availability
 
 
 def _normalize_exam_form_value(field_name: str, value: Any) -> Any:
@@ -315,14 +500,166 @@ def _message_to_dict(message: Any) -> dict[str, Any]:
     return {"message": str(message)}
 
 
+def _messages_to_dicts(messages: Any) -> list[dict[str, Any]]:
+    return [_message_to_dict(message) for message in messages or []]
+
+
+def _profiles_payload(profiles: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(profiles, dict):
+        return {}
+    nested = profiles.get("profiles")
+    if isinstance(nested, dict):
+        return nested
+    return profiles
+
+
+def _profile_universities(profiles: dict[str, Any]) -> set[str]:
+    universities = profiles.get("universities")
+    if not isinstance(universities, dict):
+        return set()
+    return {
+        str(university)
+        for university in universities
+        if isinstance(university, str) and university.strip()
+    }
+
+
+def _profile_exam(
+    profiles: dict[str, Any],
+    university: str | None,
+    exam_type: str | None,
+) -> dict[str, Any] | None:
+    if university is None or exam_type is None:
+        return None
+    universities = profiles.get("universities")
+    if not isinstance(universities, dict):
+        return None
+    university_profile = universities.get(university)
+    if not isinstance(university_profile, dict):
+        return None
+    exams = university_profile.get("exams")
+    if not isinstance(exams, dict):
+        return None
+    exam_profile = exams.get(exam_type)
+    if not isinstance(exam_profile, dict):
+        return None
+    return exam_profile
+
+
+def _profile_exam_courses(
+    profiles: dict[str, Any],
+    university: str | None,
+    exam_type: str | None,
+) -> set[str]:
+    exam_profile = _profile_exam(profiles, university, exam_type)
+    if exam_profile is None:
+        return set()
+    courses = exam_profile.get("courses")
+    if not isinstance(courses, list):
+        return set()
+
+    course_ids: set[str] = set()
+    for course_entry in courses:
+        if not isinstance(course_entry, dict):
+            continue
+        course = _optional_text(course_entry.get("course"))
+        if course is not None:
+            course_ids.add(course)
+    return course_ids
+
+
+def _normalize_dynamic_topic_selections(
+    value: Any,
+    *,
+    allowed_courses: set[str],
+) -> dict[str, dict[str, Any]]:
+    if not allowed_courses:
+        return {}
+
+    raw_selections = _topic_selection_mapping(value)
+    normalized: dict[str, dict[str, Any]] = {}
+    for course, selection in raw_selections.items():
+        if course not in allowed_courses or not isinstance(selection, dict):
+            continue
+        normalized_selection = _normalize_dynamic_topic_selection(selection)
+        if normalized_selection:
+            normalized[course] = normalized_selection
+    return normalized
+
+
+def _topic_selection_mapping(value: Any) -> dict[str, Any]:
+    if isinstance(value, dict):
+        return {
+            str(course): selection
+            for course, selection in value.items()
+            if isinstance(course, str) and course.strip()
+        }
+    if isinstance(value, list):
+        selections: dict[str, Any] = {}
+        for selection in value:
+            if not isinstance(selection, dict):
+                continue
+            course = _optional_text(selection.get("course"))
+            if course is not None:
+                selections[course] = selection
+        return selections
+    return {}
+
+
+def _normalize_dynamic_topic_selection(selection: dict[str, Any]) -> dict[str, Any]:
+    mode = _optional_text(selection.get("mode")) or "all_topics"
+    if mode not in DYNAMIC_TOPIC_SELECTION_MODES:
+        mode = "all_topics"
+
+    normalized: dict[str, Any] = {"mode": mode}
+    for field_name in DYNAMIC_TOPIC_SELECTION_FIELDS:
+        if field_name == "mode":
+            continue
+        text = _optional_text(selection.get(field_name))
+        if text is not None:
+            normalized[field_name] = text
+    return normalized
+
+
+def _json_ready(value: Any) -> Any:
+    if hasattr(value, "to_dict"):
+        return _json_ready(value.to_dict())
+    if isinstance(value, dict):
+        return {str(key): _json_ready(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_json_ready(item) for item in value]
+    if isinstance(value, tuple):
+        return [_json_ready(item) for item in value]
+    return value
+
+
+def _empty_dynamic_availability_report(
+    *,
+    errors: list[dict[str, Any]] | None = None,
+    warnings: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    return {
+        "can_generate": False,
+        "total_required": 0,
+        "total_available": 0,
+        "courses": [],
+        "errors": errors or [],
+        "warnings": warnings or [],
+    }
+
+
 __all__ = [
     "ReviewedImportPreview",
     "ZipImportActionResult",
     "build_exam_request_from_form",
+    "build_dynamic_exam_generation_preview",
+    "build_dynamic_exam_request_from_wizard",
     "build_reviewed_import_preview",
+    "generate_dynamic_exam_from_workbench",
     "generate_exam_from_workbench",
     "import_uploaded_zip",
     "import_zip_package",
     "list_reviewed_import_options",
+    "normalize_dynamic_exam_wizard_state",
     "sync_reviewed_import",
 ]

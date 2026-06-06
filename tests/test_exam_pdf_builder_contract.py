@@ -218,6 +218,40 @@ class ExamPdfBuilderContractTests(unittest.TestCase):
         self.assertNotIn(str(first_image), pdf_text)
         self.assertNotIn(str(second_image), pdf_text)
 
+    def test_full_pdf_answer_key_renders_forty_questions(self) -> None:
+        image_path = _write_png(
+            self.tmp_path / "approved" / "images" / "key-forty.png",
+            size=(120, 80),
+            color=(245, 250, 255),
+        )
+        output = _prepare_output(self, output_dir=self.output_dir)
+        answer_cycle = ["A", "B", "C", "D", "E"]
+        selected_questions = [
+            _selected_question(
+                position=position,
+                bank_question_id=f"test-import:candidate-q{position:03d}",
+                bank_image_path=image_path,
+                correct_answer=answer_cycle[(position - 1) % len(answer_cycle)],
+            )
+            for position in range(1, 41)
+        ]
+
+        result = _build_exam_pdf(
+            self,
+            generation_id=output["generation_id"],
+            request=_request(question_count=40, include_answer_key=True),
+            selected_questions=selected_questions,
+            output_pdf_path=Path(str(output["output_pdf_path"])),
+        )
+
+        self.assertTrue(result["ok"], result)
+        pdf_text = _pdf_text(Path(str(result["output_pdf_path"])))
+
+        self.assertIn("Clave de respuestas", pdf_text)
+        self.assertRegex(pdf_text, r"(?s)\b1\.\s*A")
+        self.assertRegex(pdf_text, r"(?s)\b40\.\s*E")
+        self.assertNotIn("test-import:candidate-q001", pdf_text)
+
     def test_full_pdf_omits_answer_key_when_not_requested(self) -> None:
         image_path = _write_png(
             self.tmp_path / "approved" / "images" / "no-key-q001.png",

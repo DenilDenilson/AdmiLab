@@ -9,6 +9,7 @@ from typing import Any
 
 from admilab.bank import DEFAULT_BANK_DB_PATH
 
+from .availability import calculate_dynamic_exam_availability
 from .image_validator import validate_selected_question_images
 from .manifest import write_exam_manifest
 from .models import (
@@ -20,6 +21,7 @@ from .models import (
 )
 from .output import DEFAULT_EXAM_OUTPUT_DIR, prepare_exam_output
 from .pdf_builder import build_exam_pdf
+from .quota_selector import select_dynamic_exam_questions
 from .request_validator import (
     DEFAULT_MAX_QUESTIONS_PER_EXAM,
     validate_exam_generation_request,
@@ -152,6 +154,192 @@ def generate_exam_pdf(
     return _finish_and_write_manifest(report, normalized_request, selected_questions)
 
 
+def generate_dynamic_exam_pdf(
+    request: Any,
+    *,
+    db_path: str | Path = DEFAULT_BANK_DB_PATH,
+    output_dir: str | Path | None = None,
+    generation_id: str | None = None,
+) -> ExamGenerationReport:
+    """Generate one dynamic exam PDF and its internal manifest."""
+
+    started_at = _utc_now()
+    report = ExamGenerationReport(started_at=started_at, status="failed")
+
+    request_payload, request_errors = _dynamic_request_payload(request)
+    normalized_request = request_payload or {}
+    report.request = normalized_request
+    report.errors.extend(request_errors)
+
+    output = prepare_exam_output(
+        output_dir=_resolve_dynamic_output_dir(normalized_request, output_dir),
+        generation_id=generation_id,
+    )
+    report.warnings.extend(output.warnings)
+    report.errors.extend(output.errors)
+    report.generation_id = output.generation_id
+    report.output_pdf_path = output.output_pdf_path
+    report.manifest_path = output.manifest_path
+    if not output.ok:
+        report.finished_at = _utc_now()
+        return report
+
+    availability_snapshot = _availability_failure_snapshot(report.errors)
+    if request_errors:
+        return _finish_and_write_dynamic_manifest(
+            report,
+            normalized_request,
+            [],
+            availability_snapshot,
+        )
+
+    if not Path(db_path).is_file():
+        db_error = _error(
+            "question_bank_not_found",
+            f"question bank database does not exist: {db_path}",
+            "db_path",
+        )
+        report.errors.append(db_error)
+        availability_snapshot = _availability_failure_snapshot([db_error])
+        return _finish_and_write_dynamic_manifest(
+            report,
+            normalized_request,
+            [],
+            availability_snapshot,
+        )
+
+    try:
+        availability_snapshot = _json_ready(
+            calculate_dynamic_exam_availability(
+                normalized_request,
+                db_path=db_path,
+            )
+        )
+    except Exception as exc:
+        availability_error = _error(
+            "dynamic_availability_failed",
+            f"dynamic exam availability could not be calculated: {exc}",
+            "availability",
+        )
+        report.errors.append(availability_error)
+        availability_snapshot = _availability_failure_snapshot([availability_error])
+        return _finish_and_write_dynamic_manifest(
+            report,
+            _enrich_dynamic_request(normalized_request, availability_snapshot),
+            [],
+            availability_snapshot,
+        )
+
+    if not isinstance(availability_snapshot, dict):
+        availability_error = _error(
+            "dynamic_availability_invalid",
+            "dynamic exam availability must return a mapping",
+            "availability",
+        )
+        report.errors.append(availability_error)
+        availability_snapshot = _availability_failure_snapshot([availability_error])
+        return _finish_and_write_dynamic_manifest(
+            report,
+            _enrich_dynamic_request(normalized_request, availability_snapshot),
+            [],
+            availability_snapshot,
+        )
+
+    report.question_count_available = _int_value(
+        availability_snapshot.get("total_available")
+    )
+    report.warnings.extend(
+        _messages_from_payload(availability_snapshot.get("warnings"), "warning")
+    )
+    availability_errors = _messages_from_payload(
+        availability_snapshot.get("errors"),
+        "error",
+    )
+    report.errors.extend(availability_errors)
+
+    enriched_request = _enrich_dynamic_request(
+        normalized_request,
+        availability_snapshot,
+    )
+    report.request = enriched_request
+
+    if availability_errors or not bool(availability_snapshot.get("can_generate")):
+        if not availability_errors:
+            report.errors.append(
+                _error(
+                    "dynamic_availability_unavailable",
+                    "dynamic exam availability indicates the exam cannot be generated",
+                    "availability.can_generate",
+                )
+            )
+        report.question_count_selected = 0
+        return _finish_and_write_dynamic_manifest(
+            report,
+            enriched_request,
+            [],
+            availability_snapshot,
+        )
+
+    selection = select_dynamic_exam_questions(
+        enriched_request,
+        db_path=db_path,
+    )
+    report.warnings.extend(selection.warnings)
+    if not selection.ok:
+        report.errors.extend(selection.errors)
+        report.question_count_selected = 0
+        return _finish_and_write_dynamic_manifest(
+            report,
+            enriched_request,
+            selection.selected_questions,
+            availability_snapshot,
+        )
+
+    selected_questions = selection.selected_questions
+    report.question_count_selected = len(selected_questions)
+
+    image_validation = validate_selected_question_images(selected_questions)
+    report.warnings.extend(image_validation.warnings)
+    if not image_validation.ok:
+        report.errors.extend(image_validation.errors)
+        return _finish_and_write_dynamic_manifest(
+            report,
+            enriched_request,
+            selected_questions,
+            availability_snapshot,
+        )
+
+    pdf_result = build_exam_pdf(
+        output_pdf_path=str(report.output_pdf_path),
+        generation_id=str(report.generation_id),
+        selected_questions=selected_questions,
+        generated_at=started_at,
+        request=enriched_request,
+        include_answer_key=_bool_value(enriched_request.get("include_answer_key")),
+        alias=_optional_text(enriched_request.get("alias")),
+        watermark_text=_optional_text(enriched_request.get("watermark_text")),
+    )
+    report.warnings.extend(pdf_result.warnings)
+    if not pdf_result.ok:
+        report.errors.extend(pdf_result.errors)
+        return _finish_and_write_dynamic_manifest(
+            report,
+            enriched_request,
+            selected_questions,
+            availability_snapshot,
+        )
+
+    report.status = "success"
+    report.output_pdf_path = pdf_result.output_pdf_path
+    report.question_count_selected = len(selected_questions)
+    return _finish_and_write_dynamic_manifest(
+        report,
+        enriched_request,
+        selected_questions,
+        availability_snapshot,
+    )
+
+
 def _finish_and_write_manifest(
     report: ExamGenerationReport,
     request: ExamGenerationRequest,
@@ -165,6 +353,33 @@ def _finish_and_write_manifest(
         return report
 
     manifest = _manifest_from_report(report, request, selected_questions)
+    manifest_result = write_exam_manifest(manifest, manifest_path=report.manifest_path)
+    report.warnings.extend(manifest_result.warnings)
+    if not manifest_result.ok:
+        report.errors.extend(manifest_result.errors)
+        report.status = "failed"
+    return report
+
+
+def _finish_and_write_dynamic_manifest(
+    report: ExamGenerationReport,
+    request: dict[str, Any],
+    selected_questions: list[SelectedQuestion],
+    availability_snapshot: dict[str, Any],
+) -> ExamGenerationReport:
+    if report.status != "success":
+        report.status = "failed"
+    report.finished_at = _utc_now()
+
+    if report.manifest_path is None:
+        return report
+
+    manifest = _dynamic_manifest_from_report(
+        report,
+        request,
+        selected_questions,
+        availability_snapshot,
+    )
     manifest_result = write_exam_manifest(manifest, manifest_path=report.manifest_path)
     report.warnings.extend(manifest_result.warnings)
     if not manifest_result.ok:
@@ -201,6 +416,44 @@ def _manifest_from_report(
     )
 
 
+def _dynamic_manifest_from_report(
+    report: ExamGenerationReport,
+    request: dict[str, Any],
+    selected_questions: list[SelectedQuestion],
+    availability_snapshot: dict[str, Any],
+) -> ExamManifest:
+    return ExamManifest(
+        generation_id=str(report.generation_id),
+        created_at=report.started_at,
+        started_at=report.started_at,
+        finished_at=report.finished_at,
+        status=report.status or "failed",
+        request=request,
+        filters=None,
+        random_seed=request.get("random_seed"),
+        question_count_requested=_requested_question_count(request),
+        question_count_available=report.question_count_available,
+        question_count_selected=report.question_count_selected,
+        include_answer_key=_bool_value(request.get("include_answer_key")),
+        watermark_text=_optional_text(request.get("watermark_text")),
+        alias=_optional_text(request.get("alias")),
+        output_pdf_path=report.output_pdf_path,
+        manifest_path=report.manifest_path,
+        exam_profile_version=request.get(
+            "exam_profile_version",
+            request.get("version"),
+        ),
+        exam_type=_optional_text(request.get("exam_type")),
+        profile_mode=_optional_text(request.get("profile_mode")),
+        course_quotas=request.get("course_quotas"),
+        topic_selections=request.get("topic_selections"),
+        availability_snapshot=availability_snapshot,
+        selected_questions=selected_questions,
+        warnings=list(report.warnings),
+        errors=list(report.errors),
+    )
+
+
 def _resolve_output_dir(
     request: ExamGenerationRequest,
     output_dir: str | Path | None,
@@ -210,6 +463,158 @@ def _resolve_output_dir(
     if output_dir is not None:
         return output_dir
     return DEFAULT_EXAM_OUTPUT_DIR
+
+
+def _resolve_dynamic_output_dir(
+    request: dict[str, Any],
+    output_dir: str | Path | None,
+) -> str | Path:
+    request_output_dir = request.get("output_dir")
+    if request_output_dir:
+        return str(request_output_dir)
+    if output_dir is not None:
+        return output_dir
+    return DEFAULT_EXAM_OUTPUT_DIR
+
+
+def _dynamic_request_payload(
+    request: Any,
+) -> tuple[dict[str, Any] | None, list[ExamMessage]]:
+    if hasattr(request, "to_dict"):
+        request = request.to_dict()
+    if not isinstance(request, dict):
+        return None, [
+            _error(
+                "dynamic_request_invalid",
+                "dynamic exam request must be a mapping or expose to_dict()",
+                "request",
+            )
+        ]
+    return _json_ready({str(key): value for key, value in request.items()}), []
+
+
+def _enrich_dynamic_request(
+    request: dict[str, Any],
+    availability_snapshot: dict[str, Any],
+) -> dict[str, Any]:
+    enriched = _json_ready(request)
+    enriched["availability_snapshot"] = _json_ready(availability_snapshot)
+    return enriched
+
+
+def _availability_failure_snapshot(
+    errors: list[ExamMessage],
+    warnings: list[ExamMessage] | None = None,
+) -> dict[str, Any]:
+    return {
+        "can_generate": False,
+        "total_required": 0,
+        "total_available": 0,
+        "courses": [],
+        "errors": [error.to_dict() for error in errors],
+        "warnings": [warning.to_dict() for warning in warnings or []],
+    }
+
+
+def _messages_from_payload(
+    value: Any,
+    default_severity: str,
+) -> list[ExamMessage]:
+    if not isinstance(value, list):
+        return []
+
+    messages: list[ExamMessage] = []
+    for item in value:
+        if isinstance(item, ExamMessage):
+            messages.append(item)
+            continue
+        if not isinstance(item, dict):
+            continue
+
+        severity = str(item.get("severity") or default_severity)
+        if severity not in {"error", "warning"}:
+            severity = default_severity
+        code = _optional_text(item.get("code")) or "dynamic_exam_message"
+        message = _optional_text(item.get("message")) or code
+        field = _optional_text(item.get("field"))
+        messages.append(
+            ExamMessage(
+                severity=severity,  # type: ignore[arg-type]
+                code=code,
+                message=message,
+                field=field,
+            )
+        )
+    return messages
+
+
+def _requested_question_count(request: dict[str, Any]) -> int:
+    for field_name in ("total_questions", "total_quota", "question_count"):
+        value = _positive_int(request.get(field_name))
+        if value is not None:
+            return value
+
+    total = 0
+    course_quotas = request.get("course_quotas")
+    if isinstance(course_quotas, dict):
+        for quota in course_quotas.values():
+            value = _positive_int(quota)
+            if value is not None:
+                total += value
+    elif isinstance(course_quotas, list):
+        for entry in course_quotas:
+            if not isinstance(entry, dict):
+                continue
+            value = _positive_int(entry.get("quota"))
+            if value is not None:
+                total += value
+    return total
+
+
+def _json_ready(value: Any) -> Any:
+    if hasattr(value, "to_dict"):
+        return _json_ready(value.to_dict())
+    if isinstance(value, dict):
+        return {str(key): _json_ready(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_json_ready(item) for item in value]
+    if isinstance(value, Path):
+        return str(value)
+    return value
+
+
+def _int_value(value: Any) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _positive_int(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    if number <= 0:
+        return None
+    return number
+
+
+def _bool_value(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "y", "si", "s"}
+    return bool(value)
+
+
+def _optional_text(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
@@ -301,6 +706,7 @@ def _error(code: str, message: str, field_name: str) -> ExamMessage:
 
 
 __all__ = [
+    "generate_dynamic_exam_pdf",
     "generate_exam_pdf",
     "main",
 ]

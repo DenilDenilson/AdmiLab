@@ -1,16 +1,59 @@
-uni:
-  aptitud_academica:
-    quotas:
-      razonamiento_matematico: 25
-      razonamiento_verbal: 25
-      humanidades: 50
-  matematica:
-    quotas:
-      aritmetica: 10
-      algebra: 10
-      geometria: 10
-      trigonometria: 10
-  ciencias:
-    quotas:
-      fisica: 20
-      quimica: 20
+version: 1
+universities:
+  uni:
+    label: "UNI"
+    exams:
+      aptitud_academica:
+        label: "Aptitud academica"
+        exam_kind: "ordinario"
+        mode: "fixed_quotas"
+        courses:
+          - course: "razonamiento_matematico"
+            quota: 25
+          - course: "razonamiento_verbal"
+            quota: 25
+          - course: "humanidades"
+            allocation: "topic_quotas"
+            topics:
+              - topic: "comunicacion_y_lengua"
+                quota: 5
+              - topic: "literatura"
+                quota: 5
+              - topic: "historia_del_peru"
+                quota: 5
+              - topic: "historia_del_mundo"
+                quota: 5
+              - topic: "geografia_y_desarrollo_nacional"
+                quota: 5
+              - topic: "economia"
+                quota: 5
+              - topic: "filosofia"
+                quota: 5
+              - topic: "logica"
+                quota: 5
+              - topic: "psicologia"
+                quota: 5
+              - topic: "ingles"
+                quota: 5
+      matematica:
+        label: "Matematica"
+        exam_kind: "ordinario"
+        mode: "fixed_quotas"
+        courses:
+          - course: "aritmetica"
+            quota: 10
+          - course: "algebra"
+            quota: 10
+          - course: "geometria"
+            quota: 10
+          - course: "trigonometria"
+            quota: 10
+      ciencias:
+        label: "Ciencias"
+        exam_kind: "ordinario"
+        mode: "fixed_quotas"
+        courses:
+          - course: "fisica"
+            quota: 20
+          - course: "quimica"
+            quota: 20

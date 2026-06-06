@@ -10,11 +10,12 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from admilab.workbench.actions import (
-    build_exam_request_from_form,
+    build_dynamic_exam_generation_preview,
     build_reviewed_import_preview,
-    generate_exam_from_workbench,
+    generate_dynamic_exam_from_workbench,
     import_uploaded_zip,
     list_reviewed_import_options,
+    normalize_dynamic_exam_wizard_state,
     sync_reviewed_import,
 )
 from admilab.workbench.settings import WorkbenchSettings, normalize_settings
@@ -232,29 +233,37 @@ def _render_review_view(st: Any, settings: WorkbenchSettings) -> None:
 def _render_generate_view(st: Any, settings: WorkbenchSettings) -> None:
     st.subheader("Generar PDF")
     st.info(
-        "La generacion usa filtros sobre preguntas active/approved. "
-        "No se puede elegir preguntas por ID."
+        "La generacion usa perfiles de examen y disponibilidad agregada. "
+        "No se muestran preguntas individuales."
     )
 
     if not settings.db_path.is_file():
         st.error(f"No existe el banco SQLite: {settings.db_path}")
         return
 
-    form_state = _render_exam_form(st, settings)
-    request = build_exam_request_from_form(form_state)
+    taxonomy = _load_dynamic_taxonomy(st, settings)
+    profiles = _load_dynamic_exam_profiles(st, settings)
+    if taxonomy is None or profiles is None:
+        return
 
-    try:
-        available = _count_available_questions(settings, request)
-    except Exception as exc:
-        st.warning(f"No se pudo calcular disponibilidad: {exc}")
-        available = None
+    wizard_state = _render_dynamic_exam_wizard(st, profiles, taxonomy)
+    preview = build_dynamic_exam_generation_preview(
+        wizard_state,
+        settings,
+        profiles,
+        taxonomy,
+    )
+    _render_dynamic_exam_preview(st, preview)
 
-    if available is not None:
-        st.metric("Disponibles con filtros", available)
-
-    if st.button("Generar PDF", type="primary"):
+    disabled = bool(preview.get("generation_disabled", True))
+    if st.button("Generar PDF", type="primary", disabled=disabled):
         try:
-            report = generate_exam_from_workbench(form_state, settings=settings)
+            report = generate_dynamic_exam_from_workbench(
+                wizard_state,
+                settings,
+                profiles,
+                taxonomy,
+            )
         except (OSError, ValueError) as exc:
             st.error(str(exc))
             return
@@ -421,6 +430,501 @@ def _render_exam_form(st: Any, settings: WorkbenchSettings) -> dict[str, Any]:
         "watermark_text": watermark_text,
         "random_seed": random_seed or None,
     }
+
+
+def _load_dynamic_taxonomy(
+    st: Any,
+    settings: WorkbenchSettings,
+) -> dict[str, Any] | None:
+    from admilab.imports import load_taxonomy
+
+    result = load_taxonomy(settings.taxonomy_path)
+    for warning in getattr(result, "warnings", []):
+        st.warning(_object_to_dict(warning).get("message") or str(warning))
+    for error in getattr(result, "errors", []):
+        st.error(_object_to_dict(error).get("message") or str(error))
+
+    taxonomy = getattr(result, "taxonomy", None)
+    if not isinstance(taxonomy, dict):
+        st.error("Taxonomia no disponible.")
+        return None
+    return taxonomy
+
+
+def _load_dynamic_exam_profiles(
+    st: Any,
+    settings: WorkbenchSettings,
+) -> dict[str, Any] | None:
+    from admilab.exams.profiles import DEFAULT_EXAM_PROFILES_PATH, load_exam_profiles
+
+    profiles_path = settings.taxonomy_path.parent / "exam_profiles.yaml"
+    if not profiles_path.is_file():
+        profiles_path = DEFAULT_EXAM_PROFILES_PATH
+
+    result = _object_to_dict(
+        load_exam_profiles(
+            profiles_path,
+            taxonomy_path=settings.taxonomy_path,
+        )
+    )
+    _render_messages(st, "Errores de perfiles", result.get("errors", []), "error")
+    _render_messages(
+        st,
+        "Warnings de perfiles",
+        result.get("warnings", []),
+        "warning",
+    )
+    if not result.get("ok"):
+        return None
+
+    profiles = result.get("profiles")
+    if not isinstance(profiles, dict):
+        st.error("Perfiles de examen no disponibles.")
+        return None
+    return profiles
+
+
+def _render_dynamic_exam_wizard(
+    st: Any,
+    profiles: dict[str, Any],
+    taxonomy: dict[str, Any],
+) -> dict[str, Any]:
+    session_state = getattr(st, "session_state", {})
+    saved_state = session_state.get("dynamic_exam_wizard_state", {})
+    wizard_state = normalize_dynamic_exam_wizard_state(saved_state, profiles)
+
+    st.markdown("**Paso 1: Universidad**")
+    universities = _profile_university_options(profiles)
+    if not universities:
+        st.error("No hay universidades configuradas en perfiles.")
+        return wizard_state
+    university = st.selectbox(
+        "Universidad",
+        options=universities,
+        index=_option_index(universities, wizard_state.get("university")),
+        format_func=lambda value: _university_label(profiles, value),
+        key="dynamic_exam_university",
+    )
+    wizard_state = normalize_dynamic_exam_wizard_state(
+        {
+            **wizard_state,
+            "university": university,
+        },
+        profiles,
+    )
+
+    st.markdown("**Paso 2: Tipo de examen**")
+    exams = _profile_exam_options(profiles, university)
+    if not exams:
+        st.error("No hay tipos de examen para la universidad seleccionada.")
+        return wizard_state
+    exam_type = st.selectbox(
+        "Tipo de examen",
+        options=exams,
+        index=_option_index(exams, wizard_state.get("exam_type")),
+        format_func=lambda value: _exam_label(profiles, university, value),
+        key="dynamic_exam_type",
+    )
+    wizard_state = normalize_dynamic_exam_wizard_state(
+        {
+            **wizard_state,
+            "exam_type": exam_type,
+        },
+        profiles,
+    )
+
+    exam_profile = _profile_exam(profiles, university, exam_type)
+    course_entries = _profile_course_entries(exam_profile)
+    st.markdown("**Paso 3: Cursos y cuotas**")
+    st.dataframe(
+        [_course_quota_row(taxonomy, entry) for entry in course_entries],
+        hide_index=True,
+        use_container_width=True,
+    )
+
+    st.markdown("**Paso 4: Temas**")
+    topic_selections = _render_dynamic_topic_selections(
+        st,
+        taxonomy,
+        course_entries,
+        wizard_state.get("topic_selections"),
+    )
+
+    include_answer_key = st.checkbox(
+        "Incluir clave de respuestas",
+        value=bool(wizard_state.get("include_answer_key")),
+        key="dynamic_exam_include_answer_key",
+    )
+    alias = st.text_input(
+        "Alias",
+        value=wizard_state.get("alias") or "",
+        key="dynamic_exam_alias",
+    )
+    watermark_text = st.text_input(
+        "Marca de agua",
+        value=wizard_state.get("watermark_text") or "",
+        key="dynamic_exam_watermark_text",
+    )
+    random_seed_value = st.number_input(
+        "Seed interno",
+        min_value=0,
+        step=1,
+        value=int(wizard_state.get("random_seed") or 0),
+        key="dynamic_exam_random_seed",
+    )
+
+    wizard_state = normalize_dynamic_exam_wizard_state(
+        {
+            **wizard_state,
+            "topic_selections": topic_selections,
+            "include_answer_key": include_answer_key,
+            "alias": alias,
+            "watermark_text": watermark_text,
+            "random_seed": int(random_seed_value) or None,
+        },
+        profiles,
+    )
+    session_state["dynamic_exam_wizard_state"] = wizard_state
+    return wizard_state
+
+
+def _render_dynamic_topic_selections(
+    st: Any,
+    taxonomy: dict[str, Any],
+    course_entries: list[dict[str, Any]],
+    current_selections: Any,
+) -> dict[str, dict[str, Any]]:
+    selections = _selection_map(current_selections)
+    next_selections: dict[str, dict[str, Any]] = {}
+
+    for entry in course_entries:
+        course = _optional_text(entry.get("course"))
+        if course is None:
+            continue
+        course_label = _course_label(taxonomy, course)
+        quota = _course_quota(entry)
+        with st.expander(f"{course_label} - {quota} preguntas", expanded=True):
+            current = selections.get(course, {})
+            mode = st.radio(
+                "Seleccion",
+                options=["all_topics", "topic_range"],
+                index=0 if current.get("mode") != "topic_range" else 1,
+                format_func=lambda value: (
+                    "Todos los temas"
+                    if value == "all_topics"
+                    else "Rango desde/hasta"
+                ),
+                horizontal=True,
+                key=f"dynamic_exam_topic_mode_{course}",
+            )
+            if mode == "topic_range":
+                topic_range = _render_topic_range_controls(
+                    st,
+                    taxonomy,
+                    course,
+                    current,
+                )
+                next_selections[course] = {
+                    "mode": "topic_range",
+                    **topic_range,
+                }
+            else:
+                next_selections[course] = {"mode": "all_topics"}
+
+    return next_selections
+
+
+def _render_topic_range_controls(
+    st: Any,
+    taxonomy: dict[str, Any],
+    course: str,
+    current: dict[str, Any],
+) -> dict[str, str]:
+    topic_result = _ordered_topics(taxonomy, course)
+    _render_messages(st, "Errores de topics", topic_result.get("errors", []), "error")
+    _render_messages(
+        st,
+        "Warnings de topics",
+        topic_result.get("warnings", []),
+        "warning",
+    )
+    topics = topic_result.get("topics")
+    if not topic_result.get("ok") or not isinstance(topics, list) or not topics:
+        return {}
+
+    topic_ids = [
+        str(topic["topic"])
+        for topic in topics
+        if isinstance(topic, dict) and topic.get("topic")
+    ]
+    if not topic_ids:
+        return {}
+
+    cols = st.columns(2)
+    from_topic = cols[0].selectbox(
+        "Desde",
+        options=topic_ids,
+        index=_option_index(topic_ids, current.get("from_topic")),
+        format_func=lambda value: _topic_label(topics, value),
+        key=f"dynamic_exam_from_topic_{course}",
+    )
+    to_topic = cols[1].selectbox(
+        "Hasta",
+        options=topic_ids,
+        index=_option_index(topic_ids, current.get("to_topic"), default_last=True),
+        format_func=lambda value: _topic_label(topics, value),
+        key=f"dynamic_exam_to_topic_{course}",
+    )
+    return {
+        "from_topic": from_topic,
+        "to_topic": to_topic,
+    }
+
+
+def _render_dynamic_exam_preview(st: Any, preview: dict[str, Any]) -> None:
+    st.markdown("**Paso 5: Disponibilidad**")
+    availability = preview.get("availability")
+    if not isinstance(availability, dict):
+        st.error("No se pudo calcular disponibilidad.")
+        return
+
+    cols = st.columns(3)
+    cols[0].metric("Requeridas", availability.get("total_required", 0))
+    cols[1].metric("Disponibles", availability.get("total_available", 0))
+    cols[2].metric(
+        "Estado",
+        "Listo" if preview.get("can_generate") else "Bloqueado",
+    )
+
+    course_rows = [
+        {
+            "course": course.get("course"),
+            "quota": course.get("quota"),
+            "available": course.get("available"),
+            "can_fill_quota": course.get("can_fill_quota"),
+        }
+        for course in availability.get("courses", [])
+        if isinstance(course, dict)
+    ]
+    if course_rows:
+        st.dataframe(course_rows, hide_index=True, use_container_width=True)
+
+    topic_rows = _availability_topic_rows(availability)
+    if topic_rows:
+        with st.expander("Disponibilidad por tema", expanded=False):
+            st.dataframe(topic_rows, hide_index=True, use_container_width=True)
+
+    _render_messages(st, "Errores de generacion", preview.get("errors", []), "error")
+    _render_messages(
+        st,
+        "Warnings de generacion",
+        preview.get("warnings", []),
+        "warning",
+    )
+
+    st.markdown("**Paso 6: Generacion**")
+
+
+def _profile_university_options(profiles: dict[str, Any]) -> list[str]:
+    universities = profiles.get("universities")
+    if not isinstance(universities, dict):
+        return []
+    return [
+        str(university)
+        for university in universities
+        if isinstance(university, str) and university.strip()
+    ]
+
+
+def _profile_exam_options(profiles: dict[str, Any], university: str) -> list[str]:
+    university_profile = _profile_university(profiles, university)
+    if university_profile is None:
+        return []
+    exams = university_profile.get("exams")
+    if not isinstance(exams, dict):
+        return []
+    return [
+        str(exam)
+        for exam in exams
+        if isinstance(exam, str) and exam.strip()
+    ]
+
+
+def _profile_university(
+    profiles: dict[str, Any],
+    university: str,
+) -> dict[str, Any] | None:
+    universities = profiles.get("universities")
+    if not isinstance(universities, dict):
+        return None
+    university_profile = universities.get(university)
+    if not isinstance(university_profile, dict):
+        return None
+    return university_profile
+
+
+def _profile_exam(
+    profiles: dict[str, Any],
+    university: str,
+    exam_type: str,
+) -> dict[str, Any] | None:
+    university_profile = _profile_university(profiles, university)
+    if university_profile is None:
+        return None
+    exams = university_profile.get("exams")
+    if not isinstance(exams, dict):
+        return None
+    exam_profile = exams.get(exam_type)
+    if not isinstance(exam_profile, dict):
+        return None
+    return exam_profile
+
+
+def _profile_course_entries(exam_profile: dict[str, Any] | None) -> list[dict[str, Any]]:
+    if not isinstance(exam_profile, dict):
+        return []
+    courses = exam_profile.get("courses")
+    if not isinstance(courses, list):
+        return []
+    return [dict(course) for course in courses if isinstance(course, dict)]
+
+
+def _university_label(profiles: dict[str, Any], university: str) -> str:
+    university_profile = _profile_university(profiles, university)
+    if university_profile is None:
+        return university
+    return str(university_profile.get("label") or university)
+
+
+def _exam_label(profiles: dict[str, Any], university: str, exam_type: str) -> str:
+    exam_profile = _profile_exam(profiles, university, exam_type)
+    if exam_profile is None:
+        return exam_type
+    return str(exam_profile.get("label") or exam_type)
+
+
+def _course_quota_row(
+    taxonomy: dict[str, Any],
+    entry: dict[str, Any],
+) -> dict[str, Any]:
+    course = _optional_text(entry.get("course")) or ""
+    return {
+        "course": course,
+        "curso": _course_label(taxonomy, course),
+        "quota": _course_quota(entry),
+        "allocation": entry.get("allocation") or "course_quota",
+    }
+
+
+def _course_quota(entry: dict[str, Any]) -> int:
+    quota = _positive_int(entry.get("quota"))
+    if quota is not None:
+        return quota
+    topic_quotas = entry.get("topics")
+    if not isinstance(topic_quotas, list):
+        return 0
+    return sum(
+        quota
+        for quota in (_positive_int(topic.get("quota")) for topic in topic_quotas if isinstance(topic, dict))
+        if quota is not None
+    )
+
+
+def _course_label(taxonomy: dict[str, Any], course: str) -> str:
+    courses = taxonomy.get("courses")
+    if not isinstance(courses, dict):
+        return course
+    payload = courses.get(course)
+    if not isinstance(payload, dict):
+        return course
+    return str(payload.get("name") or course)
+
+
+def _topic_label(topics: list[dict[str, Any]], topic_id: str) -> str:
+    for topic in topics:
+        if not isinstance(topic, dict):
+            continue
+        if topic.get("topic") == topic_id:
+            return str(topic.get("name") or topic_id)
+    return topic_id
+
+
+def _ordered_topics(taxonomy: dict[str, Any], course: str) -> dict[str, Any]:
+    from admilab.exams.topic_ranges import get_ordered_topics
+
+    return _object_to_dict(get_ordered_topics(taxonomy, course))
+
+
+def _selection_map(value: Any) -> dict[str, dict[str, Any]]:
+    if isinstance(value, dict):
+        return {
+            str(course): selection
+            for course, selection in value.items()
+            if isinstance(selection, dict)
+        }
+    if isinstance(value, list):
+        selections: dict[str, dict[str, Any]] = {}
+        for selection in value:
+            if not isinstance(selection, dict):
+                continue
+            course = _optional_text(selection.get("course"))
+            if course is not None:
+                selections[course] = selection
+        return selections
+    return {}
+
+
+def _availability_topic_rows(availability: dict[str, Any]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for course in availability.get("courses", []):
+        if not isinstance(course, dict):
+            continue
+        course_id = course.get("course")
+        for topic in course.get("topics", []):
+            if not isinstance(topic, dict):
+                continue
+            row = {
+                "course": course_id,
+                "topic": topic.get("topic"),
+                "available": topic.get("available"),
+            }
+            if "quota_required" in topic:
+                row["quota_required"] = topic.get("quota_required")
+            rows.append(row)
+    return rows
+
+
+def _option_index(
+    options: list[str],
+    value: Any,
+    *,
+    default_last: bool = False,
+) -> int:
+    text = _optional_text(value)
+    if text in options:
+        return options.index(text)
+    if default_last and options:
+        return len(options) - 1
+    return 0
+
+
+def _optional_text(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _positive_int(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    if number <= 0:
+        return None
+    return number
 
 
 def _render_exam_report(st: Any, report: Any) -> None:
