@@ -38,6 +38,11 @@ from .pdf_builder import (
     build_exam_pdf,
     build_exam_pdf_base,
 )
+from .profiles import (
+    DEFAULT_EXAM_PROFILES_PATH,
+    load_exam_profiles,
+    validate_exam_profiles,
+)
 from .request_validator import (
     DEFAULT_MAX_QUESTIONS_PER_EXAM,
     EXACT_SELECTOR_FIELDS,
@@ -57,6 +62,7 @@ __all__ = [
     "A4_WIDTH",
     "BaseExamPdfBuildResult",
     "DEFAULT_EXAM_OUTPUT_DIR",
+    "DEFAULT_EXAM_PROFILES_PATH",
     "DEFAULT_MAX_QUESTIONS_PER_EXAM",
     "EXAM_GENERATION_STATUSES",
     "EXAM_FILTER_FIELDS",
@@ -84,11 +90,13 @@ __all__ = [
     "generate_exam_generation_id",
     "generate_exam_pdf",
     "list_exam_candidate_questions",
+    "load_exam_profiles",
     "prepare_exam_output",
     "prepare_exam_output_paths",
     "save_exam_manifest",
     "select_exam_questions",
     "validate_exam_generation_request",
+    "validate_exam_profiles",
     "validate_selected_question_images",
     "write_exam_manifest",
 ]
