@@ -78,26 +78,34 @@ class ExamCliContractTests(unittest.TestCase):
         self.assertEqual(0, result.exit_code, result.output)
         output = result.output.lower()
         self.assertIn("success", output)
-        self.assertIn("exam.pdf", output)
+        self.assertIn("admilab_uni", output)
+        self.assertIn(".pdf", output)
         self.assertNotIn("traceback", output)
         self.assertNotIn("streamlit", output)
         if not streamlit_was_loaded:
             self.assertNotIn("streamlit", sys.modules)
 
-        pdf_paths = list(self.output_dir.rglob("exam.pdf"))
+        pdf_paths = list(self.output_dir.rglob("*.pdf"))
         manifest_paths = list(self.output_dir.rglob("manifest.json"))
-        self.assertEqual(1, len(pdf_paths), result.output)
+        self.assertEqual(2, len(pdf_paths), result.output)
         self.assertEqual(1, len(manifest_paths), result.output)
-        self.assertTrue(pdf_paths[0].is_file())
 
         manifest = _read_json(manifest_paths[0])
+        main_pdf_path = Path(str(manifest["main_pdf_path"]))
+        answer_key_pdf_path = Path(str(manifest["answer_key_pdf_path"]))
+        self.assertTrue(main_pdf_path.is_file())
+        self.assertTrue(answer_key_pdf_path.is_file())
+        self.assertIn(main_pdf_path, pdf_paths)
+        self.assertIn(answer_key_pdf_path, pdf_paths)
+        self.assertIn("Clave", answer_key_pdf_path.name)
+
         self.assertEqual("success", manifest["status"])
         self.assertEqual("UNI", manifest["request"]["university"])
         self.assertEqual(1, manifest["request"]["question_count"])
         self.assertTrue(manifest["request"]["include_answer_key"])
         self.assertEqual("Grupo CLI", manifest["request"]["alias"])
         self.assertEqual(321, manifest["request"]["random_seed"])
-        self.assertEqual(str(pdf_paths[0]), manifest["output_pdf_path"])
+        self.assertEqual(str(main_pdf_path), manifest["output_pdf_path"])
 
     def test_cli_returns_nonzero_without_traceback_when_questions_are_insufficient(self) -> None:
         image_path = write_bank_image(
