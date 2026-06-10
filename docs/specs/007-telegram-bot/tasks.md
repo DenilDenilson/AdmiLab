@@ -305,16 +305,16 @@
 
 ## T024 - Documentacion Local Del Bot
 
-- [ ] Documentar variables de entorno.
-- [ ] Documentar comando para levantar API local.
-- [ ] Documentar comando para levantar bot en polling.
-- [ ] Documentar que webhook queda fuera de esta spec.
-- [ ] Documentar comandos soportados.
-- [ ] Documentar flujo manual con codigo AD2.
-- [ ] Documentar que una generacion exitosa cuesta 1 credito.
-- [ ] Documentar que usuario nuevo recibe 7 creditos por API.
-- [ ] Documentar limites de esta spec.
-- [ ] Documentar que pagos reales, admin, dashboard, landing, Callao y B2B
+- [x] Documentar variables de entorno.
+- [x] Documentar comando para levantar API local.
+- [x] Documentar comando para levantar bot en polling.
+- [x] Documentar que webhook queda fuera de esta spec.
+- [x] Documentar comandos soportados.
+- [x] Documentar flujo manual con codigo AD2.
+- [x] Documentar que una generacion exitosa cuesta 1 credito.
+- [x] Documentar que usuario nuevo recibe 7 creditos por API.
+- [x] Documentar limites de esta spec.
+- [x] Documentar que pagos reales, admin, dashboard, landing, Callao y B2B
   quedan fuera.
 
 ## T025 - Verificacion Manual End To End

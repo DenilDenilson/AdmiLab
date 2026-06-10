@@ -7,7 +7,8 @@ landing, Telegram u otro cliente puedan pedir catalogo academico, crear codigos
 de seleccion, previsualizar una seleccion, crear usuarios publicos con creditos y
 generar PDFs desde el banco aprobado.
 
-Telegram, pagos reales y login web quedan fuera de esta spec.
+Pagos reales y login web quedan fuera de esta spec. El bot de Telegram vive en
+la spec 007 y consume esta API como cliente confiable.
 
 ## Levantar Localmente
 
@@ -62,6 +63,29 @@ GET  /api/codes/{code}/preview
 
 El codigo mostrado no es cupon ni permiso de generacion. Representa solo la
 seleccion academica de universidad, examen, cursos y temas.
+
+## Telegram Bot
+
+Documentacion especifica:
+
+```txt
+docs/admilab-telegram-bot.md
+```
+
+Flujo:
+
+```txt
+landing genera codigo AD2
+-> estudiante pega codigo en Telegram
+-> bot muestra preview y creditos
+-> estudiante confirma
+-> bot llama POST /api/generations/from-code
+-> bot descarga PDF principal y PDF de claves
+-> bot entrega ambos documentos
+```
+
+El bot usa polling local en esta etapa. Webhook publico, pagos reales y recargas
+quedan fuera de la spec 007.
 
 ## Variables
 
