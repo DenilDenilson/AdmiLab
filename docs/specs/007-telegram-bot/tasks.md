@@ -101,14 +101,14 @@
 
 ## T008 - Implementar Settings Del Bot
 
-- [ ] Crear `src/admilab/telegram_bot/settings.py`.
-- [ ] Leer variables de entorno requeridas.
-- [ ] Definir timeout por defecto.
-- [ ] Normalizar base URL de API.
-- [ ] Validar configuracion para runtime real.
-- [ ] Permitir settings fake para tests.
-- [ ] Ocultar tokens en `repr` o logs.
-- [ ] Ejecutar tests de settings y seguridad de configuracion.
+- [x] Crear `src/admilab/telegram_bot/settings.py`.
+- [x] Leer variables de entorno requeridas.
+- [x] Definir timeout por defecto.
+- [x] Normalizar base URL de API.
+- [x] Validar configuracion para runtime real.
+- [x] Permitir settings fake para tests.
+- [x] Ocultar tokens en `repr` o logs.
+- [x] Ejecutar tests de settings y seguridad de configuracion.
 
 ## T009 - Tests Del Cliente De API
 

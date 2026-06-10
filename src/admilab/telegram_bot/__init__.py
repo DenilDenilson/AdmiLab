@@ -46,6 +46,10 @@ from admilab.telegram_bot.messages import (
     start_message,
 )
 from admilab.telegram_bot.parser import normalize_academic_code, parse_user_input
+from admilab.telegram_bot.settings import (
+    TelegramBotSettings,
+    load_telegram_bot_settings,
+)
 
 __all__ = [
     "ApiClientError",
@@ -67,6 +71,7 @@ __all__ = [
     "PreviewCourseSelection",
     "PreviewSummary",
     "TelegramUserIdentity",
+    "TelegramBotSettings",
     "api_error_message",
     "build_api_error_message",
     "build_confirmation_message",
@@ -85,6 +90,7 @@ __all__ = [
     "help_message",
     "insufficient_credits_message",
     "invalid_code_message",
+    "load_telegram_bot_settings",
     "normalize_academic_code",
     "parse_user_input",
     "preview_summary_message",
