@@ -11,6 +11,8 @@ def test_generation_route_is_registered() -> None:
     paths = {route.path for route in app.routes if hasattr(route, "path")}
 
     assert "/api/generations/from-code" in paths
+    assert "/api/generations/{generation_id}/files/main" in paths
+    assert "/api/generations/{generation_id}/files/answer-key" in paths
 
 
 def _endpoint(app: Any, path: str) -> Any:

@@ -1,6 +1,7 @@
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
 
 from admilab.credits import create_or_get_user, get_credit_balance
 from admilab.public_catalog import build_public_catalog
@@ -9,7 +10,10 @@ from admilab.public_codes.preview import (
     build_public_code_preview,
     encode_public_selection_request,
 )
-from admilab.public_generations import generate_public_exam_from_code
+from admilab.public_generations import (
+    generate_public_exam_from_code,
+    resolve_generated_file,
+)
 
 from .schemas import HealthResponse
 from .settings import load_api_settings
@@ -106,6 +110,22 @@ def create_app() -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @app.get("/api/generations/{generation_id}/files/main")
+    def generation_main_file(generation_id: str) -> FileResponse:
+        return _generated_file_response(
+            generation_id,
+            file_kind="main",
+            generated_dir=settings.generated_dir,
+        )
+
+    @app.get("/api/generations/{generation_id}/files/answer-key")
+    def generation_answer_key_file(generation_id: str) -> FileResponse:
+        return _generated_file_response(
+            generation_id,
+            file_kind="answer-key",
+            generated_dir=settings.generated_dir,
+        )
+
     return app
 
 
@@ -125,5 +145,24 @@ def _optional_text(value: Any) -> str | None:
         return None
     text = value.strip()
     return text or None
+
+
+def _generated_file_response(
+    generation_id: str,
+    *,
+    file_kind: str,
+    generated_dir: Any,
+) -> FileResponse:
+    try:
+        path = resolve_generated_file(
+            generation_id,
+            file_kind=file_kind,
+            generated_dir=generated_dir,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return FileResponse(path)
 
 app = create_app()
