@@ -28,11 +28,26 @@ from admilab.telegram_bot.models import (
 _UNSAFE_PUBLIC_TEXT_PATTERN = re.compile(
     r"("
     r"traceback|exception|stack trace|"
+    r"raw response|"
     r"token|authorization|bearer|secret|password|"
     r"/home/|/tmp/|\\|"
     r"https?://|127\.0\.0\.1|localhost|"
     r"\.py\b|\.db\b|\.sqlite\b|"
     r"headers?|raw response"
+    r")",
+    re.IGNORECASE,
+)
+_QUESTION_DETAIL_PATTERN = re.compile(
+    r"("
+    r"\bpregunta\s+\d+\b|"
+    r"\bquestion[_ -]?id\b|"
+    r"\bquestions?\b|"
+    r"\banswer\b|"
+    r"\bresolver\b|"
+    r"\benunciado\b|"
+    r"\bstatement\b|"
+    r"\bsolution\b|"
+    r"\buni-\d{4}-[a-z]-\d+\b"
     r")",
     re.IGNORECASE,
 )
@@ -380,7 +395,7 @@ def _safe_public_text(value: object) -> str:
     text = re.sub(r"\s+", " ", text)
     if not text:
         return ""
-    if _UNSAFE_PUBLIC_TEXT_PATTERN.search(text):
+    if _UNSAFE_PUBLIC_TEXT_PATTERN.search(text) or _QUESTION_DETAIL_PATTERN.search(text):
         return "detalle no disponible"
     return text[:240]
 

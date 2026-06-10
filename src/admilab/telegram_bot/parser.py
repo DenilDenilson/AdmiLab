@@ -13,6 +13,16 @@ from admilab.telegram_bot.models import (
 _AD2_CODE_PATTERN = re.compile(r"^AD2-[A-Z0-9.*]+(?:-[A-Z0-9.*]+)*-[A-Z0-9]{4}$")
 _COMMAND_PATTERN = re.compile(r"^/([A-Za-z][A-Za-z0-9_]*)(?:@[A-Za-z][A-Za-z0-9_]*)?$")
 _WHITESPACE_PATTERN = re.compile(r"\s+")
+_UNSAFE_INPUT_PATTERN = re.compile(
+    r"("
+    r"https?://|localhost|127\.0\.0\.1|"
+    r"(?:^|[\s=])/(?:api|home|tmp|var|etc|data)(?:/|\b)|"
+    r"\\|"
+    r"\b(?:bank_)?question_ids?\s*=|"
+    r"\bq\d{3,}\b"
+    r")",
+    re.IGNORECASE,
+)
 
 
 def normalize_academic_code(text: str | None) -> str | None:
@@ -23,6 +33,8 @@ def normalize_academic_code(text: str | None) -> str | None:
 
     stripped = text.strip()
     if not stripped:
+        return None
+    if _UNSAFE_INPUT_PATTERN.search(stripped):
         return None
 
     normalized = stripped.upper()

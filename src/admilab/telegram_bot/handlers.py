@@ -466,11 +466,24 @@ def _supports_pdf_delivery(api_client: object) -> bool:
 
 
 def _public_pdf_filename(generation_id: str, *, suffix: str | None) -> str:
-    parts = ["AdmiLab", generation_id]
+    parts = ["AdmiLab", _public_generation_token(generation_id)]
     if suffix:
         parts.append(suffix)
     stem = "_".join(_filename_token(part) for part in parts if _filename_token(part))
     return f"{stem or 'AdmiLab_simulacro'}.pdf"
+
+
+def _public_generation_token(generation_id: str) -> str:
+    token = _filename_token(generation_id)
+    if not token:
+        return "simulacro"
+    if re.search(
+        r"(?:home|tmp|var|etc|data|generated|internal|token|secret|bearer|localhost|127)",
+        token,
+        re.IGNORECASE,
+    ):
+        return "simulacro"
+    return token
 
 
 def _filename_token(value: object) -> str:

@@ -281,14 +281,14 @@
 
 ## T022 - Ajustes De Seguridad Y Anti-Exposicion
 
-- [ ] Revisar todos los mensajes de usuario.
-- [ ] Revisar captions y nombres de documentos.
-- [ ] Revisar logs del cliente de API.
-- [ ] Sanitizar excepciones antes de mostrarlas.
-- [ ] Asegurar que tokens solo viajan hacia API o Telegram.
-- [ ] Rechazar inputs que parezcan paths, URLs internas o IDs exactos.
-- [ ] Confirmar que no se exponen rutas internas.
-- [ ] Ejecutar tests de seguridad y anti-exposicion.
+- [x] Revisar todos los mensajes de usuario.
+- [x] Revisar captions y nombres de documentos.
+- [x] Revisar logs del cliente de API.
+- [x] Sanitizar excepciones antes de mostrarlas.
+- [x] Asegurar que tokens solo viajan hacia API o Telegram.
+- [x] Rechazar inputs que parezcan paths, URLs internas o IDs exactos.
+- [x] Confirmar que no se exponen rutas internas.
+- [x] Ejecutar tests de seguridad y anti-exposicion.
 
 ## T023 - Integrar App Del Bot
 
