@@ -194,13 +194,13 @@
 
 ## T015 - Tests De Confirmacion
 
-- [ ] Agregar test que no se genera sin confirmacion.
-- [ ] Agregar test que callback de confirmacion requiere estado pendiente.
-- [ ] Agregar test que callback de cancelacion limpia estado pendiente.
-- [ ] Agregar test que confirmacion usa el codigo AD2 normalizado.
-- [ ] Agregar test que confirmacion usa el usuario API correcto.
-- [ ] Agregar test que doble confirmacion no dispara dos generaciones.
-- [ ] Agregar test que confirmacion con estado expirado muestra error claro.
+- [x] Agregar test que no se genera sin confirmacion.
+- [x] Agregar test que callback de confirmacion requiere estado pendiente.
+- [x] Agregar test que callback de cancelacion limpia estado pendiente.
+- [x] Agregar test que confirmacion usa el codigo AD2 normalizado.
+- [x] Agregar test que confirmacion usa el usuario API correcto.
+- [x] Agregar test que doble confirmacion no dispara dos generaciones.
+- [x] Agregar test que confirmacion con estado expirado muestra error claro.
 
 ## T016 - Implementar Confirmacion Y Estado Pendiente
 
