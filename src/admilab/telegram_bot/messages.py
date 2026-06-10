@@ -208,6 +208,13 @@ def build_api_error_message(
     if isinstance(error, str):
         return "No pude comunicarme con AdmiLab. Intenta de nuevo en unos minutos."
 
+    error_code = _error_code(error)
+    if error_code == "api_timeout":
+        return (
+            "No pude comunicarme con AdmiLab porque esta demorando mas de lo esperado. "
+            "Intentalo de nuevo en unos minutos."
+        )
+
     if isinstance(error, InsufficientCreditsError):
         if credits is not None:
             return build_insufficient_credits_message(credits)
@@ -217,21 +224,23 @@ def build_api_error_message(
         )
 
     if isinstance(error, CodePreviewUnavailableError):
+        if error_code in {"invalid_public_code", "api_not_found"}:
+            return build_invalid_code_message()
         return (
-            "No pude leer ese codigo AD2. Revisa que este completo y vuelve a enviarlo. "
-            "El codigo AD2 no es cupon ni pago."
+            "No pude obtener el resumen de ese codigo AD2. Revisa que este completo y vuelve a enviarlo. "
+            "No se genero ningun PDF ni se consumo credito."
         )
 
     if isinstance(error, GenerationFailedError):
         return (
             "No se pudo generar el simulacro en este momento. "
-            "Intentalo de nuevo mas tarde; no lo marco como entregado."
+            "Intentalo de nuevo mas tarde. No se envio ningun PDF ni lo marco como entregado."
         )
 
     if isinstance(error, PdfDownloadFailedError):
         return (
             "El simulacro se genero, pero tuve un problema al preparar los PDFs para enviarlos. "
-            "Intentalo de nuevo mas tarde."
+            "Intentalo de nuevo mas tarde; no muestro detalles internos del error."
         )
 
     if isinstance(error, PendingGenerationError):
@@ -244,6 +253,16 @@ def build_api_error_message(
         return "AdmiLab no esta listo para atender esta solicitud. Intentalo mas tarde."
 
     if isinstance(error, ApiClientError):
+        if error_code == "telegram_user_unavailable":
+            return (
+                "No pude validar tu usuario de Telegram en AdmiLab. "
+                "Intentalo de nuevo en unos minutos."
+            )
+        if error_code == "credits_unavailable":
+            return (
+                "No pude revisar tus creditos en este momento. "
+                "No se genero ningun PDF ni se consumo credito."
+            )
         return "No pude comunicarme con AdmiLab. Intentalo de nuevo en unos minutos."
 
     return _safe_public_text(error.public_message)
@@ -364,6 +383,10 @@ def _safe_public_text(value: object) -> str:
     if _UNSAFE_PUBLIC_TEXT_PATTERN.search(text):
         return "detalle no disponible"
     return text[:240]
+
+
+def _error_code(error: BotDomainError) -> str:
+    return str(getattr(error, "code", "") or "").strip()
 
 
 __all__ = [

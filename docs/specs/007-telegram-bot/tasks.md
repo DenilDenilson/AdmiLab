@@ -256,16 +256,16 @@
 
 ## T020 - Implementar Manejo De Errores De API
 
-- [ ] Mapear errores de codigo invalido a mensaje claro.
-- [ ] Mapear errores de preview a mensaje claro.
-- [ ] Mapear errores de usuario/creditos a mensaje claro.
-- [ ] Mapear creditos insuficientes a mensaje sin pagos reales.
-- [ ] Mapear errores de generacion a mensaje claro.
-- [ ] Mapear errores de descarga a mensaje claro.
-- [ ] Mapear timeouts a mensaje claro.
-- [ ] Evitar imprimir trazas al usuario.
-- [ ] Dejar logs operativos sanitizados.
-- [ ] Ejecutar tests de errores de API.
+- [x] Mapear errores de codigo invalido a mensaje claro.
+- [x] Mapear errores de preview a mensaje claro.
+- [x] Mapear errores de usuario/creditos a mensaje claro.
+- [x] Mapear creditos insuficientes a mensaje sin pagos reales.
+- [x] Mapear errores de generacion a mensaje claro.
+- [x] Mapear errores de descarga a mensaje claro.
+- [x] Mapear timeouts a mensaje claro.
+- [x] Evitar imprimir trazas al usuario.
+- [x] Dejar logs operativos sanitizados.
+- [x] Ejecutar tests de errores de API.
 
 ## T021 - Tests De Seguridad Y Anti-Exposicion
 

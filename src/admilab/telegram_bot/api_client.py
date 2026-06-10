@@ -177,11 +177,19 @@ class AdmiLabApiClient:
             protected=True,
             json_payload=payload,
         )
-        data = self._json_response(response, error_cls=ApiClientError)
+        try:
+            data = self._json_response(response, error_cls=ApiClientError)
+        except ApiClientError as exc:
+            if exc.code == "api_timeout":
+                raise
+            raise ApiClientError(
+                _safe_internal_error("telegram user unavailable"),
+                code="telegram_user_unavailable",
+            ) from exc
         if not isinstance(data, dict) or not isinstance(data.get("user"), dict):
             raise ApiClientError(
                 _safe_internal_error("invalid user response"),
-                code="invalid_api_response",
+                code="telegram_user_unavailable",
             )
         return data["user"]
 
@@ -191,11 +199,19 @@ class AdmiLabApiClient:
             f"/api/users/{_path_part(user_id)}/credits",
             protected=True,
         )
-        payload = self._json_response(response, error_cls=ApiClientError)
+        try:
+            payload = self._json_response(response, error_cls=ApiClientError)
+        except ApiClientError as exc:
+            if exc.code == "api_timeout":
+                raise
+            raise ApiClientError(
+                _safe_internal_error("credits unavailable"),
+                code="credits_unavailable",
+            ) from exc
         if not isinstance(payload, dict):
             raise ApiClientError(
                 _safe_internal_error("invalid credits response"),
-                code="invalid_api_response",
+                code="credits_unavailable",
             )
         return CreditSummary(
             api_user_id=str(payload.get("user_id") or user_id),
@@ -225,7 +241,15 @@ class AdmiLabApiClient:
             protected=True,
             json_payload=payload,
         )
-        data = self._json_response(response, error_cls=GenerationFailedError)
+        try:
+            data = self._json_response(response, error_cls=GenerationFailedError)
+        except GenerationFailedError as exc:
+            if exc.code in {"insufficient_credits", "api_payment_required"}:
+                raise InsufficientCreditsError(
+                    _safe_internal_error("insufficient credits"),
+                    code="insufficient_credits",
+                ) from exc
+            raise
         if not isinstance(data, dict):
             raise GenerationFailedError(
                 _safe_internal_error("invalid generation response"),
@@ -288,11 +312,17 @@ class AdmiLabApiClient:
         path: str,
         filename: str,
     ) -> DownloadedPdf:
-        response = self._request("GET", path, protected=False)
+        try:
+            response = self._request("GET", path, protected=False)
+        except ApiClientError as exc:
+            raise PdfDownloadFailedError(
+                _safe_internal_error("pdf download request failed"),
+                code=exc.code if exc.code == "api_timeout" else "pdf_download_failed",
+            ) from exc
         if response.status_code >= 400:
             raise PdfDownloadFailedError(
                 _safe_internal_error("pdf download failed"),
-                code="pdf_download_failed",
+                code=_api_error_code(response) or "pdf_download_failed",
             )
         content_type = _header_value(response.headers, "content-type") or PDF_CONTENT_TYPE
         if not response.content:
@@ -353,7 +383,7 @@ class AdmiLabApiClient:
         if response.status_code >= 400:
             raise error_cls(
                 _safe_internal_error("api returned an error"),
-                code=_http_error_code(response.status_code),
+                code=_api_error_code(response) or _http_error_code(response.status_code),
             )
         try:
             return response.json()
@@ -427,9 +457,38 @@ def _http_error_code(status_code: int) -> str:
         return "api_unauthorized"
     if status_code == 404:
         return "api_not_found"
+    if status_code == 402:
+        return "api_payment_required"
     if status_code == 408:
         return "api_timeout"
     return "api_http_error"
+
+
+def _api_error_code(response: ApiResponse) -> str | None:
+    try:
+        payload = response.json()
+    except (UnicodeDecodeError, json_module.JSONDecodeError, ValueError):
+        return None
+    return _payload_error_code(payload)
+
+
+def _payload_error_code(payload: Any) -> str | None:
+    if not isinstance(payload, Mapping):
+        return None
+    detail = payload.get("detail")
+    if isinstance(detail, Mapping):
+        detail_code = _optional_text(detail.get("code"))
+        if detail_code:
+            return detail_code
+    direct_code = _optional_text(payload.get("code"))
+    if direct_code:
+        return direct_code
+    for item in _list(payload.get("errors")):
+        if isinstance(item, Mapping):
+            item_code = _optional_text(item.get("code"))
+            if item_code:
+                return item_code
+    return None
 
 
 def _contains_error_code(payload: Mapping[str, Any], code: str) -> bool:
