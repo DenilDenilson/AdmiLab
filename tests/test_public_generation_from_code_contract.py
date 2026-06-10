@@ -58,6 +58,10 @@ class PublicGenerationFromCodeContractTests(unittest.TestCase):
         self.assertEqual(40, result["question_count_selected"])
         self.assertEqual(6, balance["balance"])
         self.assertEqual("consume", result["credit"]["event_type"])
+        self.assertEqual(
+            "success",
+            _generation_record(self.public_db_path, result["generation_id"])["status"],
+        )
         self.assertTrue(
             (self.output_dir / result["generation_id"]).is_dir(),
             result,
@@ -92,6 +96,10 @@ class PublicGenerationFromCodeContractTests(unittest.TestCase):
         self.assertFalse(result["credit_reserved"], result)
         self.assertEqual(7, balance["balance"])
         self.assertEqual(0, _ledger_count(self.public_db_path, "reserve"))
+        self.assertEqual(
+            "failed",
+            _generation_record(self.public_db_path, result["generation_id"])["status"],
+        )
 
     def _initialize_bank(self, rows: list[dict[str, Any]]) -> None:
         from admilab.bank import initialize_question_bank
@@ -146,6 +154,18 @@ def _ledger_count(db_path: Path, event_type: str) -> int:
             (event_type,),
         ).fetchone()
     return int(row[0])
+
+
+def _generation_record(db_path: Path, generation_id: str) -> dict[str, object]:
+    with closing(sqlite3.connect(db_path)) as connection:
+        connection.row_factory = sqlite3.Row
+        row = connection.execute(
+            "SELECT * FROM public_generations WHERE generation_id = ?",
+            (generation_id,),
+        ).fetchone()
+    if row is None:
+        raise AssertionError(f"Expected generation record {generation_id}")
+    return dict(row)
 
 
 def _entry_by_id(entries: list[dict[str, Any]], expected_id: str) -> dict[str, Any]:

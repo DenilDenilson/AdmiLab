@@ -17,6 +17,8 @@ from admilab.exams.generator import generate_dynamic_exam_pdf
 from admilab.exams.output import generate_exam_generation_id
 from admilab.public_codes import decode_public_code
 
+from .repository import record_public_generation
+
 
 def generate_public_exam_from_code(
     *,
@@ -31,6 +33,7 @@ def generate_public_exam_from_code(
     random_seed: Any = None,
 ) -> dict[str, Any]:
     generation_id = generate_exam_generation_id()
+    decoded_selection = decode_public_code(code)
     dynamic_request = build_dynamic_request_from_public_code(
         code,
         taxonomy_path=taxonomy_path,
@@ -44,13 +47,22 @@ def generate_public_exam_from_code(
         db_path=bank_db_path,
     )
     if not availability.get("can_generate"):
-        return _failed_response(
+        response = _failed_response(
             generation_id,
             errors=_messages(availability.get("errors")),
             warnings=_messages(availability.get("warnings")),
             availability=availability,
             credit_reserved=False,
         )
+        record_public_generation(
+            db_path=public_db_path,
+            user_id=user_id,
+            generation_id=generation_id,
+            public_code=code.strip().upper(),
+            decoded_selection=decoded_selection,
+            status="failed",
+        )
+        return response
 
     reservation: dict[str, Any] | None = None
     try:
@@ -60,13 +72,22 @@ def generate_public_exam_from_code(
             db_path=public_db_path,
         )
     except CreditError as exc:
-        return _failed_response(
+        response = _failed_response(
             generation_id,
             errors=[exc.to_dict()],
             warnings=[],
             availability=availability,
             credit_reserved=False,
         )
+        record_public_generation(
+            db_path=public_db_path,
+            user_id=user_id,
+            generation_id=generation_id,
+            public_code=code.strip().upper(),
+            decoded_selection=decoded_selection,
+            status="failed",
+        )
+        return response
 
     report = generate_dynamic_exam_pdf(
         request=dynamic_request,
@@ -80,18 +101,30 @@ def generate_public_exam_from_code(
             reservation["reservation_id"],
             db_path=public_db_path,
         )
-        return _success_response(
+        response = _success_response(
             generation_id,
             report_payload,
             reservation=reservation,
             credit_event=finalized,
         )
+        record_public_generation(
+            db_path=public_db_path,
+            user_id=user_id,
+            generation_id=generation_id,
+            public_code=code.strip().upper(),
+            decoded_selection=decoded_selection,
+            status="success",
+            main_pdf_url=response["main_pdf_url"],
+            answer_key_pdf_url=response["answer_key_pdf_url"],
+            credit_ledger_id=finalized["ledger_id"],
+        )
+        return response
 
     refunded = refund_credit_reservation(
         reservation["reservation_id"],
         db_path=public_db_path,
     )
-    return _failed_response(
+    response = _failed_response(
         generation_id,
         errors=_messages(report_payload.get("errors") if isinstance(report_payload, dict) else []),
         warnings=_messages(
@@ -101,6 +134,16 @@ def generate_public_exam_from_code(
         credit_reserved=True,
         credit_event=refunded,
     )
+    record_public_generation(
+        db_path=public_db_path,
+        user_id=user_id,
+        generation_id=generation_id,
+        public_code=code.strip().upper(),
+        decoded_selection=decoded_selection,
+        status="failed",
+        credit_ledger_id=refunded["ledger_id"],
+    )
+    return response
 
 
 def build_dynamic_request_from_public_code(

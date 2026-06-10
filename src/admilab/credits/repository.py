@@ -347,6 +347,28 @@ def _create_schema(connection: sqlite3.Connection) -> None:
 
         CREATE INDEX IF NOT EXISTS idx_credit_ledger_generation
             ON credit_ledger (generation_id);
+
+        CREATE TABLE IF NOT EXISTS public_generations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            generation_id TEXT NOT NULL UNIQUE,
+            user_id INTEGER NOT NULL,
+            public_code TEXT NOT NULL,
+            decoded_selection_json TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('success', 'failed')),
+            main_pdf_url TEXT,
+            answer_key_pdf_url TEXT,
+            credit_ledger_id INTEGER,
+            created_at TEXT NOT NULL,
+            finished_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES public_users(id),
+            FOREIGN KEY (credit_ledger_id) REFERENCES credit_ledger(id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_public_generations_user
+            ON public_generations (user_id, id);
+
+        CREATE INDEX IF NOT EXISTS idx_public_generations_generation_id
+            ON public_generations (generation_id);
         """
     )
 
