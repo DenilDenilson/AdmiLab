@@ -143,14 +143,14 @@
 
 ## T011 - Tests De Handlers Basicos
 
-- [ ] Agregar test de handler `/start`.
-- [ ] Agregar test de handler `/help`.
-- [ ] Agregar test de handler `/credits` con usuario nuevo.
-- [ ] Agregar test de handler `/credits` con usuario existente.
-- [ ] Agregar test de handler `/cancel` sin estado pendiente.
-- [ ] Agregar test de handler `/cancel` con estado pendiente.
-- [ ] Agregar test de comando desconocido.
-- [ ] Agregar test que `/credits` no muestra ledger completo.
+- [x] Agregar test de handler `/start`.
+- [x] Agregar test de handler `/help`.
+- [x] Agregar test de handler `/credits` con usuario nuevo.
+- [x] Agregar test de handler `/credits` con usuario existente.
+- [x] Agregar test de handler `/cancel` sin estado pendiente.
+- [x] Agregar test de handler `/cancel` con estado pendiente.
+- [x] Agregar test de comando desconocido.
+- [x] Agregar test que `/credits` no muestra ledger completo.
 
 ## T012 - Implementar Handlers Basicos
 
