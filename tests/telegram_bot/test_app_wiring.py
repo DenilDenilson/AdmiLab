@@ -77,6 +77,14 @@ class TelegramBotAppWiringTests(unittest.TestCase):
 
         self.assertTrue(callable(app_module.create_telegram_application))
 
+    def test_importing_package_root_does_not_import_runtime_app(self) -> None:
+        sys.modules.pop("admilab.telegram_bot", None)
+        sys.modules.pop("admilab.telegram_bot.app", None)
+
+        importlib.import_module("admilab.telegram_bot")
+
+        self.assertNotIn("admilab.telegram_bot.app", sys.modules)
+
     def test_run_polling_validates_settings_before_starting_runtime(self) -> None:
         from admilab.telegram_bot.errors import BotConfigurationError
 
