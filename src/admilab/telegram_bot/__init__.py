@@ -1,6 +1,13 @@
 """Internal contracts for the AdmiLab Telegram bot."""
 
 from admilab.telegram_bot.api_client import AdmiLabApiClient
+from admilab.telegram_bot.app import (
+    build_telegram_handlers,
+    create_telegram_application,
+    register_telegram_handlers,
+    run_polling,
+    validate_runtime_settings,
+)
 from admilab.telegram_bot.errors import (
     ApiClientError,
     BotConfigurationError,
@@ -87,6 +94,7 @@ __all__ = [
     "TelegramBotSettings",
     "TelegramBotHandlers",
     "api_error_message",
+    "build_telegram_handlers",
     "build_api_error_message",
     "build_confirmation_message",
     "build_credits_message",
@@ -99,6 +107,7 @@ __all__ = [
     "build_start_message",
     "confirmation_message",
     "credits_message",
+    "create_telegram_application",
     "delivery_success_message",
     "generation_in_progress_message",
     "help_message",
@@ -108,5 +117,8 @@ __all__ = [
     "normalize_academic_code",
     "parse_user_input",
     "preview_summary_message",
+    "register_telegram_handlers",
+    "run_polling",
     "start_message",
+    "validate_runtime_settings",
 ]

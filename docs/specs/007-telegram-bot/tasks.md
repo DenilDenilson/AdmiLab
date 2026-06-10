@@ -292,16 +292,16 @@
 
 ## T023 - Integrar App Del Bot
 
-- [ ] Crear `src/admilab/telegram_bot/app.py`.
-- [ ] Construir instancia de bot/application.
-- [ ] Registrar handlers.
-- [ ] Configurar modo polling local.
-- [ ] Validar settings al iniciar.
-- [ ] Agregar entrypoint `python -m admilab.telegram_bot.app`.
-- [ ] Manejar shutdown de forma limpia.
-- [ ] No configurar webhook publico en esta spec.
-- [ ] Usar `python-telegram-bot` para wiring de comandos, mensajes y callbacks.
-- [ ] Agregar test basico de wiring sin Telegram real.
+- [x] Crear `src/admilab/telegram_bot/app.py`.
+- [x] Construir instancia de bot/application.
+- [x] Registrar handlers.
+- [x] Configurar modo polling local.
+- [x] Validar settings al iniciar.
+- [x] Agregar entrypoint `python -m admilab.telegram_bot.app`.
+- [x] Manejar shutdown de forma limpia.
+- [x] No configurar webhook publico en esta spec.
+- [x] Usar `python-telegram-bot` para wiring de comandos, mensajes y callbacks.
+- [x] Agregar test basico de wiring sin Telegram real.
 
 ## T024 - Documentacion Local Del Bot
 
