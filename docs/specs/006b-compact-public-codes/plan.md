@@ -6,43 +6,46 @@ Agregar un segundo contrato de codigo sin eliminar el primero.
 
 ```txt
 v1: AD-<json-base32>-<checksum>
-v2: AD2-<compact-base32>-<checksum>
+v2: AD2-<human-readable-selection>-<checksum>
 ```
 
-El payload v2 no guarda nombres largos. Guarda indices basados en el catalogo
-publico derivado de:
+El payload v2 no guarda nombres largos ni se empaqueta como cadena opaca. Usa
+abreviaturas e indices visibles basados en el catalogo publico derivado de:
 
 ```txt
 taxonomy/uni.yaml
 taxonomy/exam_profiles.yaml
 ```
 
-## Payload V2 Conceptual
+## Formato V2
 
-Antes de codificar en Base32, v2 puede usar una representacion interna compacta:
+Ejemplo:
 
 ```txt
-C2|<university_index>|<exam_index>|<taxonomy_version>|<profiles_version>|<courses>
+AD2-UC-V01.01-FR03.08-QE03.04.05.06-FM9V
 ```
 
-Cada curso:
+Lectura:
 
 ```txt
-<course_index>:A:
-<course_index>:R:<from_topic_index>,<to_topic_index>
-<course_index>:E:<topic_bitset>
+AD2       version del contrato visible
+UC        UNI + Ciencias
+V01.01    taxonomy_version=1 y profiles_version=1
+FR03.08   Fisica, rango del tema 3 al tema 8
+QE03...   Quimica, temas especificos 3, 4, 5 y 6
+FM9V      checksum
 ```
 
 Modos:
 
-- `A`: todos los temas.
+- `*`: todos los temas.
 - `R`: rango de temas.
 - `E`: temas especificos.
 
-Para `explicit_topics`, el bitset marca indices de topics:
+Para `explicit_topics`, se listan indices visibles de topics:
 
 ```txt
-topics 0, 1, 6 -> bitset 1000011
+QE03.04.05.06
 ```
 
 ## Cambios Tecnicos
@@ -54,6 +57,11 @@ topics 0, 1, 6 -> bitset 1000011
 - Hacer que preview y generacion pasen `taxonomy_path` y `profiles_path` al
   decoder cuando decodifiquen codigos publicos.
 - Documentar que v2 depende de versiones de taxonomia/perfiles.
+- Validar semanticamente codigos manuales con checksum valido:
+  - universidad inexistente;
+  - examen inexistente;
+  - curso inexistente;
+  - tema fuera de rango.
 
 ## Riesgos
 

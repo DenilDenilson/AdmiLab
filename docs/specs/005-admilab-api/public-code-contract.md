@@ -18,8 +18,8 @@ AD2-<payload>-<checksum>
 the decoded payload as `version: "v1"` so future visible prefixes can remain
 short.
 
-`AD2` identifies compact AdmiLab public academic codes. The decoded payload uses
-`version: "v2"`.
+`AD2` identifies compact AdmiLab public academic codes. The visible body is
+human-readable and the decoded payload uses `version: "v2"`.
 
 ## Alphabet
 
@@ -62,34 +62,43 @@ produce stable codes.
 
 ## Compact V2
 
-`v2` stores catalog indexes instead of long JSON keys and IDs. It depends on the
-public catalog derived from:
+`v2` stores short readable codes and catalog indexes instead of long JSON keys
+and IDs. It depends on the public catalog derived from:
 
 ```txt
 taxonomy/uni.yaml
 taxonomy/exam_profiles.yaml
 ```
 
-Conceptually, the compact payload stores:
+Example:
 
-- university index;
-- exam index inside the university;
-- taxonomy and profiles versions;
-- course indexes inside the exam;
+```txt
+AD2-UC-V01.01-FR03.08-QE03.04.05.06-FM9V
+```
+
+Conceptually, the compact body stores:
+
+- university and exam readable codes, such as `UC` for UNI Ciencias;
+- taxonomy and profiles versions, such as `V01.01`;
+- course readable codes, such as `F` for Fisica and `Q` for Quimica;
 - selection mode per course;
 - topic indexes for ranges;
-- a bitset for explicit topic selections.
+- visible topic indexes for explicit topic selections.
 
 Mode encoding:
 
 ```txt
-A -> all topics
+* -> all topics
 R -> topic range
 E -> explicit topics
 ```
 
-For `explicit_topics`, each topic position in the catalog maps to one bit. This
-keeps checkbox selections short while preserving the academic selection.
+For `explicit_topics`, each selected topic position in the catalog is listed as
+a visible number:
+
+```txt
+QE03.04.05.06
+```
 
 Because v2 depends on catalog order, decoders need taxonomy/profile context.
 Version mismatch warnings are expected if the code was created with older

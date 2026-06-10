@@ -15,13 +15,15 @@ decodificar codigos `v1` existentes.
 ## Decisiones
 
 - El formato visible v1 sigue siendo `AD-<payload>-<checksum>`.
-- El formato visible v2 sera `AD2-<payload>-<checksum>`.
+- El formato visible v2 sera humanamente legible:
+  `AD2-<universidad><examen>-V<taxonomia>.<perfiles>-<selecciones>-<checksum>`.
 - La API debe emitir v2 por defecto.
 - El decoder debe aceptar v1 y v2.
 - v1 sigue siendo autocontenido.
-- v2 usa indices del catalogo publico para universidad, examen, curso y temas.
+- v2 usa abreviaturas legibles para universidad, examen y curso.
+- v2 usa indices visibles del catalogo publico para rangos y temas especificos.
 - v2 necesita contexto de taxonomia y perfiles para decodificar indices.
-- Para `explicit_topics`, v2 usa un bitset compacto de topics seleccionados.
+- Para `explicit_topics`, v2 lista indices visibles de topics seleccionados.
 - El codigo sigue representando solo seleccion academica.
 - El codigo no representa usuario, creditos, permiso, generacion ni uso.
 
@@ -37,6 +39,8 @@ Incluye:
 - Tests de compatibilidad v1.
 - Tests de checksum v2.
 - Tests de longitud para confirmar reduccion visible.
+- Tests de validacion semantica para codigos escritos manualmente con
+  universidad, examen, curso o tema inexistente.
 - Documentacion del contrato v2.
 
 ## Fuera De Alcance

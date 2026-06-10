@@ -3,9 +3,9 @@
 ## T001 - Especificar Contrato Compacto
 
 - [ ] Crear spec, plan y tasks.
-- [ ] Documentar `AD2-<payload>-<checksum>`.
-- [ ] Documentar indices de catalogo.
-- [ ] Documentar bitset para `explicit_topics`.
+- [ ] Documentar `AD2-<seleccion-legible>-<checksum>`.
+- [ ] Documentar abreviaturas de universidad, examen y curso.
+- [ ] Documentar indices visibles de catalogo para rangos y temas especificos.
 - [ ] Documentar compatibilidad con v1.
 
 ## T002 - Tests Del Codec V2
@@ -14,7 +14,8 @@
 - [ ] Cubrir checksum v2 alterado.
 - [ ] Cubrir que v1 todavia decodifica.
 - [ ] Cubrir que v2 es mas corto que v1.
-- [ ] Cubrir `explicit_topics` con bitset.
+- [ ] Cubrir `explicit_topics` con indices visibles.
+- [ ] Cubrir codigos manuales invalidos con checksum valido.
 - [ ] Cubrir campos prohibidos.
 
 ## T003 - Implementar Codec V2
@@ -24,7 +25,7 @@
 - [ ] Agregar decoder v2 con contexto.
 - [ ] Mantener encoder v1.
 - [ ] Mantener decoder v1.
-- [ ] Usar bitset para `explicit_topics`.
+- [ ] Usar formato legible para `explicit_topics`.
 
 ## T004 - Integrar API Preview Y Generacion
 

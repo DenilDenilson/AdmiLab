@@ -196,8 +196,21 @@ AD2-<payload>-<checksum>
 `AD` es el formato v1 heredado y sigue decodificandose.
 
 `AD2` es el formato compacto emitido por defecto por `POST /api/codes/encode`.
-Usa indices del catalogo publico y un bitset para temas especificos, por eso es
-mucho mas corto para copiarlo o enviarlo por Telegram.
+Usa abreviaturas legibles e indices del catalogo publico, por eso es mucho mas
+corto para copiarlo o enviarlo por Telegram.
+
+Ejemplo:
+
+```txt
+AD2-UC-V01.01-FR03.08-QE03.04.05.06-FM9V
+```
+
+Lectura:
+
+- `UC`: UNI Ciencias;
+- `V01.01`: versiones de taxonomia y perfiles;
+- `FR03.08`: Fisica, rango del tema 3 al 8;
+- `QE03.04.05.06`: Quimica, temas especificos 3, 4, 5 y 6.
 
 El codigo representa solo seleccion academica:
 
