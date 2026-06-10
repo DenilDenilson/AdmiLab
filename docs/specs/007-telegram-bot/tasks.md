@@ -112,18 +112,18 @@
 
 ## T009 - Tests Del Cliente De API
 
-- [ ] Agregar test para `GET /api/codes/{code}/preview`.
-- [ ] Agregar test para preview con codigo AD2 mal escrito reportado por API.
-- [ ] Agregar test para `POST /api/users` con provider `telegram`.
-- [ ] Agregar test para `GET /api/users/{user_id}/credits`.
-- [ ] Agregar test para creditos insuficientes.
-- [ ] Agregar test para `POST /api/generations/from-code`.
-- [ ] Agregar test para descarga de PDF principal.
-- [ ] Agregar test para descarga de PDF de claves.
-- [ ] Agregar test para timeout.
-- [ ] Agregar test para API no disponible.
-- [ ] Agregar test que errores no filtran token de servicio.
-- [ ] Agregar test que respuestas publicas no exponen rutas internas.
+- [x] Agregar test para `GET /api/codes/{code}/preview`.
+- [x] Agregar test para preview con codigo AD2 mal escrito reportado por API.
+- [x] Agregar test para `POST /api/users` con provider `telegram`.
+- [x] Agregar test para `GET /api/users/{user_id}/credits`.
+- [x] Agregar test para creditos insuficientes.
+- [x] Agregar test para `POST /api/generations/from-code`.
+- [x] Agregar test para descarga de PDF principal.
+- [x] Agregar test para descarga de PDF de claves.
+- [x] Agregar test para timeout.
+- [x] Agregar test para API no disponible.
+- [x] Agregar test que errores no filtran token de servicio.
+- [x] Agregar test que respuestas publicas no exponen rutas internas.
 
 ## T010 - Implementar Cliente De API
 
