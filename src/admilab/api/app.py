@@ -1,7 +1,8 @@
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 
+from admilab.credits import create_or_get_user, get_credit_balance
 from admilab.public_catalog import build_public_catalog
 from admilab.public_codes import PublicCodeError
 from admilab.public_codes.preview import (
@@ -55,6 +56,52 @@ def create_app() -> FastAPI:
         except PublicCodeError as exc:
             raise HTTPException(status_code=400, detail=exc.to_dict()) from exc
 
+    @app.post("/api/users")
+    def create_user(
+        payload: dict[str, Any],
+        x_admilab_service_token: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        _require_service_token(settings.api_service_token, x_admilab_service_token)
+        try:
+            user = create_or_get_user(
+                provider=str(payload.get("provider") or ""),
+                provider_user_id=str(payload.get("provider_user_id") or ""),
+                display_name=_optional_text(payload.get("display_name")),
+                db_path=settings.public_db_path,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"user": user}
+
+    @app.get("/api/users/{user_id}/credits")
+    def user_credits(
+        user_id: int,
+        x_admilab_service_token: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        _require_service_token(settings.api_service_token, x_admilab_service_token)
+        try:
+            return get_credit_balance(user_id, db_path=settings.public_db_path)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     return app
+
+
+def _require_service_token(
+    expected_token: str | None,
+    provided_token: Any,
+) -> None:
+    if not expected_token:
+        return
+    token = provided_token if isinstance(provided_token, str) else None
+    if token != expected_token:
+        raise HTTPException(status_code=401, detail="invalid service token")
+
+
+def _optional_text(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    return text or None
 
 app = create_app()

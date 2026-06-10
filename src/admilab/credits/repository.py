@@ -9,6 +9,7 @@ from typing import Any
 
 DEFAULT_PUBLIC_DB_PATH = Path("data/public/admilab_public.sqlite")
 PUBLIC_DB_SCHEMA_VERSION = 1
+INITIAL_CREDIT_GRANT = 7
 
 
 @dataclass
@@ -61,6 +62,96 @@ def initialize_public_database(
     )
 
 
+def create_or_get_user(
+    *,
+    provider: str,
+    provider_user_id: str,
+    display_name: str | None = None,
+    db_path: str | Path = DEFAULT_PUBLIC_DB_PATH,
+) -> dict[str, Any]:
+    provider_text = _required_text(provider, "provider")
+    provider_user_text = _required_text(provider_user_id, "provider_user_id")
+    display_name_text = _optional_text(display_name)
+    initialize_public_database(db_path)
+
+    now = _utc_now()
+    with closing(sqlite3.connect(db_path)) as connection:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("BEGIN IMMEDIATE")
+        row = _find_user_row(connection, provider_text, provider_user_text)
+        created = False
+        if row is None:
+            cursor = connection.execute(
+                """
+                INSERT INTO public_users (
+                    provider,
+                    provider_user_id,
+                    display_name,
+                    initial_grant_applied,
+                    created_at,
+                    updated_at
+                )
+                VALUES (?, ?, ?, 1, ?, ?)
+                """,
+                (
+                    provider_text,
+                    provider_user_text,
+                    display_name_text,
+                    now,
+                    now,
+                ),
+            )
+            user_id = int(cursor.lastrowid)
+            _insert_ledger_entry(
+                connection,
+                user_id=user_id,
+                event_type="grant",
+                amount=INITIAL_CREDIT_GRANT,
+                balance_after=INITIAL_CREDIT_GRANT,
+                notes="initial grant",
+                created_at=now,
+            )
+            created = True
+            row = _user_row_by_id(connection, user_id)
+        elif display_name_text is not None and display_name_text != row["display_name"]:
+            connection.execute(
+                """
+                UPDATE public_users
+                SET display_name = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (display_name_text, now, row["id"]),
+            )
+            row = _user_row_by_id(connection, int(row["id"]))
+
+        connection.commit()
+
+    user = _public_user_from_row(row)
+    user["created"] = created
+    user["credits"] = get_credit_balance(user["id"], db_path=db_path)["balance"]
+    return user
+
+
+def get_credit_balance(
+    user_id: int,
+    *,
+    db_path: str | Path = DEFAULT_PUBLIC_DB_PATH,
+) -> dict[str, Any]:
+    initialize_public_database(db_path)
+    user_id_value = _positive_int(user_id, "user_id")
+    with closing(sqlite3.connect(db_path)) as connection:
+        connection.row_factory = sqlite3.Row
+        user = _user_row_by_id(connection, user_id_value)
+        if user is None:
+            raise ValueError(f"user_id {user_id_value} does not exist")
+        balance = _ledger_balance(connection, user_id_value)
+    return {
+        "user_id": user_id_value,
+        "balance": balance,
+    }
+
+
 def _create_schema(connection: sqlite3.Connection) -> None:
     connection.executescript(
         """
@@ -101,3 +192,124 @@ def _create_schema(connection: sqlite3.Connection) -> None:
             ON credit_ledger (generation_id);
         """
     )
+
+
+def _find_user_row(
+    connection: sqlite3.Connection,
+    provider: str,
+    provider_user_id: str,
+) -> sqlite3.Row | None:
+    return connection.execute(
+        """
+        SELECT *
+        FROM public_users
+        WHERE provider = ? AND provider_user_id = ?
+        """,
+        (provider, provider_user_id),
+    ).fetchone()
+
+
+def _user_row_by_id(
+    connection: sqlite3.Connection,
+    user_id: int,
+) -> sqlite3.Row | None:
+    return connection.execute(
+        "SELECT * FROM public_users WHERE id = ?",
+        (user_id,),
+    ).fetchone()
+
+
+def _insert_ledger_entry(
+    connection: sqlite3.Connection,
+    *,
+    user_id: int,
+    event_type: str,
+    amount: int,
+    balance_after: int,
+    notes: str | None,
+    created_at: str,
+    generation_id: str | None = None,
+    reservation_id: str | None = None,
+) -> int:
+    cursor = connection.execute(
+        """
+        INSERT INTO credit_ledger (
+            user_id,
+            event_type,
+            amount,
+            balance_after,
+            generation_id,
+            reservation_id,
+            notes,
+            created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            user_id,
+            event_type,
+            amount,
+            balance_after,
+            generation_id,
+            reservation_id,
+            notes,
+            created_at,
+        ),
+    )
+    return int(cursor.lastrowid)
+
+
+def _ledger_balance(connection: sqlite3.Connection, user_id: int) -> int:
+    row = connection.execute(
+        """
+        SELECT balance_after
+        FROM credit_ledger
+        WHERE user_id = ?
+        ORDER BY id DESC
+        LIMIT 1
+        """,
+        (user_id,),
+    ).fetchone()
+    if row is None:
+        return 0
+    return int(row["balance_after"])
+
+
+def _public_user_from_row(row: sqlite3.Row | None) -> dict[str, Any]:
+    if row is None:
+        raise ValueError("user row does not exist")
+    return {
+        "id": int(row["id"]),
+        "provider": str(row["provider"]),
+        "provider_user_id": str(row["provider_user_id"]),
+        "display_name": row["display_name"],
+        "initial_grant_applied": bool(row["initial_grant_applied"]),
+        "created_at": str(row["created_at"]),
+        "updated_at": str(row["updated_at"]),
+    }
+
+
+def _required_text(value: Any, field: str) -> str:
+    text = _optional_text(value)
+    if text is None:
+        raise ValueError(f"{field} is required")
+    return text
+
+
+def _optional_text(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    return text or None
+
+
+def _positive_int(value: Any, field: str) -> int:
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    raise ValueError(f"{field} must be a positive integer")
+
+
+def _utc_now() -> str:
+    from datetime import datetime, timezone
+
+    return datetime.now(timezone.utc).isoformat()
