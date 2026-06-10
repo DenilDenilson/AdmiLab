@@ -9,6 +9,7 @@ from admilab.public_codes.preview import (
     build_public_code_preview,
     encode_public_selection_request,
 )
+from admilab.public_generations import generate_public_exam_from_code
 
 from .schemas import HealthResponse
 from .settings import load_api_settings
@@ -83,6 +84,27 @@ def create_app() -> FastAPI:
             return get_credit_balance(user_id, db_path=settings.public_db_path)
         except ValueError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/generations/from-code")
+    def generation_from_code(
+        payload: dict[str, Any],
+        x_admilab_service_token: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        _require_service_token(settings.api_service_token, x_admilab_service_token)
+        try:
+            return generate_public_exam_from_code(
+                code=str(payload.get("code") or ""),
+                user_id=int(payload.get("user_id") or 0),
+                alias=_optional_text(payload.get("alias")),
+                random_seed=payload.get("random_seed"),
+                taxonomy_path=settings.taxonomy_path,
+                profiles_path=settings.exam_profiles_path,
+                bank_db_path=settings.bank_db_path,
+                public_db_path=settings.public_db_path,
+                output_dir=settings.generated_dir,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return app
 
