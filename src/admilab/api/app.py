@@ -1,7 +1,7 @@
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 
 from admilab.credits import create_or_get_user, get_credit_balance
 from admilab.public_catalog import build_public_catalog
@@ -15,6 +15,7 @@ from admilab.public_generations import (
     generate_public_exam_from_code,
     resolve_generated_file,
 )
+from admilab.public_site import render_landing_form_html
 
 from .schemas import HealthResponse
 from .settings import load_api_settings
@@ -23,6 +24,10 @@ from .settings import load_api_settings
 def create_app() -> FastAPI:
     settings = load_api_settings()
     app = FastAPI(title="AdmiLab API")
+
+    @app.get("/", response_class=HTMLResponse)
+    def landing_form() -> str:
+        return render_landing_form_html()
 
     @app.get("/api/health", response_model=HealthResponse)
     def health() -> HealthResponse:
