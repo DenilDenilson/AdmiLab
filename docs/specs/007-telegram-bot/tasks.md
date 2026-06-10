@@ -229,16 +229,16 @@
 
 ## T018 - Implementar Generacion Y Entrega De Dos PDFs
 
-- [ ] En callback de confirmacion, llamar generacion desde codigo.
-- [ ] Mostrar mensaje de generacion en progreso.
-- [ ] Descargar PDF principal por endpoint seguro.
-- [ ] Descargar PDF de claves por endpoint seguro.
-- [ ] Enviar PDF principal como documento.
-- [ ] Enviar PDF de claves como documento.
-- [ ] Usar nombres legibles sin rutas internas.
-- [ ] Mostrar mensaje de entrega exitosa.
-- [ ] Consultar o mostrar saldo actualizado si esta disponible.
-- [ ] Ejecutar tests de generacion exitosa.
+- [x] En callback de confirmacion, llamar generacion desde codigo.
+- [x] Mostrar mensaje de generacion en progreso.
+- [x] Descargar PDF principal por endpoint seguro.
+- [x] Descargar PDF de claves por endpoint seguro.
+- [x] Enviar PDF principal como documento.
+- [x] Enviar PDF de claves como documento.
+- [x] Usar nombres legibles sin rutas internas.
+- [x] Mostrar mensaje de entrega exitosa.
+- [x] Consultar o mostrar saldo actualizado si esta disponible.
+- [x] Ejecutar tests de generacion exitosa.
 
 ## T019 - Tests De Errores De API
 

@@ -216,3 +216,28 @@ class GenerationResult:
             "remaining_credits": self.remaining_credits,
             "generated_at": self.generated_at,
         }
+
+
+@dataclass(frozen=True)
+class BotDeliveryResult:
+    """Pure delivery payload that an app adapter can send through Telegram."""
+
+    generation: GenerationResult
+    in_progress_message: str
+    success_message: str
+
+    @property
+    def message(self) -> str:
+        return self.success_message
+
+    @property
+    def documents(self) -> list[DownloadedPdf]:
+        return [self.generation.main_pdf, self.generation.answer_key_pdf]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "generation": self.generation.to_dict(),
+            "documents": [document.to_dict() for document in self.documents],
+            "in_progress_message": self.in_progress_message,
+            "success_message": self.success_message,
+        }

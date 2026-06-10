@@ -18,6 +18,7 @@ from admilab.telegram_bot.handlers import (
     TelegramBotHandlers,
 )
 from admilab.telegram_bot.models import (
+    BotDeliveryResult,
     BotCommand,
     CreditSummary,
     DownloadedPdf,
@@ -60,6 +61,7 @@ from admilab.telegram_bot.state import PendingGenerationStore
 
 __all__ = [
     "AdmiLabApiClient",
+    "BotDeliveryResult",
     "ApiClientError",
     "BotCommand",
     "BotConfigurationError",

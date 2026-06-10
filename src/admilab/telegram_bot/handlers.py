@@ -10,12 +10,15 @@ from typing import Any, Protocol
 from admilab.telegram_bot.errors import (
     ApiClientError,
     BotDomainError,
+    GenerationFailedError,
+    InsufficientCreditsError,
     PendingGenerationError,
 )
 from admilab.telegram_bot.messages import (
     build_api_error_message,
     build_confirmation_message,
     build_credits_message,
+    build_delivery_success_message,
     build_generation_in_progress_message,
     build_help_message,
     build_insufficient_credits_message,
@@ -24,7 +27,10 @@ from admilab.telegram_bot.messages import (
     build_start_message,
 )
 from admilab.telegram_bot.models import (
+    BotDeliveryResult,
     CreditSummary,
+    DownloadedPdf,
+    GenerationResult,
     PendingGeneration,
     PreviewSummary,
     TelegramUserIdentity,
@@ -71,6 +77,22 @@ class _BasicApiClient(Protocol):
 
     def preview_code(self, code: str) -> PreviewSummary:
         """Return the academic preview for a normalized AD2 code."""
+
+    def generate_from_code(
+        self,
+        user_id: int | str | None = None,
+        code: str | None = None,
+        *,
+        api_user_id: int | str | None = None,
+        alias: str | None = None,
+    ) -> object:
+        """Generate a PDF exam from a public AD2 code."""
+
+    def download_main_pdf(self, generation_id: str) -> DownloadedPdf:
+        """Download the main generated PDF through the public API endpoint."""
+
+    def download_answer_key_pdf(self, generation_id: str) -> DownloadedPdf:
+        """Download the answer-key PDF through the public API endpoint."""
 
 
 class TelegramBotHandlers:
@@ -171,7 +193,11 @@ class TelegramBotHandlers:
             ]
         )
 
-    def handle_callback(self, chat_id: int, callback_data: str | None) -> str:
+    def handle_callback(
+        self,
+        chat_id: int,
+        callback_data: str | None,
+    ) -> str | BotDeliveryResult:
         """Handle a Telegram callback payload without Telegram SDK coupling."""
 
         normalized_callback = (callback_data or "").strip().lower()
@@ -181,18 +207,80 @@ class TelegramBotHandlers:
             return self.handle_cancel(chat_id)
         return "No reconozco esa accion. Usa /help para ver los comandos disponibles."
 
-    def handle_confirm_callback(self, chat_id: int) -> str:
+    def handle_confirm_callback(self, chat_id: int) -> str | BotDeliveryResult:
         """Compatibility wrapper for explicit confirmation callbacks."""
 
         return self.handle_confirm(chat_id)
+
+    def handle_confirm_delivery(self, chat_id: int) -> BotDeliveryResult:
+        """Confirm once, generate both PDFs, and return a pure delivery payload."""
+
+        return self.confirm_generation(chat_id)
+
+    def confirm_generation(self, chat_id: int) -> BotDeliveryResult:
+        """Generate and download both PDFs after claiming pending state once."""
+
+        pending = self._claim_pending_or_raise(chat_id)
+        if not pending.credits.can_generate:
+            raise InsufficientCreditsError(
+                "insufficient credits",
+                code="insufficient_credits",
+            )
+
+        generation_metadata = self.api_client.generate_from_code(
+            api_user_id=pending.api_user_id,
+            code=pending.normalized_code,
+        )
+        generation_id = _generation_id(generation_metadata)
+        main_pdf = _with_public_filename(
+            self.api_client.download_main_pdf(generation_id),
+            _public_pdf_filename(generation_id, suffix=None),
+        )
+        answer_key_pdf = _with_public_filename(
+            self.api_client.download_answer_key_pdf(generation_id),
+            _public_pdf_filename(generation_id, suffix="clave"),
+        )
+
+        remaining_credits = _remaining_credits(generation_metadata)
+        if remaining_credits is None:
+            remaining_credits = self._latest_credit_balance(pending.api_user_id)
+
+        result = GenerationResult(
+            generation_id=generation_id,
+            main_pdf=main_pdf,
+            answer_key_pdf=answer_key_pdf,
+            main_pdf_url=_optional_attr(generation_metadata, "main_pdf_url"),
+            answer_key_pdf_url=_optional_attr(generation_metadata, "answer_key_pdf_url"),
+            credits_spent=_credits_spent(generation_metadata),
+            remaining_credits=remaining_credits,
+            generated_at=datetime.now(UTC).isoformat(),
+        )
+        return BotDeliveryResult(
+            generation=result,
+            in_progress_message=build_generation_in_progress_message(),
+            success_message=build_delivery_success_message(result),
+        )
 
     def handle_cancel_callback(self, chat_id: int) -> str:
         """Compatibility wrapper for explicit cancellation callbacks."""
 
         return self.handle_cancel(chat_id)
 
-    def handle_confirm(self, chat_id: int) -> str:
+    def handle_confirm(self, chat_id: int) -> str | BotDeliveryResult:
         """Consume pending confirmation and prepare generation once."""
+
+        if _supports_pdf_delivery(self.api_client):
+            try:
+                return self.confirm_generation(chat_id)
+            except PendingGenerationError as error:
+                if error.code == "pending_generation_expired":
+                    return (
+                        "La confirmacion pendiente expiro. "
+                        "Pega tu codigo AD2 otra vez para ver un resumen actualizado."
+                    )
+                return build_api_error_message(error)
+            except BotDomainError as error:
+                return build_api_error_message(error)
 
         pending_status, pending = self._claim_pending_status(chat_id)
         if pending_status == "expired":
@@ -221,6 +309,26 @@ class TelegramBotHandlers:
                 return build_api_error_message(error, pending.credits)
 
         return build_generation_in_progress_message()
+
+    def _claim_pending_or_raise(self, chat_id: int) -> PendingGeneration:
+        pending_status, pending = self._claim_pending_status(chat_id)
+        if pending_status == "expired":
+            raise PendingGenerationError(
+                "expired pending generation",
+                code="pending_generation_expired",
+            )
+        if pending is None:
+            raise PendingGenerationError(
+                "missing or expired pending generation",
+                code="pending_generation_missing",
+            )
+        return pending
+
+    def _latest_credit_balance(self, api_user_id: str) -> int | None:
+        try:
+            return self.api_client.get_credits(api_user_id).balance
+        except BotDomainError:
+            return None
 
     def handle_cancel(self, chat_id: int) -> str:
         """Clear a pending confirmation for the chat when one exists."""
@@ -301,6 +409,75 @@ def _parse_datetime(value: str | None) -> datetime | None:
     if parsed.tzinfo is None:
         return parsed.replace(tzinfo=UTC)
     return parsed
+
+
+def _generation_id(generation_metadata: object) -> str:
+    generation_id = _optional_attr(generation_metadata, "generation_id")
+    if generation_id:
+        return generation_id
+    raise GenerationFailedError(
+        "missing generation id",
+        code="invalid_api_response",
+    )
+
+
+def _remaining_credits(generation_metadata: object) -> int | None:
+    value = getattr(generation_metadata, "remaining_credits", None)
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _credits_spent(generation_metadata: object) -> int:
+    value = getattr(generation_metadata, "credits_spent", 1)
+    if isinstance(value, bool):
+        return 1
+    try:
+        credits_spent = int(value)
+    except (TypeError, ValueError):
+        return 1
+    return credits_spent if credits_spent > 0 else 1
+
+
+def _optional_attr(source: object, name: str) -> str | None:
+    value = getattr(source, name, None)
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    return text or None
+
+
+def _with_public_filename(pdf: DownloadedPdf, filename: str) -> DownloadedPdf:
+    return DownloadedPdf(
+        kind=pdf.kind,
+        filename=filename,
+        content=pdf.content,
+        content_type=pdf.content_type,
+    )
+
+
+def _supports_pdf_delivery(api_client: object) -> bool:
+    return callable(getattr(api_client, "download_main_pdf", None)) and callable(
+        getattr(api_client, "download_answer_key_pdf", None)
+    )
+
+
+def _public_pdf_filename(generation_id: str, *, suffix: str | None) -> str:
+    parts = ["AdmiLab", generation_id]
+    if suffix:
+        parts.append(suffix)
+    stem = "_".join(_filename_token(part) for part in parts if _filename_token(part))
+    return f"{stem or 'AdmiLab_simulacro'}.pdf"
+
+
+def _filename_token(value: object) -> str:
+    text = str(value or "").strip()
+    text = re.sub(r"[^A-Za-z0-9]+", "_", text)
+    text = re.sub(r"_+", "_", text).strip("_")
+    return text[:48]
 
 
 __all__ = [
