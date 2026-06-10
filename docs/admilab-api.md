@@ -30,8 +30,38 @@ http://127.0.0.1:8000/
 http://127.0.0.1:8000/docs
 ```
 
-La ruta `/` sirve un formulario minimo. La ruta `/docs` es la documentacion
-interactiva generada por FastAPI.
+La ruta `/` sirve la landing publica inicial. La ruta `/docs` es la
+documentacion interactiva generada por FastAPI.
+
+## Landing Publica
+
+Abrir:
+
+```txt
+http://127.0.0.1:8000/
+```
+
+Flujo manual recomendado:
+
+1. Esperar que la landing cargue `GET /api/catalog`.
+2. Elegir universidad y tipo de examen desde el catalogo real.
+3. Ajustar temas por curso con todos los temas, rango o temas especificos.
+4. Generar el codigo con `POST /api/codes/encode`.
+5. Revisar el preview publico desde `GET /api/codes/{code}/preview` si esta
+   disponible, o el resumen local si falla.
+6. Copiar el codigo academico para usarlo luego en el canal de entrega.
+
+La landing no implementa Telegram, no genera PDFs, no consume creditos y no llama
+endpoints protegidos desde el navegador. Solo usa:
+
+```txt
+GET  /api/catalog
+POST /api/codes/encode
+GET  /api/codes/{code}/preview
+```
+
+El codigo mostrado no es cupon ni permiso de generacion. Representa solo la
+seleccion academica de universidad, examen, cursos y temas.
 
 ## Variables
 
