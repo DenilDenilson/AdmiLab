@@ -57,19 +57,19 @@
 
 ## T005 - Tests De Mensajes Publicos
 
-- [ ] Agregar test que `/start` explica simulacros PDF personalizados.
-- [ ] Agregar test que `/start` pide pegar codigo AD2.
-- [ ] Agregar test que `/help` lista comandos soportados.
-- [ ] Agregar test que mensajes aclaran que el codigo AD2 no es cupon.
-- [ ] Agregar test que mensajes aclaran que la generacion usa creditos.
-- [ ] Agregar test que mensajes no repiten el costo de creditos en cada
+- [x] Agregar test que `/start` explica simulacros PDF personalizados.
+- [x] Agregar test que `/start` pide pegar codigo AD2.
+- [x] Agregar test que `/help` lista comandos soportados.
+- [x] Agregar test que mensajes aclaran que el codigo AD2 no es cupon.
+- [x] Agregar test que mensajes aclaran que la generacion usa creditos.
+- [x] Agregar test que mensajes no repiten el costo de creditos en cada
   respuesta.
-- [ ] Agregar test que mensajes no prometen pagos reales ni recargas.
-- [ ] Agregar test que mensajes suenan a apoyo al postulante, sin prometer
+- [x] Agregar test que mensajes no prometen pagos reales ni recargas.
+- [x] Agregar test que mensajes suenan a apoyo al postulante, sin prometer
   gratuidad ilimitada.
-- [ ] Agregar test que mensajes no presentan Telegram como quiz online.
-- [ ] Agregar test que errores no contienen stack traces.
-- [ ] Agregar test que errores no contienen tokens ni rutas internas.
+- [x] Agregar test que mensajes no presentan Telegram como quiz online.
+- [x] Agregar test que errores no contienen stack traces.
+- [x] Agregar test que errores no contienen tokens ni rutas internas.
 
 ## T006 - Implementar Mensajes Y Builders De Resumen
 
