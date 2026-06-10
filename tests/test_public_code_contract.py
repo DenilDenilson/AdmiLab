@@ -74,7 +74,9 @@ class PublicCodeContractTests(unittest.TestCase):
 
         allowed = re.escape(CODE_ALPHABET)
         pattern = re.compile(rf"^AD-[{allowed}]+-[{allowed}]{{4}}$")
-        compact_pattern = re.compile(rf"^AD2-[{allowed}]+-[{allowed}]{{4}}$")
+        compact_pattern = re.compile(
+            rf"^AD2-[A-Z0-9.*-]+-[{allowed}]{{4}}$"
+        )
 
         self.assertRegex("AD-ABCDEFG2-HJKM", pattern)
-        self.assertRegex("AD2-ABCDEFG2-HJKM", compact_pattern)
+        self.assertRegex("AD2-UM-V01.01-A*-GR02.03-TE04.07-HJKM", compact_pattern)

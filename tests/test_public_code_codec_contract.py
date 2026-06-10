@@ -63,6 +63,10 @@ class PublicCodeCodecContractTests(unittest.TestCase):
         )
 
         self.assertTrue(code.startswith("AD2-"), code)
+        self.assertTrue(
+            code.startswith("AD2-UM-V01.01-A*-GR02.03-TE04.07-"),
+            code,
+        )
         self.assertEqual(
             {
                 "version": "v2",
@@ -163,6 +167,29 @@ class PublicCodeCodecContractTests(unittest.TestCase):
             decode_public_code(code)
 
         self.assertEqual("code_context_required", raised.exception.code)
+
+    def test_compact_code_rejects_unknown_academic_codes_with_valid_checksum(self) -> None:
+        from admilab.public_codes import PublicCodeError, decode_public_code
+        from admilab.public_codes.codec import _checksum
+
+        cases = [
+            ("XM-V01.01-A*", "university_unknown"),
+            ("UX-V01.01-A*", "exam_unknown"),
+            ("UM-V01.01-Z*", "course_unknown"),
+            ("UM-V01.01-GR02.99", "topic_unknown"),
+        ]
+        for body, expected_code in cases:
+            with self.subTest(body=body):
+                code = f"AD2-{body}-{_checksum(body)}"
+
+                with self.assertRaises(PublicCodeError) as raised:
+                    decode_public_code(
+                        code,
+                        taxonomy_path=UNI_TAXONOMY_PATH,
+                        profiles_path=EXAM_PROFILES_PATH,
+                    )
+
+                self.assertEqual(expected_code, raised.exception.code)
 
     def test_malformed_code_fails_with_public_error(self) -> None:
         from admilab.public_codes import PublicCodeError, decode_public_code
