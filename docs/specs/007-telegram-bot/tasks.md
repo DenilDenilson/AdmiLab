@@ -73,21 +73,21 @@
 
 ## T006 - Implementar Mensajes Y Builders De Resumen
 
-- [ ] Crear `src/admilab/telegram_bot/messages.py`.
-- [ ] Implementar mensaje de bienvenida.
-- [ ] Implementar mensaje de ayuda.
-- [ ] Implementar mensaje de creditos.
-- [ ] Implementar mensaje de codigo invalido.
-- [ ] Implementar resumen de preview.
-- [ ] Implementar mensaje de creditos insuficientes.
-- [ ] Implementar mensaje de confirmacion.
-- [ ] Implementar mensaje de generacion en progreso.
-- [ ] Implementar mensaje de entrega exitosa.
-- [ ] Implementar mensajes de error de API.
-- [ ] Mantener tono de apoyo sobrio al postulante, sin prometer que el producto
+- [x] Crear `src/admilab/telegram_bot/messages.py`.
+- [x] Implementar mensaje de bienvenida.
+- [x] Implementar mensaje de ayuda.
+- [x] Implementar mensaje de creditos.
+- [x] Implementar mensaje de codigo invalido.
+- [x] Implementar resumen de preview.
+- [x] Implementar mensaje de creditos insuficientes.
+- [x] Implementar mensaje de confirmacion.
+- [x] Implementar mensaje de generacion en progreso.
+- [x] Implementar mensaje de entrega exitosa.
+- [x] Implementar mensajes de error de API.
+- [x] Mantener tono de apoyo sobrio al postulante, sin prometer que el producto
   se regala.
-- [ ] Mencionar costo de credito solo en puntos de decision o error relevante.
-- [ ] Ejecutar tests de mensajes publicos.
+- [x] Mencionar costo de credito solo en puntos de decision o error relevante.
+- [x] Ejecutar tests de mensajes publicos.
 
 ## T007 - Tests De Settings Y Seguridad De Configuracion
 
