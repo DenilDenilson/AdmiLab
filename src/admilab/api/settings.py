@@ -10,6 +10,7 @@ class ApiSettings:
     api_service_token: str | None = None
     taxonomy_path: Path = Path("taxonomy/uni.yaml")
     exam_profiles_path: Path = Path("taxonomy/exam_profiles.yaml")
+    bank_db_path: Path = Path("data/approved/question_bank.sqlite")
 
 
 def load_api_settings() -> ApiSettings:
@@ -18,5 +19,8 @@ def load_api_settings() -> ApiSettings:
         taxonomy_path=Path(os.getenv("ADMILAB_TAXONOMY_PATH", "taxonomy/uni.yaml")),
         exam_profiles_path=Path(
             os.getenv("ADMILAB_EXAM_PROFILES_PATH", "taxonomy/exam_profiles.yaml")
+        ),
+        bank_db_path=Path(
+            os.getenv("ADMILAB_BANK_DB_PATH", "data/approved/question_bank.sqlite")
         ),
     )
