@@ -1,5 +1,6 @@
 """Internal contracts for the AdmiLab Telegram bot."""
 
+from admilab.telegram_bot.api_client import AdmiLabApiClient
 from admilab.telegram_bot.errors import (
     ApiClientError,
     BotConfigurationError,
@@ -52,6 +53,7 @@ from admilab.telegram_bot.settings import (
 )
 
 __all__ = [
+    "AdmiLabApiClient",
     "ApiClientError",
     "BotCommand",
     "BotConfigurationError",

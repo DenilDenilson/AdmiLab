@@ -127,19 +127,19 @@
 
 ## T010 - Implementar Cliente De API
 
-- [ ] Crear `src/admilab/telegram_bot/api_client.py`.
-- [ ] Construir URLs desde `ADMILAB_API_BASE_URL`.
-- [ ] Agregar header de token de servicio solo hacia la API.
-- [ ] Implementar `preview_code`.
-- [ ] Implementar `create_or_get_telegram_user`.
-- [ ] Implementar `get_credits`.
-- [ ] Implementar `generate_from_code`.
-- [ ] Implementar `download_main_pdf`.
-- [ ] Implementar `download_answer_key_pdf`.
-- [ ] Aplicar timeouts.
-- [ ] Mapear errores HTTP a errores de dominio.
-- [ ] Sanitizar errores y logs.
-- [ ] Ejecutar tests del cliente de API.
+- [x] Crear `src/admilab/telegram_bot/api_client.py`.
+- [x] Construir URLs desde `ADMILAB_API_BASE_URL`.
+- [x] Agregar header de token de servicio solo hacia la API.
+- [x] Implementar `preview_code`.
+- [x] Implementar `create_or_get_telegram_user`.
+- [x] Implementar `get_credits`.
+- [x] Implementar `generate_from_code`.
+- [x] Implementar `download_main_pdf`.
+- [x] Implementar `download_answer_key_pdf`.
+- [x] Aplicar timeouts.
+- [x] Mapear errores HTTP a errores de dominio.
+- [x] Sanitizar errores y logs.
+- [x] Ejecutar tests del cliente de API.
 
 ## T011 - Tests De Handlers Basicos
 
