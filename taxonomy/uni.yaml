@@ -46,8 +46,8 @@ course_groups:
   matematica:
     name: Matemática
     courses:
-      - aritmetica
       - algebra
+      - aritmetica
       - geometria
       - trigonometria
 
@@ -1116,21 +1116,9 @@ courses:
   geometria:
     name: Geometría
     topics:
-      linea_recta_y_segmento:
-        name: Línea recta y segmento
-        order: 10
-        subtopics:
-          puntos_colineales:
-            name: Puntos colineales
-          distancia_entre_puntos:
-            name: Distancia entre puntos
-          punto_medio:
-            name: Punto medio
-          division_de_segmentos:
-            name: División de segmentos
       angulos:
         name: Ángulos
-        order: 20
+        order: 10
         subtopics:
           diedros:
             name: Diedros
@@ -1138,20 +1126,34 @@ courses:
             name: Triedros
       triangulos:
         name: Triángulos
-        order: 30
+        order: 20
         subtopics:
-          razones_metricas_en_triangulos:
-            name: Razones métricas en triángulos
-          semejanza_de_triangulos:
-            name: Semejanza de triángulos
-          areas_de_triangulos:
-            name: Áreas de triángulos
+          congruencia_de_triangulos:
+            name: Congruencia de triángulos
           lineas_notables_en_triangulos:
             name: Líneas notables en triángulos
           puntos_notables_en_triangulos:
             name: Puntos notables en triángulos
-          congruencia_de_triangulos:
-            name: Congruencia de triángulos
+          semejanza_de_triangulos:
+            name: Semejanza de triángulos
+          razones_metricas_en_triangulos:
+            name: Razones métricas en triángulos
+          areas_de_triangulos:
+            name: Áreas de triángulos
+      poligonos:
+        name: Polígonos
+        order: 30
+        subtopics:
+          cuadrilateros:
+            name: Cuadriláteros
+          areas_de_poligonos:
+            name: Áreas de polígonos
+          relacion_de_areas:
+            name: Relación de áreas
+          perimetros_de_poligonos:
+            name: Perímetros de polígonos
+          poligonos_regulares:
+            name: Polígonos regulares
       circunferencia:
         name: Circunferencia
         order: 40
@@ -1166,53 +1168,51 @@ courses:
             name: Cuerdas
           razones_metricas_en_circunferencia:
             name: Razones métricas en circunferencia
-      poligonos:
-        name: Polígonos
+      figuras_inscritas_y_circunscritas:
+        name: Figuras inscritas y circunscritas
         order: 50
         subtopics:
-          poligonos_regulares:
-            name: Polígonos regulares
-          cuadrilateros:
-            name: Cuadriláteros
-          areas_de_poligonos:
-            name: Áreas de polígonos
-          relacion_de_areas:
-            name: Relación de áreas
-          perimetros_de_poligonos:
-            name: Perímetros de polígonos
+          figuras_inscritas:
+            name: Figuras inscritas
+          figuras_circunscritas:
+            name: Figuras circunscritas
+      linea_recta_y_segmento:
+        name: Línea recta y segmento
+        order: 60
+        subtopics:
+          puntos_colineales:
+            name: Puntos colineales
+          distancia_entre_puntos:
+            name: Distancia entre puntos
+          punto_medio:
+            name: Punto medio
+          division_de_segmentos:
+            name: División de segmentos
+      conjuntos_convexos_y_concavos:
+        name: Conjuntos convexos y cóncavos
+        order: 70
       geometria_del_espacio:
         name: Geometría del espacio
-        order: 60
+        order: 80
         subtopics:
           poliedros_regulares:
             name: Poliedros regulares
-          conos_cilindros_y_esferas:
-            name: Conos, cilindros y esferas
           prisma:
             name: Prisma
           piramides:
             name: Pirámides
           cilindros:
             name: Cilindros
+          conos_cilindros_y_esferas:
+            name: Conos, cilindros y esferas
           esferas:
             name: Esferas
-      figuras_inscritas_y_circunscritas:
-        name: Figuras inscritas y circunscritas
-        order: 70
-        subtopics:
-          figuras_inscritas:
-            name: Figuras inscritas
-          figuras_circunscritas:
-            name: Figuras circunscritas
       pappus_y_gulding:
         name: Pappus y Gulding
-        order: 80
-      conjuntos_convexos_y_concavos:
-        name: Conjuntos convexos y cóncavos
-        order: 65
+        order: 90
       geometria_analitica:
         name: Geometría analítica
-        order: 90
+        order: 100
         subtopics:
           plano_cartesiano:
             name: Plano cartesiano
@@ -1232,9 +1232,18 @@ courses:
   trigonometria:
     name: Trigonometría
     topics:
+      sistema_de_medicion_angular:
+        name: Sistema de medición angular
+        order: 10
+      longitud_de_arco:
+        name: Longitud de arco
+        order: 20
+      razones_trigonometricas:
+        name: Razones trigonométricas
+        order: 30
       identidades_trigonometricas:
         name: Identidad trigonométricas
-        order: 70
+        order: 40
         subtopics:
           identidades_fundamentales:
             name: Identidades fundamentales
@@ -1248,52 +1257,22 @@ courses:
             name: Suma a producto y producto a suma
           angulo_triple:
             name: Ángulo triple
-      resolucion_de_triangulos:
-        name: Resolución de triángulos
-        order: 100
-        subtopics:
-          ley_de_los_senos:
-            name: Ley de los senos
-          ley_de_los_cosenos:
-            name: Ley de los cosenos
-          ley_de_los_tangentes:
-            name: Ley de los tangentes
-      ecuaciones_trigonometricas:
-        name: Ecuaciones trigonométricas
-        order: 80
-        subtopics:
-          ecuaciones_trigonometricas_basicas:
-            name: Ecuaciones trigonométricas básicas
-          ecuaciones_trigonometricas_con_identidades:
-            name: Ecuaciones trigonométricas con identidades
-          ecuaciones_trigonometricas_con_funciones_inversas:
-            name: Ecuaciones trigonométricas con funciones inversas
-          sistemas_de_ecuaciones_trigonometricas:
-            name: Sistemas de ecuaciones trigonométricas
-      funciones_trigonometricas:
-        name: Funciones trigonométricas
+      geometria_vectorial:
+        name: Geometría vectorial
+        order: 50
+      ecuacion_de_la_recta_en_forma_trigonometricas:
+        name: Ecuación de la recta en forma trigonométrica
         order: 60
-        subtopics:
-          seno_coseno_y_tangente:
-            name: Seno, coseno y tangente
-          funciones_trigonometricas_reciprocas:
-            name: Funciones trigonométricas recíprocas
-          funciones_trigonometricas_hiperbolicas:
-            name: Funciones trigonométricas hiperbólicas
-          funciones_trigonometricas_inversas:
-            name: Funciones trigonométricas inversas
-          graficas_de_funciones_trigonometricas:
-            name: Gráficas de funciones trigonométricas
       circunferencia_trigonometrica:
         name: Circunferencia trigonométrica
-        order: 40
+        order: 70
         subtopics:
-            coordenadas_polares:
-              name: Coordenadas polares
             angulo_en_radianes:
               name: Ángulo en radianes
             conversion_de_angulo:
               name: Conversión de ángulo
+            coordenadas_polares:
+              name: Coordenadas polares
             ecuacion_de_la_circunferencia:
               name: Ecuación de la circunferencia
             seno_coseno:
@@ -1304,10 +1283,49 @@ courses:
               name: Secante y cosecante en la circunferencia trigonométrica
       reduccion_al_primer_cuadrante:
         name: Reducción al primer cuadrante
-        order: 50
+        order: 80
+      funciones_trigonometricas:
+        name: Funciones trigonométricas
+        order: 90
+        subtopics:
+          seno_coseno_y_tangente:
+            name: Seno, coseno y tangente
+          funciones_trigonometricas_reciprocas:
+            name: Funciones trigonométricas recíprocas
+          graficas_de_funciones_trigonometricas:
+            name: Gráficas de funciones trigonométricas
+          funciones_trigonometricas_inversas:
+            name: Funciones trigonométricas inversas
+          funciones_trigonometricas_hiperbolicas:
+            name: Funciones trigonométricas hiperbólicas
+      ecuaciones_trigonometricas:
+        name: Ecuaciones trigonométricas
+        order: 100
+        subtopics:
+          ecuaciones_trigonometricas_basicas:
+            name: Ecuaciones trigonométricas básicas
+          ecuaciones_trigonometricas_con_identidades:
+            name: Ecuaciones trigonométricas con identidades
+          ecuaciones_trigonometricas_con_funciones_inversas:
+            name: Ecuaciones trigonométricas con funciones inversas
+          sistemas_de_ecuaciones_trigonometricas:
+            name: Sistemas de ecuaciones trigonométricas
+      inecuaciones_trigonometricas:
+        name: Inecuaciones trigonométricas
+        order: 110
+      resolucion_de_triangulos:
+        name: Resolución de triángulos
+        order: 120
+        subtopics:
+          ley_de_los_senos:
+            name: Ley de los senos
+          ley_de_los_cosenos:
+            name: Ley de los cosenos
+          ley_de_los_tangentes:
+            name: Ley de los tangentes
       resolucion_de_areas:
         name: Resolución de áreas
-        order: 110
+        order: 130
         subtopics:
           area_de_triangulos:
             name: Área de triángulos
@@ -1315,37 +1333,19 @@ courses:
             name: Área de polígonos
           area_sector_circular:
             name: Área de sector circular
-      ecuacion_de_la_recta_en_forma_trigonometricas:
-        name: Ecuación de la recta en forma trigonométrica
-        order: 130
-      sistema_de_medicion_angular:
-        name: Sistema de medición angular
-        order: 10
-      longitud_de_arco:
-        name: Longitud de arco
-        order: 20
       conicas_trigonometricas:
         name: Cónicas trigonométricas
         order: 140
         subtopics:
+          parabola_trigonometricas:
+            name: Parábola trigonométrica
           elipse_trigonometricas:
             name: Elipse trigonométrica
           hiperbola_trigonometricas:
             name: Hipérbola trigonométrica
-          parabola_trigonometricas:
-            name: Parábola trigonométrica
-      inecuaciones_trigonometricas:
-        name: Inecuaciones trigonométricas
-        order: 90
-      razones_trigonometricas:
-        name: Razones trigonométricas
-        order: 30
       numeros_complejos:
         name: Números complejos en forma trigonométrica
         order: 150
-      geometria_vectorial:
-        name: Geometría vectorial
-        order: 120
       limites:
         name: Límites en funciones trigonométricas
         order: 160
@@ -1355,6 +1355,70 @@ courses:
   algebra:
     name: Álgebra
     topics:
+      numeros_complejos:
+        name: Números complejos
+        order: 10
+      polinomios:
+        name: Polinomios
+        order: 20
+      division_algebraica:
+        name: División algebraica
+        order: 30
+        subtopics:
+          divisibilidad_de_polinomios:
+            name: Divisibilidad de polinomios
+          teorema_del_resto:
+            name: Teorema del resto
+          cocientes_notables:
+            name: Cocientes notables
+      productos_notables:
+        name: Productos notables
+        order: 40
+      factorizacion:
+        name: Factorización
+        order: 50
+      mcd_y_mcm:
+        name: MCD y MCM
+        order: 60
+      fracciones_algebraicas:
+        name: Fracciones algebraicas
+        order: 70
+      ecuaciones:
+        name: Ecuaciones
+        order: 80
+        subtopics:
+          ecuaciones_lineales:
+            name: Ecuaciones lineales
+          ecuaciones_cuadraticas:
+            name: Ecuaciones cuadráticas
+          ecuaciones_de_grado_superior:
+            name: Ecuaciones de grado superior
+          sistemas_de_ecuaciones:
+            name: Sistemas de ecuaciones
+      desigualdades:
+        name: Desigualdades
+        order: 90
+      inecuaciones:
+        name: Inecuaciones
+        order: 100
+        subtopics:
+          inecuaciones_lineales:
+            name: Inecuaciones lineales
+          inecuaciones_cuadraticas:
+            name: Inecuaciones cuadráticas
+          inecuaciones_de_grado_superior:
+            name: Inecuaciones de grado superior
+          sistemas_de_inecuaciones:
+            name: Sistemas de inecuaciones
+      valor_absoluto:
+        name: Valor absoluto
+        order: 110
+      radicacion:
+        name: Radicación
+        order: 120
+      leyes_de_exponentes:
+        name: Leyes de exponentes
+        order: 130
       funciones:
         name: Funciones
         order: 140
@@ -1370,46 +1434,15 @@ courses:
         order: 150
         aliases:
         - Logaritmos y exponenciales
-      ecuaciones:
-        name: Ecuaciones
-        order: 100
-        subtopics:
-          ecuaciones_lineales:
-            name: Ecuaciones lineales
-          ecuaciones_cuadraticas:
-            name: Ecuaciones cuadráticas
-          ecuaciones_de_grado_superior:
-            name: Ecuaciones de grado superior
-          sistemas_de_ecuaciones:
-            name: Sistemas de ecuaciones
-      inecuaciones:
-        name: Inecuaciones
-        order: 110
-        subtopics:
-          inecuaciones_lineales:
-            name: Inecuaciones lineales
-          inecuaciones_cuadraticas:
-            name: Inecuaciones cuadráticas
-          inecuaciones_de_grado_superior:
-            name: Inecuaciones de grado superior
-          sistemas_de_inecuaciones:
-            name: Sistemas de inecuaciones
-      matrices:
-        name: Matrices
-        order: 190
-        subtopics:
-          operaciones_con_matrices:
-            name: Operaciones con matrices
-          determinantes:
-            name: Determinantes
-          inversa_de_una_matriz:
-            name: Inversa de una matriz
-      numeros_complejos:
-        name: Números complejos
-        order: 200
+      programacion_lineal:
+        name: Programación lineal
+        order: 160
+      sucesiones:
+        name: Sucesiones
+        order: 170
       progresiones:
         name: Progresiones
-        order: 170
+        order: 180
         aliases:
         - Progresiones aritméticas y geométricas
         subtopics:
@@ -1417,147 +1450,40 @@ courses:
             name: Progresiones aritméticas
           progresiones_geometricas:
             name: Progresiones geométricas
-      valor_absoluto:
-        name: Valor absoluto
-        order: 130
-      programacion_lineal:
-        name: Programación lineal
-        order: 230
       series_y_sumatorias:
         name: Series y sumatorias
-        order: 180
-      sucesiones:
-        name: Sucesiones
-        order: 160
-      fracciones_algebraicas:
-        name: Fracciones algebraicas
-        order: 90
-      radicacion:
-        name: Radicación
-        order: 30
-      desigualdades:
-        name: Desigualdades
-        order: 120
-      expresiones_algebraicas:
-        name: Expresiones algebraicas
-        order: 10
-      productos_notables:
-        name: Productos notables
-        order: 40
-      factorizacion:
-        name: Factorización
-        order: 50
-      division_algebraica:
-        name: División algebraica
-        order: 70
+        order: 190
+      matrices:
+        name: Matrices
+        order: 200
         subtopics:
-          divisibilidad_de_polinomios:
-            name: Divisibilidad de polinomios
-          teorema_del_resto:
-            name: Teorema del resto
-          cocientes_notables:
-            name: Cocientes notables
+          operaciones_con_matrices:
+            name: Operaciones con matrices
+          determinantes:
+            name: Determinantes
+          inversa_de_una_matriz:
+            name: Inversa de una matriz
       limites:
         name: Límites
         order: 210
       maximos_y_minimos:
         name: Máximos y mínimos
         order: 220
-      leyes_de_exponentes:
-        name: Leyes de exponentes
-        order: 20
-      mcd_y_mcm:
-        name: MCD y MCM
-        order: 80
-      polinomios:
-        name: Polinomios
-        order: 60
+      expresiones_algebraicas:
+        name: Expresiones algebraicas
+        order: 230
     aliases:
     - Álgebra UNI
     - Algebra
   aritmetica:
     name: Aritmética
     topics:
-      numeracion:
-        name: Numeración
-        order: 20
-      numeros_racionales:
-        name: Números racionales
-        order: 70
-      potenciacion_y_radicacion:
-        name: Potenciación y radicación
-        order: 90
-      divisibilidad:
-        name: Divisibilidad
-        order: 50
       razones_y_proporciones:
         name: Razones y proporciones
-        order: 110
-      mcd_mcm:
-        name: MCD y MCM
-        order: 60
-      conjuntos:
-        name: Conjuntos
         order: 10
-      interes:
-        name: Interés
-        order: 150
-        subtopics:
-          interes_simple:
-            name: Interés simple
-          interes_compuesto:
-            name: Interés compuesto
-          descuento:
-            name: Descuento
-      promedios:
-        name: Promedios
-        order: 140
-      numeros:
-        name: Números
-        order: 30
-        subtopics:
-          numeros_enteros:
-            name: Números enteros
-          numeros_decimales:
-            name: Números decimales
-          numeros_fraccionarios:
-            name: Números fraccionarios
-          numeros_primos:
-            name: Números primos
-          numeros_compuestos:
-            name: Números compuestos
-      porcentajes:
-        name: Porcentajes
-        order: 130
-      mezcla:
-        name: Mezcla
-        order: 160
-        subtopics:
-          aleacion:
-            name: Aleación
-      analisis_combinatorio:
-        name: Análisis combinatorio
-        order: 170
-      estadistica:
-        name: Estadística
-        order: 190
-      radicacion:
-        name: Radicación
-        order: 100
-      operaciones_con_numeros:
-        name: Operaciones con números
-        order: 40
-        subtopics:
-          suma_y_resta:
-            name: Suma y resta
-          multiplicacion_y_division:
-            name: Multiplicación y división
-      fracciones:
-        name: Fracciones
-        order: 80
       magnitudes_proporcionales:
         name: Magnitudes proporcionales
-        order: 120
+        order: 20
         subtopics:
           razones_y_proporciones:
             name: Razones y proporciones
@@ -1569,9 +1495,83 @@ courses:
             name: Inversamente proporcionales
           regla_de_tres:
             name: Regla de tres
+      porcentajes:
+        name: Porcentajes
+        order: 30
+      mezcla:
+        name: Mezcla
+        order: 40
+        subtopics:
+          aleacion:
+            name: Aleación
+      interes:
+        name: Interés
+        order: 50
+        subtopics:
+          interes_simple:
+            name: Interés simple
+          interes_compuesto:
+            name: Interés compuesto
+          descuento:
+            name: Descuento
+      estadistica:
+        name: Estadística
+        order: 60
+      promedios:
+        name: Promedios
+        order: 70
+      conjuntos:
+        name: Conjuntos
+        order: 80
+      analisis_combinatorio:
+        name: Análisis combinatorio
+        order: 90
       probabilidad:
         name: Probabilidad
+        order: 100
+      numeracion:
+        name: Numeración
+        order: 110
+      operaciones_con_numeros:
+        name: Operaciones con números
+        order: 120
+        subtopics:
+          suma_y_resta:
+            name: Suma y resta
+          multiplicacion_y_division:
+            name: Multiplicación y división
+      divisibilidad:
+        name: Divisibilidad
+        order: 130
+      numeros:
+        name: Números
+        order: 140
+        subtopics:
+          numeros_enteros:
+            name: Números enteros
+          numeros_decimales:
+            name: Números decimales
+          numeros_fraccionarios:
+            name: Números fraccionarios
+          numeros_primos:
+            name: Números primos
+          numeros_compuestos:
+            name: Números compuestos
+      mcd_mcm:
+        name: MCD y MCM
+        order: 150
+      potenciacion_y_radicacion:
+        name: Potenciación y radicación
+        order: 160
+      radicacion:
+        name: Radicación
+        order: 170
+      numeros_racionales:
+        name: Números racionales
         order: 180
+      fracciones:
+        name: Fracciones
+        order: 190
     aliases:
     - Aritmética UNI
     - Aritmetica
