@@ -91,13 +91,13 @@
 
 ## T007 - Tests De Settings Y Seguridad De Configuracion
 
-- [ ] Agregar test que settings leen `ADMILAB_TELEGRAM_BOT_TOKEN`.
-- [ ] Agregar test que settings leen `ADMILAB_API_BASE_URL`.
-- [ ] Agregar test que settings leen `ADMILAB_API_SERVICE_TOKEN`.
-- [ ] Agregar test que falta de token Telegram falla al iniciar bot real.
-- [ ] Agregar test que falta de token de servicio falla para cliente real.
-- [ ] Agregar test que representacion de settings no imprime tokens completos.
-- [ ] Agregar test que timeout tiene valor por defecto razonable.
+- [x] Agregar test que settings leen `ADMILAB_TELEGRAM_BOT_TOKEN`.
+- [x] Agregar test que settings leen `ADMILAB_API_BASE_URL`.
+- [x] Agregar test que settings leen `ADMILAB_API_SERVICE_TOKEN`.
+- [x] Agregar test que falta de token Telegram falla al iniciar bot real.
+- [x] Agregar test que falta de token de servicio falla para cliente real.
+- [x] Agregar test que representacion de settings no imprime tokens completos.
+- [x] Agregar test que timeout tiene valor por defecto razonable.
 
 ## T008 - Implementar Settings Del Bot
 
