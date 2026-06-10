@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+import uuid
 from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -10,6 +11,19 @@ from typing import Any
 DEFAULT_PUBLIC_DB_PATH = Path("data/public/admilab_public.sqlite")
 PUBLIC_DB_SCHEMA_VERSION = 1
 INITIAL_CREDIT_GRANT = 7
+
+
+class CreditError(ValueError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "code": self.code,
+            "message": self.message,
+        }
 
 
 @dataclass
@@ -152,6 +166,149 @@ def get_credit_balance(
     }
 
 
+def reserve_credit(
+    user_id: int,
+    *,
+    generation_id: str,
+    amount: int = 1,
+    db_path: str | Path = DEFAULT_PUBLIC_DB_PATH,
+) -> dict[str, Any]:
+    user_id_value = _positive_int(user_id, "user_id")
+    amount_value = _positive_int(amount, "amount")
+    generation_id_text = _required_text(generation_id, "generation_id")
+    reservation_id = f"res_{uuid.uuid4().hex}"
+    initialize_public_database(db_path)
+
+    now = _utc_now()
+    with closing(sqlite3.connect(db_path)) as connection:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("BEGIN IMMEDIATE")
+        if _user_row_by_id(connection, user_id_value) is None:
+            raise CreditError("user_not_found", f"user_id {user_id_value} does not exist")
+        balance = _ledger_balance(connection, user_id_value)
+        if balance < amount_value:
+            raise CreditError(
+                "insufficient_credits",
+                f"user_id {user_id_value} has {balance} credits available",
+            )
+        balance_after = balance - amount_value
+        ledger_id = _insert_ledger_entry(
+            connection,
+            user_id=user_id_value,
+            event_type="reserve",
+            amount=-amount_value,
+            balance_after=balance_after,
+            generation_id=generation_id_text,
+            reservation_id=reservation_id,
+            notes="credit reserved for generation",
+            created_at=now,
+        )
+        connection.commit()
+
+    return {
+        "reservation_id": reservation_id,
+        "ledger_id": ledger_id,
+        "user_id": user_id_value,
+        "generation_id": generation_id_text,
+        "amount": amount_value,
+        "balance_after": balance_after,
+    }
+
+
+def finalize_credit_reservation(
+    reservation_id: str,
+    *,
+    db_path: str | Path = DEFAULT_PUBLIC_DB_PATH,
+) -> dict[str, Any]:
+    reservation_id_text = _required_text(reservation_id, "reservation_id")
+    initialize_public_database(db_path)
+
+    now = _utc_now()
+    with closing(sqlite3.connect(db_path)) as connection:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("BEGIN IMMEDIATE")
+        reserve = _reservation_row(connection, reservation_id_text)
+        if reserve is None:
+            raise CreditError(
+                "reservation_not_found",
+                f"reservation {reservation_id_text} does not exist",
+            )
+        terminal = _terminal_reservation_row(connection, reservation_id_text)
+        if terminal is not None:
+            if terminal["event_type"] == "consume":
+                connection.commit()
+                return _reservation_event_payload(terminal)
+            raise CreditError(
+                "reservation_refunded",
+                f"reservation {reservation_id_text} was already refunded",
+            )
+
+        ledger_id = _insert_ledger_entry(
+            connection,
+            user_id=int(reserve["user_id"]),
+            event_type="consume",
+            amount=0,
+            balance_after=int(reserve["balance_after"]),
+            generation_id=reserve["generation_id"],
+            reservation_id=reservation_id_text,
+            notes="credit reservation consumed",
+            created_at=now,
+        )
+        row = _ledger_row_by_id(connection, ledger_id)
+        connection.commit()
+    return _reservation_event_payload(row)
+
+
+def refund_credit_reservation(
+    reservation_id: str,
+    *,
+    db_path: str | Path = DEFAULT_PUBLIC_DB_PATH,
+) -> dict[str, Any]:
+    reservation_id_text = _required_text(reservation_id, "reservation_id")
+    initialize_public_database(db_path)
+
+    now = _utc_now()
+    with closing(sqlite3.connect(db_path)) as connection:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("BEGIN IMMEDIATE")
+        reserve = _reservation_row(connection, reservation_id_text)
+        if reserve is None:
+            raise CreditError(
+                "reservation_not_found",
+                f"reservation {reservation_id_text} does not exist",
+            )
+        terminal = _terminal_reservation_row(connection, reservation_id_text)
+        if terminal is not None:
+            if terminal["event_type"] == "refund":
+                connection.commit()
+                return _reservation_event_payload(terminal)
+            raise CreditError(
+                "reservation_consumed",
+                f"reservation {reservation_id_text} was already consumed",
+            )
+
+        balance_after = _ledger_balance(connection, int(reserve["user_id"])) + abs(
+            int(reserve["amount"])
+        )
+        ledger_id = _insert_ledger_entry(
+            connection,
+            user_id=int(reserve["user_id"]),
+            event_type="refund",
+            amount=abs(int(reserve["amount"])),
+            balance_after=balance_after,
+            generation_id=reserve["generation_id"],
+            reservation_id=reservation_id_text,
+            notes="credit reservation refunded",
+            created_at=now,
+        )
+        row = _ledger_row_by_id(connection, ledger_id)
+        connection.commit()
+    return _reservation_event_payload(row)
+
+
 def _create_schema(connection: sqlite3.Connection) -> None:
     connection.executescript(
         """
@@ -273,6 +430,65 @@ def _ledger_balance(connection: sqlite3.Connection, user_id: int) -> int:
     if row is None:
         return 0
     return int(row["balance_after"])
+
+
+def _reservation_row(
+    connection: sqlite3.Connection,
+    reservation_id: str,
+) -> sqlite3.Row | None:
+    return connection.execute(
+        """
+        SELECT *
+        FROM credit_ledger
+        WHERE reservation_id = ? AND event_type = 'reserve'
+        ORDER BY id ASC
+        LIMIT 1
+        """,
+        (reservation_id,),
+    ).fetchone()
+
+
+def _terminal_reservation_row(
+    connection: sqlite3.Connection,
+    reservation_id: str,
+) -> sqlite3.Row | None:
+    return connection.execute(
+        """
+        SELECT *
+        FROM credit_ledger
+        WHERE reservation_id = ? AND event_type IN ('consume', 'refund')
+        ORDER BY id ASC
+        LIMIT 1
+        """,
+        (reservation_id,),
+    ).fetchone()
+
+
+def _ledger_row_by_id(
+    connection: sqlite3.Connection,
+    ledger_id: int,
+) -> sqlite3.Row:
+    row = connection.execute(
+        "SELECT * FROM credit_ledger WHERE id = ?",
+        (ledger_id,),
+    ).fetchone()
+    if row is None:
+        raise CreditError("ledger_not_found", f"ledger id {ledger_id} does not exist")
+    return row
+
+
+def _reservation_event_payload(row: sqlite3.Row | None) -> dict[str, Any]:
+    if row is None:
+        raise CreditError("ledger_not_found", "ledger event does not exist")
+    return {
+        "ledger_id": int(row["id"]),
+        "user_id": int(row["user_id"]),
+        "event_type": str(row["event_type"]),
+        "amount": int(row["amount"]),
+        "balance_after": int(row["balance_after"]),
+        "generation_id": row["generation_id"],
+        "reservation_id": row["reservation_id"],
+    }
 
 
 def _public_user_from_row(row: sqlite3.Row | None) -> dict[str, Any]:
