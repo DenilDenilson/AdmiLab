@@ -2,19 +2,19 @@
 
 ## T001 - Preparacion
 
-- [ ] Confirmar rama `007-telegram-bot`.
-- [ ] Leer `AGENTS.md`.
-- [ ] Leer `docs/specs/005-admilab-api/spec.md`.
-- [ ] Leer `docs/specs/005-admilab-api/plan.md`.
-- [ ] Leer `docs/specs/005-admilab-api/tasks.md`.
-- [ ] Leer `docs/specs/006-admilab-landing-page/spec.md`.
-- [ ] Leer `docs/specs/006-admilab-landing-page/plan.md`.
-- [ ] Confirmar endpoints actuales de preview, usuarios, creditos, generacion y
+- [x] Confirmar rama `007-telegram-bot`.
+- [x] Leer `AGENTS.md`.
+- [x] Leer `docs/specs/005-admilab-api/spec.md`.
+- [x] Leer `docs/specs/005-admilab-api/plan.md`.
+- [x] Leer `docs/specs/005-admilab-api/tasks.md`.
+- [x] Leer `docs/specs/006-admilab-landing-page/spec.md`.
+- [x] Leer `docs/specs/006-admilab-landing-page/plan.md`.
+- [x] Confirmar endpoints actuales de preview, usuarios, creditos, generacion y
   descarga de PDFs.
-- [ ] Confirmar uso de `python-telegram-bot` como dependencia del bot.
-- [ ] Confirmar que el MVP usa polling local y no webhook publico.
-- [ ] Confirmar que el codigo AD2 no es cupon ni validacion de pago.
-- [ ] Confirmar que esta spec no implementa pagos reales, admin, dashboard,
+- [x] Confirmar uso de `python-telegram-bot` como dependencia del bot.
+- [x] Confirmar que el MVP usa polling local y no webhook publico.
+- [x] Confirmar que el codigo AD2 no es cupon ni validacion de pago.
+- [x] Confirmar que esta spec no implementa pagos reales, admin, dashboard,
   landing, Callao ni B2B.
 
 ## T002 - Definir Contratos Internos Del Bot
