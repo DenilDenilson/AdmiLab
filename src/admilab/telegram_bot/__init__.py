@@ -12,6 +12,7 @@ from admilab.telegram_bot.errors import (
     PdfDownloadFailedError,
     PendingGenerationError,
 )
+from admilab.telegram_bot.handlers import TelegramBotHandlers
 from admilab.telegram_bot.models import (
     BotCommand,
     CreditSummary,
@@ -74,6 +75,7 @@ __all__ = [
     "PreviewSummary",
     "TelegramUserIdentity",
     "TelegramBotSettings",
+    "TelegramBotHandlers",
     "api_error_message",
     "build_api_error_message",
     "build_confirmation_message",

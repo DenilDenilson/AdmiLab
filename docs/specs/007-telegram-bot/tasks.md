@@ -154,15 +154,15 @@
 
 ## T012 - Implementar Handlers Basicos
 
-- [ ] Crear `src/admilab/telegram_bot/handlers.py`.
-- [ ] Implementar handler `/start`.
-- [ ] Implementar handler `/help`.
-- [ ] Implementar handler `/credits`.
-- [ ] Implementar handler `/cancel`.
-- [ ] Implementar handler de comando desconocido.
-- [ ] Conectar handlers con mensajes y cliente de API.
-- [ ] Evitar consumo de credito en comandos basicos.
-- [ ] Ejecutar tests de handlers basicos.
+- [x] Crear `src/admilab/telegram_bot/handlers.py`.
+- [x] Implementar handler `/start`.
+- [x] Implementar handler `/help`.
+- [x] Implementar handler `/credits`.
+- [x] Implementar handler `/cancel`.
+- [x] Implementar handler de comando desconocido.
+- [x] Conectar handlers con mensajes y cliente de API.
+- [x] Evitar consumo de credito en comandos basicos.
+- [x] Ejecutar tests de handlers basicos.
 
 ## T013 - Tests De Preview Y Creditos
 
