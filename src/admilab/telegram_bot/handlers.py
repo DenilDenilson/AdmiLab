@@ -4,13 +4,19 @@ from __future__ import annotations
 
 import re
 from collections.abc import MutableMapping
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from admilab.telegram_bot.errors import ApiClientError, BotDomainError
+from admilab.telegram_bot.errors import (
+    ApiClientError,
+    BotDomainError,
+    PendingGenerationError,
+)
 from admilab.telegram_bot.messages import (
     build_api_error_message,
     build_confirmation_message,
     build_credits_message,
+    build_generation_in_progress_message,
     build_help_message,
     build_insufficient_credits_message,
     build_invalid_code_message,
@@ -24,9 +30,30 @@ from admilab.telegram_bot.models import (
     TelegramUserIdentity,
 )
 from admilab.telegram_bot.parser import normalize_academic_code, parse_user_input
+from admilab.telegram_bot.state import PendingGenerationStore
 
 
 _SAFE_COMMAND_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,31}$")
+CONFIRM_CALLBACK_DATA = "confirm_generation"
+CANCEL_CALLBACK_DATA = "cancel_generation"
+_CONFIRM_CALLBACK_ALIASES = frozenset(
+    {
+        CONFIRM_CALLBACK_DATA,
+        "confirm",
+        "confirmar",
+        "admilab:confirm",
+        "admilab:confirm_generation",
+    }
+)
+_CANCEL_CALLBACK_ALIASES = frozenset(
+    {
+        CANCEL_CALLBACK_DATA,
+        "cancel",
+        "cancelar",
+        "admilab:cancel",
+        "admilab:cancel_generation",
+    }
+)
 
 
 class _BasicApiClient(Protocol):
@@ -55,7 +82,9 @@ class TelegramBotHandlers:
         pending_store: MutableMapping[int, object] | None = None,
     ) -> None:
         self.api_client = api_client
-        self.pending_store = pending_store if pending_store is not None else {}
+        self.pending_store = (
+            pending_store if pending_store is not None else PendingGenerationStore()
+        )
 
     def handle_start(self, identity: TelegramUserIdentity | None = None) -> str:
         """Return the welcome text without spending or checking credits."""
@@ -134,7 +163,7 @@ class TelegramBotHandlers:
                 ]
             )
 
-        self.pending_store[identity.chat_id] = pending
+        self._put_pending(pending)
         return "\n\n".join(
             [
                 preview_message,
@@ -142,16 +171,103 @@ class TelegramBotHandlers:
             ]
         )
 
+    def handle_callback(self, chat_id: int, callback_data: str | None) -> str:
+        """Handle a Telegram callback payload without Telegram SDK coupling."""
+
+        normalized_callback = (callback_data or "").strip().lower()
+        if normalized_callback in _CONFIRM_CALLBACK_ALIASES:
+            return self.handle_confirm(chat_id)
+        if normalized_callback in _CANCEL_CALLBACK_ALIASES:
+            return self.handle_cancel(chat_id)
+        return "No reconozco esa accion. Usa /help para ver los comandos disponibles."
+
+    def handle_confirm_callback(self, chat_id: int) -> str:
+        """Compatibility wrapper for explicit confirmation callbacks."""
+
+        return self.handle_confirm(chat_id)
+
+    def handle_cancel_callback(self, chat_id: int) -> str:
+        """Compatibility wrapper for explicit cancellation callbacks."""
+
+        return self.handle_cancel(chat_id)
+
+    def handle_confirm(self, chat_id: int) -> str:
+        """Consume pending confirmation and prepare generation once."""
+
+        pending_status, pending = self._claim_pending_status(chat_id)
+        if pending_status == "expired":
+            return (
+                "La confirmacion pendiente expiro. "
+                "Pega tu codigo AD2 otra vez para ver un resumen actualizado."
+            )
+        if pending is None:
+            return build_api_error_message(
+                PendingGenerationError(
+                    "missing or expired pending generation",
+                    code="pending_generation_missing",
+                )
+            )
+        if not pending.credits.can_generate:
+            return build_insufficient_credits_message(pending.credits)
+
+        generate_from_code = getattr(self.api_client, "generate_from_code", None)
+        if callable(generate_from_code):
+            try:
+                generate_from_code(
+                    api_user_id=pending.api_user_id,
+                    code=pending.normalized_code,
+                )
+            except BotDomainError as error:
+                return build_api_error_message(error, pending.credits)
+
+        return build_generation_in_progress_message()
+
     def handle_cancel(self, chat_id: int) -> str:
         """Clear a pending confirmation for the chat when one exists."""
 
-        if chat_id in self.pending_store:
-            del self.pending_store[chat_id]
+        if self._discard_pending(chat_id):
             return (
                 "Listo, cancele la confirmacion pendiente. "
                 "No se genero ningun PDF ni se consumio credito."
             )
         return "No tengo una confirmacion pendiente para cancelar."
+
+    def _put_pending(self, pending: PendingGeneration) -> None:
+        put = getattr(self.pending_store, "put", None)
+        if callable(put):
+            put(pending)
+            return
+        self.pending_store[pending.chat_id] = pending
+
+    def _claim_pending_status(self, chat_id: int) -> tuple[str, PendingGeneration | None]:
+        claim_status = getattr(self.pending_store, "claim_status", None)
+        if callable(claim_status):
+            status, pending = claim_status(chat_id)
+            if status == "expired":
+                return "expired", None
+            if isinstance(pending, PendingGeneration):
+                return "claimed", pending
+            return "missing", None
+
+        claim = getattr(self.pending_store, "claim", None)
+        if callable(claim):
+            pending = claim(chat_id)
+            if isinstance(pending, PendingGeneration):
+                return "claimed", pending
+            return "missing", None
+
+        pending = self.pending_store.pop(chat_id, None)
+        if not isinstance(pending, PendingGeneration):
+            return "missing", None
+        if _pending_has_expired(pending):
+            return "expired", None
+        return "claimed", pending
+
+    def _discard_pending(self, chat_id: int) -> bool:
+        discard = getattr(self.pending_store, "discard", None)
+        if callable(discard):
+            return bool(discard(chat_id))
+        return self.pending_store.pop(chat_id, None) is not None
 
     def handle_unknown_command(self, command: str | None) -> str:
         """Return a safe response for unsupported slash commands."""
@@ -170,6 +286,25 @@ def _api_user_id(user: dict[str, Any]) -> int | str:
     return user_id
 
 
+def _pending_has_expired(pending: PendingGeneration) -> bool:
+    expires_at = _parse_datetime(pending.expires_at)
+    return expires_at is not None and datetime.now(UTC) >= expires_at
+
+
+def _parse_datetime(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=UTC)
+    return parsed
+
+
 __all__ = [
+    "CANCEL_CALLBACK_DATA",
+    "CONFIRM_CALLBACK_DATA",
     "TelegramBotHandlers",
 ]

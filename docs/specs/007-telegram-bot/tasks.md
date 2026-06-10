@@ -204,15 +204,15 @@
 
 ## T016 - Implementar Confirmacion Y Estado Pendiente
 
-- [ ] Crear `src/admilab/telegram_bot/state.py`.
-- [ ] Implementar almacenamiento simple de generacion pendiente.
-- [ ] Implementar expiracion opcional de pending state.
-- [ ] Implementar callback de confirmacion.
-- [ ] Implementar callback de cancelacion.
-- [ ] Bloquear o ignorar doble confirmacion.
-- [ ] Limpiar estado al cancelar.
-- [ ] Limpiar estado despues de entrega exitosa.
-- [ ] Ejecutar tests de confirmacion.
+- [x] Crear `src/admilab/telegram_bot/state.py`.
+- [x] Implementar almacenamiento simple de generacion pendiente.
+- [x] Implementar expiracion opcional de pending state.
+- [x] Implementar callback de confirmacion.
+- [x] Implementar callback de cancelacion.
+- [x] Bloquear o ignorar doble confirmacion.
+- [x] Limpiar estado al cancelar.
+- [x] Limpiar estado despues de entrega exitosa.
+- [x] Ejecutar tests de confirmacion.
 
 ## T017 - Tests De Generacion Exitosa
 

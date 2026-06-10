@@ -12,7 +12,11 @@ from admilab.telegram_bot.errors import (
     PdfDownloadFailedError,
     PendingGenerationError,
 )
-from admilab.telegram_bot.handlers import TelegramBotHandlers
+from admilab.telegram_bot.handlers import (
+    CANCEL_CALLBACK_DATA,
+    CONFIRM_CALLBACK_DATA,
+    TelegramBotHandlers,
+)
 from admilab.telegram_bot.models import (
     BotCommand,
     CreditSummary,
@@ -52,6 +56,7 @@ from admilab.telegram_bot.settings import (
     TelegramBotSettings,
     load_telegram_bot_settings,
 )
+from admilab.telegram_bot.state import PendingGenerationStore
 
 __all__ = [
     "AdmiLabApiClient",
@@ -59,7 +64,9 @@ __all__ = [
     "BotCommand",
     "BotConfigurationError",
     "BotDomainError",
+    "CANCEL_CALLBACK_DATA",
     "CodePreviewUnavailableError",
+    "CONFIRM_CALLBACK_DATA",
     "CreditSummary",
     "DownloadedPdf",
     "GenerationFailedError",
@@ -71,6 +78,7 @@ __all__ = [
     "PdfDownloadFailedError",
     "PendingGeneration",
     "PendingGenerationError",
+    "PendingGenerationStore",
     "PreviewCourseSelection",
     "PreviewSummary",
     "TelegramUserIdentity",
