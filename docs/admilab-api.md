@@ -186,11 +186,18 @@ POST /api/feedback
 
 ## Codigo Academico
 
-Formato visible:
+Formatos visibles:
 
 ```txt
 AD-<payload>-<checksum>
+AD2-<payload>-<checksum>
 ```
+
+`AD` es el formato v1 heredado y sigue decodificandose.
+
+`AD2` es el formato compacto emitido por defecto por `POST /api/codes/encode`.
+Usa indices del catalogo publico y un bitset para temas especificos, por eso es
+mucho mas corto para copiarlo o enviarlo por Telegram.
 
 El codigo representa solo seleccion academica:
 
