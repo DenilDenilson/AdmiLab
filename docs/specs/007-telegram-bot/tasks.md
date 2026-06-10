@@ -269,15 +269,15 @@
 
 ## T021 - Tests De Seguridad Y Anti-Exposicion
 
-- [ ] Agregar test que mensajes no contienen `ADMILAB_TELEGRAM_BOT_TOKEN`.
-- [ ] Agregar test que mensajes no contienen `ADMILAB_API_SERVICE_TOKEN`.
-- [ ] Agregar test que logs sanitizados no contienen tokens.
-- [ ] Agregar test que errores no contienen rutas internas de PDFs.
-- [ ] Agregar test que filenames enviados no usan paths internos.
-- [ ] Agregar test que el bot no acepta IDs exactos de preguntas.
-- [ ] Agregar test que el bot no expone preguntas individuales.
-- [ ] Agregar test que el bot no muestra respuestas crudas completas de API.
-- [ ] Agregar test que el bot no permite descarga masiva.
+- [x] Agregar test que mensajes no contienen `ADMILAB_TELEGRAM_BOT_TOKEN`.
+- [x] Agregar test que mensajes no contienen `ADMILAB_API_SERVICE_TOKEN`.
+- [x] Agregar test que logs sanitizados no contienen tokens.
+- [x] Agregar test que errores no contienen rutas internas de PDFs.
+- [x] Agregar test que filenames enviados no usan paths internos.
+- [x] Agregar test que el bot no acepta IDs exactos de preguntas.
+- [x] Agregar test que el bot no expone preguntas individuales.
+- [x] Agregar test que el bot no muestra respuestas crudas completas de API.
+- [x] Agregar test que el bot no permite descarga masiva.
 
 ## T022 - Ajustes De Seguridad Y Anti-Exposicion
 
