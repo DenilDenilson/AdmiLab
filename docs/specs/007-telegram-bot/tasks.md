@@ -179,18 +179,18 @@
 
 ## T014 - Implementar Flujo De Preview Y Creditos
 
-- [ ] Implementar handler de texto para posible codigo AD2.
-- [ ] Normalizar codigo con parser.
-- [ ] Rechazar codigo claramente invalido antes de API.
-- [ ] Llamar preview de API.
-- [ ] Crear o recuperar usuario Telegram.
-- [ ] Consultar creditos.
-- [ ] Construir estado pendiente.
-- [ ] Mostrar resumen academico.
-- [ ] Mostrar saldo y costo de 1 credito.
-- [ ] Mostrar confirmacion si saldo es suficiente.
-- [ ] Mostrar mensaje de creditos insuficientes si saldo menor a 1.
-- [ ] Ejecutar tests de preview y creditos.
+- [x] Implementar handler de texto para posible codigo AD2.
+- [x] Normalizar codigo con parser.
+- [x] Rechazar codigo claramente invalido antes de API.
+- [x] Llamar preview de API.
+- [x] Crear o recuperar usuario Telegram.
+- [x] Consultar creditos.
+- [x] Construir estado pendiente.
+- [x] Mostrar resumen academico.
+- [x] Mostrar saldo y costo de 1 credito.
+- [x] Mostrar confirmacion si saldo es suficiente.
+- [x] Mostrar mensaje de creditos insuficientes si saldo menor a 1.
+- [x] Ejecutar tests de preview y creditos.
 
 ## T015 - Tests De Confirmacion
 

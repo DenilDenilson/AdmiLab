@@ -9,11 +9,21 @@ from typing import Any, Protocol
 from admilab.telegram_bot.errors import ApiClientError, BotDomainError
 from admilab.telegram_bot.messages import (
     build_api_error_message,
+    build_confirmation_message,
     build_credits_message,
     build_help_message,
+    build_insufficient_credits_message,
+    build_invalid_code_message,
+    build_preview_summary_message,
     build_start_message,
 )
-from admilab.telegram_bot.models import CreditSummary, TelegramUserIdentity
+from admilab.telegram_bot.models import (
+    CreditSummary,
+    PendingGeneration,
+    PreviewSummary,
+    TelegramUserIdentity,
+)
+from admilab.telegram_bot.parser import normalize_academic_code, parse_user_input
 
 
 _SAFE_COMMAND_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,31}$")
@@ -31,6 +41,9 @@ class _BasicApiClient(Protocol):
 
     def get_credits(self, user_id: int | str) -> CreditSummary:
         """Return the public credit summary for an API user."""
+
+    def preview_code(self, code: str) -> PreviewSummary:
+        """Return the academic preview for a normalized AD2 code."""
 
 
 class TelegramBotHandlers:
@@ -64,6 +77,70 @@ class TelegramBotHandlers:
         except BotDomainError as error:
             return build_api_error_message(error)
         return build_credits_message(credits)
+
+    def handle_text(self, identity: TelegramUserIdentity, text: str | None) -> str:
+        """Handle a raw Telegram text message without Telegram SDK coupling."""
+
+        parsed = parse_user_input(text)
+        if parsed.kind == "academic_code" and parsed.normalized_code is not None:
+            return self.handle_academic_code(identity, parsed.normalized_code)
+        if parsed.kind == "known_command":
+            if parsed.command == "start":
+                return self.handle_start(identity)
+            if parsed.command == "help":
+                return self.handle_help()
+            if parsed.command == "credits":
+                return self.handle_credits(identity)
+            if parsed.command == "cancel":
+                return self.handle_cancel(identity.chat_id)
+        if parsed.kind == "unknown_command":
+            return self.handle_unknown_command(parsed.command)
+        return build_invalid_code_message()
+
+    def handle_academic_code(
+        self,
+        identity: TelegramUserIdentity,
+        code: str,
+    ) -> str:
+        """Preview a normalized AD2 code and prepare an explicit confirmation."""
+
+        normalized_code = normalize_academic_code(code)
+        if normalized_code is None:
+            return build_invalid_code_message()
+
+        try:
+            preview = self.api_client.preview_code(normalized_code)
+            user = self.api_client.create_or_get_telegram_user(identity)
+            api_user_id = _api_user_id(user)
+            credits = self.api_client.get_credits(api_user_id)
+        except BotDomainError as error:
+            return build_api_error_message(error)
+
+        pending = PendingGeneration(
+            chat_id=identity.chat_id,
+            telegram_user_id=identity.telegram_user_id,
+            api_user_id=str(api_user_id),
+            normalized_code=normalized_code,
+            preview=preview,
+            credits=credits,
+        )
+        preview_message = build_preview_summary_message(preview, credits)
+        if not credits.can_generate:
+            self.pending_store.pop(identity.chat_id, None)
+            return "\n\n".join(
+                [
+                    preview_message,
+                    build_insufficient_credits_message(credits),
+                ]
+            )
+
+        self.pending_store[identity.chat_id] = pending
+        return "\n\n".join(
+            [
+                preview_message,
+                build_confirmation_message(preview, credits),
+            ]
+        )
 
     def handle_cancel(self, chat_id: int) -> str:
         """Clear a pending confirmation for the chat when one exists."""
