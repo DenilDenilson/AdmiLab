@@ -20,7 +20,8 @@ class PublicCodeContractTests(unittest.TestCase):
 
         self.assertRegex(CODE_ALPHABET, r"^[A-Z2-9]+$")
         self.assertEqual(len(set(CODE_ALPHABET)), len(CODE_ALPHABET))
-        for confusing in ["0", "1", "I", "L", "O"]:
+        self.assertEqual(32, len(CODE_ALPHABET))
+        for confusing in ["0", "1", "I", "L"]:
             self.assertNotIn(confusing, CODE_ALPHABET)
 
     def test_contract_supports_required_selection_modes(self) -> None:

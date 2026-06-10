@@ -20,7 +20,7 @@ Codes use uppercase letters, digits `2-9`, and hyphen separators. The payload
 alphabet avoids visually confusing characters when practical:
 
 ```txt
-ABCDEFGHJKMNPQRSTUVWXYZ23456789
+ABCDEFGHJKMNOPQRSTUVWXYZ23456789
 ```
 
 The code should not require lowercase input. Decoding may normalize lowercase to
