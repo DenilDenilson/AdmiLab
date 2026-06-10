@@ -242,17 +242,17 @@
 
 ## T019 - Tests De Errores De API
 
-- [ ] Agregar test de preview con codigo invalido por checksum.
-- [ ] Agregar test de preview con version no soportada.
-- [ ] Agregar test de preview con API caida.
-- [ ] Agregar test de creacion de usuario fallida.
-- [ ] Agregar test de consulta de creditos fallida.
-- [ ] Agregar test de creditos insuficientes.
-- [ ] Agregar test de generacion fallida.
-- [ ] Agregar test de PDF principal no disponible.
-- [ ] Agregar test de PDF de claves no disponible.
-- [ ] Agregar test de timeout durante generacion.
-- [ ] Agregar test que cada error vuelve a un estado seguro.
+- [x] Agregar test de preview con codigo invalido por checksum.
+- [x] Agregar test de preview con version no soportada.
+- [x] Agregar test de preview con API caida.
+- [x] Agregar test de creacion de usuario fallida.
+- [x] Agregar test de consulta de creditos fallida.
+- [x] Agregar test de creditos insuficientes.
+- [x] Agregar test de generacion fallida.
+- [x] Agregar test de PDF principal no disponible.
+- [x] Agregar test de PDF de claves no disponible.
+- [x] Agregar test de timeout durante generacion.
+- [x] Agregar test que cada error vuelve a un estado seguro.
 
 ## T020 - Implementar Manejo De Errores De API
 
