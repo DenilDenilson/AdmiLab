@@ -166,16 +166,16 @@
 
 ## T013 - Tests De Preview Y Creditos
 
-- [ ] Agregar test que un codigo AD2 valido llama preview.
-- [ ] Agregar test que preview muestra universidad.
-- [ ] Agregar test que preview muestra examen o perfil.
-- [ ] Agregar test que preview muestra cursos y seleccion academica.
-- [ ] Agregar test que preview muestra warnings si la API los devuelve.
-- [ ] Agregar test que despues de preview crea o recupera usuario Telegram.
-- [ ] Agregar test que despues de preview consulta creditos.
-- [ ] Agregar test que saldo suficiente muestra boton de confirmacion.
-- [ ] Agregar test que creditos insuficientes no muestra generacion disponible.
-- [ ] Agregar test que preview no llama generacion.
+- [x] Agregar test que un codigo AD2 valido llama preview.
+- [x] Agregar test que preview muestra universidad.
+- [x] Agregar test que preview muestra examen o perfil.
+- [x] Agregar test que preview muestra cursos y seleccion academica.
+- [x] Agregar test que preview muestra warnings si la API los devuelve.
+- [x] Agregar test que despues de preview crea o recupera usuario Telegram.
+- [x] Agregar test que despues de preview consulta creditos.
+- [x] Agregar test que saldo suficiente muestra boton de confirmacion.
+- [x] Agregar test que creditos insuficientes no muestra generacion disponible.
+- [x] Agregar test que preview no llama generacion.
 
 ## T014 - Implementar Flujo De Preview Y Creditos
 
