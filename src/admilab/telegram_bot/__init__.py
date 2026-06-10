@@ -23,6 +23,7 @@ from admilab.telegram_bot.models import (
     PreviewSummary,
     TelegramUserIdentity,
 )
+from admilab.telegram_bot.parser import normalize_academic_code, parse_user_input
 
 __all__ = [
     "ApiClientError",
@@ -44,4 +45,6 @@ __all__ = [
     "PreviewCourseSelection",
     "PreviewSummary",
     "TelegramUserIdentity",
+    "normalize_academic_code",
+    "parse_user_input",
 ]

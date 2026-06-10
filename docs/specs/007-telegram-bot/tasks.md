@@ -46,14 +46,14 @@
 
 ## T004 - Implementar Parser De Comandos Y Codigo AD2
 
-- [ ] Crear `src/admilab/telegram_bot/parser.py`.
-- [ ] Implementar parseo de comandos conocidos.
-- [ ] Implementar deteccion de comando desconocido.
-- [ ] Implementar normalizacion segura de codigo AD2.
-- [ ] Implementar rechazo de entradas claramente invalidas.
-- [ ] Mantener validacion real de checksum delegada a API.
-- [ ] Evitar aceptar paths, URLs internas o IDs exactos de preguntas.
-- [ ] Ejecutar tests de parser.
+- [x] Crear `src/admilab/telegram_bot/parser.py`.
+- [x] Implementar parseo de comandos conocidos.
+- [x] Implementar deteccion de comando desconocido.
+- [x] Implementar normalizacion segura de codigo AD2.
+- [x] Implementar rechazo de entradas claramente invalidas.
+- [x] Mantener validacion real de checksum delegada a API.
+- [x] Evitar aceptar paths, URLs internas o IDs exactos de preguntas.
+- [x] Ejecutar tests de parser.
 
 ## T005 - Tests De Mensajes Publicos
 
