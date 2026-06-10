@@ -369,6 +369,23 @@ def _create_schema(connection: sqlite3.Connection) -> None:
 
         CREATE INDEX IF NOT EXISTS idx_public_generations_generation_id
             ON public_generations (generation_id);
+
+        CREATE TABLE IF NOT EXISTS public_feedback (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
+            generation_id TEXT,
+            public_code TEXT,
+            category TEXT,
+            message TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES public_users(id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_public_feedback_generation
+            ON public_feedback (generation_id);
+
+        CREATE INDEX IF NOT EXISTS idx_public_feedback_user
+            ON public_feedback (user_id, id);
         """
     )
 

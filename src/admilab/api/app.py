@@ -10,6 +10,7 @@ from admilab.public_codes.preview import (
     build_public_code_preview,
     encode_public_selection_request,
 )
+from admilab.public_feedback import record_public_feedback
 from admilab.public_generations import (
     generate_public_exam_from_code,
     resolve_generated_file,
@@ -126,6 +127,25 @@ def create_app() -> FastAPI:
             generated_dir=settings.generated_dir,
         )
 
+    @app.post("/api/feedback")
+    def feedback(
+        payload: dict[str, Any],
+        x_admilab_service_token: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        _require_service_token(settings.api_service_token, x_admilab_service_token)
+        try:
+            item = record_public_feedback(
+                db_path=settings.public_db_path,
+                user_id=_optional_int(payload.get("user_id")),
+                generation_id=_optional_text(payload.get("generation_id")),
+                public_code=_optional_text(payload.get("public_code")),
+                category=_optional_text(payload.get("category")),
+                message=str(payload.get("message") or ""),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"feedback": item}
+
     return app
 
 
@@ -145,6 +165,12 @@ def _optional_text(value: Any) -> str | None:
         return None
     text = value.strip()
     return text or None
+
+
+def _optional_int(value: Any) -> int | None:
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    return None
 
 
 def _generated_file_response(
