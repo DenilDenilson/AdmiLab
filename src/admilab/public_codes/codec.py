@@ -3,12 +3,17 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+from pathlib import Path
 from typing import Any
+
+from admilab.public_catalog import build_public_catalog
 
 from .contract import (
     ACADEMIC_CODE_FORBIDDEN_FIELDS,
     CODE_ALPHABET,
     CODE_CHECKSUM_LENGTH,
+    COMPACT_CODE_PREFIX,
+    COMPACT_CODE_VERSION,
     CODE_PREFIX,
     CODE_SEPARATOR,
     CODE_VERSION,
@@ -20,6 +25,13 @@ from .contract import (
 _RFC4648_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 _ENCODE_TRANSLATION = str.maketrans(_RFC4648_ALPHABET, CODE_ALPHABET)
 _DECODE_TRANSLATION = str.maketrans(CODE_ALPHABET, _RFC4648_ALPHABET)
+_COMPACT_PAYLOAD_TAG = "C2"
+_COMPACT_MODE_CODES = {
+    "all_topics": "A",
+    "topic_range": "R",
+    "explicit_topics": "E",
+}
+_COMPACT_MODES_BY_CODE = {value: key for key, value in _COMPACT_MODE_CODES.items()}
 
 
 class PublicCodeError(ValueError):
@@ -36,22 +48,53 @@ class PublicCodeError(ValueError):
 
 
 def encode_public_selection(selection: dict[str, Any]) -> str:
-    payload = _normalize_payload(selection)
+    payload = _normalize_payload(
+        selection,
+        default_version=CODE_VERSION,
+        supported_versions=(CODE_VERSION,),
+    )
     canonical = _canonical_json(payload)
     encoded_payload = _encode_text(canonical)
     checksum = _checksum(encoded_payload)
     return CODE_SEPARATOR.join((CODE_PREFIX, encoded_payload, checksum))
 
 
-def decode_public_code(code: str) -> dict[str, Any]:
+def encode_compact_public_selection(
+    selection: dict[str, Any],
+    *,
+    taxonomy_path: str | Path,
+    profiles_path: str | Path,
+) -> str:
+    payload = _normalize_payload(
+        selection,
+        default_version=COMPACT_CODE_VERSION,
+        supported_versions=(COMPACT_CODE_VERSION,),
+    )
+    context = _compact_context(taxonomy_path, profiles_path)
+    compact = _compact_payload(payload, context)
+    encoded_payload = _encode_text(compact)
+    checksum = _checksum(encoded_payload)
+    return CODE_SEPARATOR.join((COMPACT_CODE_PREFIX, encoded_payload, checksum))
+
+
+def decode_public_code(
+    code: str,
+    *,
+    taxonomy_path: str | Path | None = None,
+    profiles_path: str | Path | None = None,
+) -> dict[str, Any]:
     normalized_code = _normalize_code_text(code)
     parts = normalized_code.split(CODE_SEPARATOR)
-    if len(parts) != 3 or parts[0] != CODE_PREFIX:
+    if len(parts) != 3 or parts[0] not in {CODE_PREFIX, COMPACT_CODE_PREFIX}:
         raise PublicCodeError(
             "code_malformed",
-            f"public code must use {CODE_PREFIX}-<payload>-<checksum>",
+            (
+                f"public code must use {CODE_PREFIX}-<payload>-<checksum> "
+                f"or {COMPACT_CODE_PREFIX}-<payload>-<checksum>"
+            ),
         )
 
+    prefix = parts[0]
     encoded_payload = parts[1]
     checksum = parts[2]
     _validate_code_chunk(encoded_payload, "payload")
@@ -64,20 +107,38 @@ def decode_public_code(code: str) -> dict[str, Any]:
     if checksum != _checksum(encoded_payload):
         raise PublicCodeError("checksum_mismatch", "public code checksum mismatch")
 
+    if prefix == COMPACT_CODE_PREFIX:
+        if taxonomy_path is None or profiles_path is None:
+            raise PublicCodeError(
+                "code_context_required",
+                "compact public codes require taxonomy and profile context",
+            )
+        context = _compact_context(taxonomy_path, profiles_path)
+        return _decode_compact_payload(encoded_payload, context)
+
     payload = _decode_payload(encoded_payload)
-    return _normalize_payload(payload)
+    return _normalize_payload(
+        payload,
+        default_version=CODE_VERSION,
+        supported_versions=(CODE_VERSION,),
+    )
 
 
-def _normalize_payload(selection: Any) -> dict[str, Any]:
+def _normalize_payload(
+    selection: Any,
+    *,
+    default_version: str,
+    supported_versions: tuple[str, ...],
+) -> dict[str, Any]:
     if not isinstance(selection, dict):
         raise PublicCodeError(
             "selection_invalid",
             "public academic selection must be a mapping",
-        )
+    )
     _reject_forbidden_fields(selection)
 
-    version = _text(selection.get("version")) or CODE_VERSION
-    if version != CODE_VERSION:
+    version = _text(selection.get("version")) or default_version
+    if version not in supported_versions:
         raise PublicCodeError(
             "version_unsupported",
             f"public code version {version!r} is not supported",
@@ -107,6 +168,168 @@ def _normalize_payload(selection: Any) -> dict[str, Any]:
             f"unsupported public code field: {sorted(unexpected_fields)[0]}",
         )
     return payload
+
+
+def _compact_payload(payload: dict[str, Any], context: dict[str, Any]) -> str:
+    universities = context["universities"]
+    university_index = _entry_index(universities, payload["university"], "university")
+    university = universities[university_index]
+    exams = _list(university.get("exams"))
+    exam_index = _entry_index(exams, payload["exam_type"], "exam")
+    exam = exams[exam_index]
+    courses = _list(exam.get("courses"))
+
+    course_segments = []
+    for selection in payload["course_selections"]:
+        course_index = _entry_index(courses, selection["course"], "course")
+        course = courses[course_index]
+        mode = selection["mode"]
+        mode_code = _COMPACT_MODE_CODES[mode]
+        data = _compact_selection_data(selection, course)
+        course_segments.append(f"{_encode_number(course_index)}:{mode_code}:{data}")
+
+    return "|".join(
+        (
+            _COMPACT_PAYLOAD_TAG,
+            _encode_number(university_index),
+            _encode_number(exam_index),
+            _encode_number(payload["taxonomy_version"]),
+            _encode_number(payload["profiles_version"]),
+            ".".join(course_segments),
+        )
+    )
+
+
+def _compact_selection_data(selection: dict[str, Any], course: dict[str, Any]) -> str:
+    mode = selection["mode"]
+    topics = _list(course.get("topics"))
+    if mode == "all_topics":
+        return ""
+    if mode == "topic_range":
+        from_index = _entry_index(topics, selection["from_topic"], "from_topic")
+        to_index = _entry_index(topics, selection["to_topic"], "to_topic")
+        return f"{_encode_number(from_index)},{_encode_number(to_index)}"
+    if mode == "explicit_topics":
+        selected_indexes = [
+            _entry_index(topics, topic, "topic")
+            for topic in selection["topics"]
+        ]
+        mask = 0
+        for index in selected_indexes:
+            mask |= 1 << index
+        return _encode_number(mask)
+    raise PublicCodeError("selection_mode_unsupported", f"unsupported mode {mode!r}")
+
+
+def _decode_compact_payload(
+    encoded_payload: str,
+    context: dict[str, Any],
+) -> dict[str, Any]:
+    compact = _decode_text(encoded_payload)
+    parts = compact.split("|", 5)
+    if len(parts) != 6 or parts[0] != _COMPACT_PAYLOAD_TAG:
+        raise PublicCodeError("payload_invalid", "compact public code payload is invalid")
+
+    universities = context["universities"]
+    university = _entry_by_index(universities, parts[1], "university")
+    exams = _list(university.get("exams"))
+    exam = _entry_by_index(exams, parts[2], "exam")
+    payload = {
+        "version": COMPACT_CODE_VERSION,
+        "university": university["id"],
+        "exam_type": exam["id"],
+        "taxonomy_version": _decode_number(parts[3], "taxonomy_version"),
+        "profiles_version": _decode_number(parts[4], "profiles_version"),
+        "course_selections": _decode_compact_course_selections(parts[5], exam),
+    }
+    return _normalize_payload(
+        payload,
+        default_version=COMPACT_CODE_VERSION,
+        supported_versions=(COMPACT_CODE_VERSION,),
+    )
+
+
+def _decode_compact_course_selections(
+    courses_text: str,
+    exam: dict[str, Any],
+) -> list[dict[str, Any]]:
+    if not courses_text:
+        raise PublicCodeError(
+            "course_selections_required",
+            "compact code must include course selections",
+        )
+
+    courses = _list(exam.get("courses"))
+    selections: list[dict[str, Any]] = []
+    for segment in courses_text.split("."):
+        segment_parts = segment.split(":", 2)
+        if len(segment_parts) != 3:
+            raise PublicCodeError(
+                "payload_invalid",
+                "compact course selection is invalid",
+            )
+        course = _entry_by_index(courses, segment_parts[0], "course")
+        mode = _COMPACT_MODES_BY_CODE.get(segment_parts[1])
+        if mode is None:
+            raise PublicCodeError(
+                "selection_mode_unsupported",
+                f"compact selection mode {segment_parts[1]!r} is not supported",
+            )
+        selection = {
+            "course": course["id"],
+            "mode": mode,
+        }
+        selection.update(_decode_compact_selection_data(mode, segment_parts[2], course))
+        selections.append(selection)
+    return selections
+
+
+def _decode_compact_selection_data(
+    mode: str,
+    data: str,
+    course: dict[str, Any],
+) -> dict[str, Any]:
+    topics = _list(course.get("topics"))
+    if mode == "all_topics":
+        if data:
+            raise PublicCodeError("payload_invalid", "all_topics must not include data")
+        return {}
+    if mode == "topic_range":
+        range_parts = data.split(",", 1)
+        if len(range_parts) != 2:
+            raise PublicCodeError("payload_invalid", "topic_range data is invalid")
+        return {
+            "from_topic": _entry_by_index(topics, range_parts[0], "from_topic")["id"],
+            "to_topic": _entry_by_index(topics, range_parts[1], "to_topic")["id"],
+        }
+    if mode == "explicit_topics":
+        mask = _decode_number(data, "topics")
+        if mask <= 0:
+            raise PublicCodeError("topics_required", "explicit_topics requires topics")
+        selected_topics = []
+        remaining = mask
+        for index, topic in enumerate(topics):
+            bit = 1 << index
+            if mask & bit:
+                selected_topics.append(topic["id"])
+                remaining &= ~bit
+        if remaining:
+            raise PublicCodeError("topic_unknown", "compact topics exceed catalog")
+        return {"topics": selected_topics}
+    raise PublicCodeError("selection_mode_unsupported", f"unsupported mode {mode!r}")
+
+
+def _compact_context(
+    taxonomy_path: str | Path,
+    profiles_path: str | Path,
+) -> dict[str, Any]:
+    catalog = build_public_catalog(
+        taxonomy_path=taxonomy_path,
+        profiles_path=profiles_path,
+    )
+    return {
+        "universities": _list(catalog.get("universities")),
+    }
 
 
 def _normalize_course_selections(value: Any) -> list[dict[str, Any]]:
@@ -177,6 +400,67 @@ def _normalize_topic_list(value: Any, field: str) -> list[str]:
     if not topics:
         raise PublicCodeError("topics_required", f"{field} must include topic ids")
     return topics
+
+
+def _entry_index(entries: list[Any], expected_id: str, field: str) -> int:
+    for index, entry in enumerate(entries):
+        if isinstance(entry, dict) and entry.get("id") == expected_id:
+            return index
+    raise PublicCodeError(
+        f"{field}_unknown",
+        f"{field} {expected_id!r} does not exist in current catalog",
+    )
+
+
+def _entry_by_index(entries: list[Any], value: str, field: str) -> dict[str, Any]:
+    index = _decode_number(value, field)
+    if index < 0 or index >= len(entries):
+        raise PublicCodeError(
+            f"{field}_unknown",
+            f"{field} index {index} does not exist in current catalog",
+        )
+    entry = entries[index]
+    if not isinstance(entry, dict) or not isinstance(entry.get("id"), str):
+        raise PublicCodeError(
+            f"{field}_invalid",
+            f"{field} entry at index {index} is invalid",
+        )
+    return entry
+
+
+def _encode_number(value: int) -> str:
+    if value < 0:
+        raise PublicCodeError("number_invalid", "compact number must be non-negative")
+    base = len(CODE_ALPHABET)
+    if value == 0:
+        return CODE_ALPHABET[0]
+    chars: list[str] = []
+    while value:
+        value, index = divmod(value, base)
+        chars.append(CODE_ALPHABET[index])
+    return "".join(reversed(chars))
+
+
+def _decode_number(value: str, field: str) -> int:
+    if not value:
+        raise PublicCodeError(f"{field}_required", f"{field} is required")
+    base = len(CODE_ALPHABET)
+    number = 0
+    for character in value:
+        index = CODE_ALPHABET.find(character)
+        if index < 0:
+            raise PublicCodeError(
+                f"{field}_invalid",
+                f"{field} contains unsupported compact character",
+            )
+        number = number * base + index
+    return number
+
+
+def _list(value: Any) -> list[Any]:
+    if isinstance(value, list):
+        return value
+    return []
 
 
 def _reject_forbidden_fields(value: Any, *, path: str = "selection") -> None:
@@ -274,5 +558,6 @@ def _text(value: Any) -> str | None:
 __all__ = [
     "PublicCodeError",
     "decode_public_code",
+    "encode_compact_public_selection",
     "encode_public_selection",
 ]

@@ -11,9 +11,12 @@ class PublicCodeContractTests(unittest.TestCase):
         contract = public_code_contract()
 
         self.assertEqual("v1", contract["version"])
+        self.assertEqual("v2", contract["default_version"])
         self.assertEqual("AD", contract["prefix"])
+        self.assertEqual("AD2", contract["compact_prefix"])
         self.assertEqual("-", contract["separator"])
         self.assertEqual(4, contract["checksum_length"])
+        self.assertEqual(["v1", "v2"], contract["supported_versions"])
 
     def test_contract_uses_readable_public_alphabet(self) -> None:
         from admilab.public_codes import CODE_ALPHABET
@@ -71,5 +74,7 @@ class PublicCodeContractTests(unittest.TestCase):
 
         allowed = re.escape(CODE_ALPHABET)
         pattern = re.compile(rf"^AD-[{allowed}]+-[{allowed}]{{4}}$")
+        compact_pattern = re.compile(rf"^AD2-[{allowed}]+-[{allowed}]{{4}}$")
 
         self.assertRegex("AD-ABCDEFG2-HJKM", pattern)
+        self.assertRegex("AD2-ABCDEFG2-HJKM", compact_pattern)
