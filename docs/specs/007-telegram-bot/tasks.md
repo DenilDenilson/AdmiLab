@@ -19,16 +19,16 @@
 
 ## T002 - Definir Contratos Internos Del Bot
 
-- [ ] Definir estructura de paquete `src/admilab/telegram_bot/`.
-- [ ] Definir settings requeridos.
-- [ ] Definir modelos internos para usuario Telegram.
-- [ ] Definir modelo de input parseado.
-- [ ] Definir modelo de preview.
-- [ ] Definir modelo de creditos.
-- [ ] Definir modelo de generacion pendiente.
-- [ ] Definir modelo de resultado de generacion.
-- [ ] Definir errores de dominio del bot.
-- [ ] Agregar tests de instanciacion de modelos o contratos internos.
+- [x] Definir estructura de paquete `src/admilab/telegram_bot/`.
+- [x] Definir settings requeridos.
+- [x] Definir modelos internos para usuario Telegram.
+- [x] Definir modelo de input parseado.
+- [x] Definir modelo de preview.
+- [x] Definir modelo de creditos.
+- [x] Definir modelo de generacion pendiente.
+- [x] Definir modelo de resultado de generacion.
+- [x] Definir errores de dominio del bot.
+- [x] Agregar tests de instanciacion de modelos o contratos internos.
 
 ## T003 - Tests De Parser De Comandos Y Codigo AD2
 
