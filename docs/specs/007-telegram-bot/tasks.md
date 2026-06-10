@@ -216,16 +216,16 @@
 
 ## T017 - Tests De Generacion Exitosa
 
-- [ ] Agregar test que confirmacion llama `generate_from_code`.
-- [ ] Agregar test que generacion recibe `api_user_id`.
-- [ ] Agregar test que generacion recibe codigo AD2.
-- [ ] Agregar test que estado muestra generacion en progreso.
-- [ ] Agregar test que generacion exitosa descarga PDF principal.
-- [ ] Agregar test que generacion exitosa descarga PDF de claves.
-- [ ] Agregar test que entrega PDF principal como documento.
-- [ ] Agregar test que entrega PDF de claves como documento.
-- [ ] Agregar test que mensaje final confirma entrega de dos PDFs.
-- [ ] Agregar test que no se exponen rutas internas en filenames o captions.
+- [x] Agregar test que confirmacion llama `generate_from_code`.
+- [x] Agregar test que generacion recibe `api_user_id`.
+- [x] Agregar test que generacion recibe codigo AD2.
+- [x] Agregar test que estado muestra generacion en progreso.
+- [x] Agregar test que generacion exitosa descarga PDF principal.
+- [x] Agregar test que generacion exitosa descarga PDF de claves.
+- [x] Agregar test que entrega PDF principal como documento.
+- [x] Agregar test que entrega PDF de claves como documento.
+- [x] Agregar test que mensaje final confirma entrega de dos PDFs.
+- [x] Agregar test que no se exponen rutas internas en filenames o captions.
 
 ## T018 - Implementar Generacion Y Entrega De Dos PDFs
 
