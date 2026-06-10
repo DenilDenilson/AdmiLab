@@ -32,17 +32,17 @@
 
 ## T003 - Tests De Parser De Comandos Y Codigo AD2
 
-- [ ] Agregar test para parsear `/start`.
-- [ ] Agregar test para parsear `/help`.
-- [ ] Agregar test para parsear `/credits`.
-- [ ] Agregar test para parsear `/cancel`.
-- [ ] Agregar test para comando desconocido.
-- [ ] Agregar test para texto vacio.
-- [ ] Agregar test para codigo AD2 valido pegado como texto.
-- [ ] Agregar test para normalizar minusculas a mayusculas.
-- [ ] Agregar test para trim de espacios externos.
-- [ ] Agregar test para codigo AD2 mal escrito.
-- [ ] Agregar test para texto que no parece codigo.
+- [x] Agregar test para parsear `/start`.
+- [x] Agregar test para parsear `/help`.
+- [x] Agregar test para parsear `/credits`.
+- [x] Agregar test para parsear `/cancel`.
+- [x] Agregar test para comando desconocido.
+- [x] Agregar test para texto vacio.
+- [x] Agregar test para codigo AD2 valido pegado como texto.
+- [x] Agregar test para normalizar minusculas a mayusculas.
+- [x] Agregar test para trim de espacios externos.
+- [x] Agregar test para codigo AD2 mal escrito.
+- [x] Agregar test para texto que no parece codigo.
 
 ## T004 - Implementar Parser De Comandos Y Codigo AD2
 
