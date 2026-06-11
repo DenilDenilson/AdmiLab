@@ -10,7 +10,7 @@ class TelegramBotParserTests(unittest.TestCase):
     def test_parse_known_commands(self) -> None:
         from admilab.telegram_bot.parser import parse_user_input
 
-        for command in ["start", "help", "credits", "cancel"]:
+        for command in ["start", "help", "credits", "cancel", "generate"]:
             with self.subTest(command=command):
                 parsed = parse_user_input(f"/{command}")
 
@@ -38,14 +38,36 @@ class TelegramBotParserTests(unittest.TestCase):
                 self.assertIsNone(parsed.command)
                 self.assertIsNone(parsed.normalized_code)
 
-    def test_parse_valid_ad2_code_pasted_as_text(self) -> None:
+    def test_parse_valid_ad2_code_pasted_as_text_is_unrecognized(self) -> None:
         from admilab.telegram_bot.parser import parse_user_input
 
         parsed = parse_user_input(VALID_AD2_CODE)
 
-        self.assertEqual("academic_code", parsed.kind)
+        self.assertEqual("unrecognized_text", parsed.kind)
         self.assertIsNone(parsed.command)
+        self.assertIsNone(parsed.normalized_code)
+
+    def test_parse_generate_command_with_valid_ad2_code(self) -> None:
+        from admilab.telegram_bot.parser import parse_user_input
+
+        parsed = parse_user_input(f"/generate {VALID_AD2_CODE.lower()}")
+
+        self.assertEqual("academic_code", parsed.kind)
+        self.assertEqual("generate", parsed.command)
         self.assertEqual(VALID_AD2_CODE, parsed.normalized_code)
+
+    def test_parse_generate_command_with_missing_or_bad_code_never_calls_preview_intent(
+        self,
+    ) -> None:
+        from admilab.telegram_bot.parser import parse_user_input
+
+        for text in ["/generate", "/generate hola", "/generate AD2_MAL"]:
+            with self.subTest(text=text):
+                parsed = parse_user_input(text)
+
+                self.assertEqual("known_command", parsed.kind)
+                self.assertEqual("generate", parsed.command)
+                self.assertIsNone(parsed.normalized_code)
 
     def test_normalize_ad2_code_uppercases_lowercase_text(self) -> None:
         from admilab.telegram_bot.parser import normalize_academic_code

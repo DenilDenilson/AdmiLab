@@ -109,7 +109,9 @@ def register_telegram_handlers(
     application.add_handler(CommandHandler("help", _help_command))
     application.add_handler(CommandHandler("credits", _credits_command))
     application.add_handler(CommandHandler("cancel", _cancel_command))
+    application.add_handler(CommandHandler("generate", _generate_command))
     application.add_handler(CallbackQueryHandler(_callback_query))
+    application.add_handler(MessageHandler(filters.COMMAND, _text_message))
     application.add_handler(
         MessageHandler(filters.TEXT & ~filters.COMMAND, _text_message)
     )
@@ -207,6 +209,13 @@ async def _cancel_command(
         await _reply_text(update, "No pude identificar este chat de Telegram.")
         return
     await _reply_text(update, handlers.handle_cancel(chat_id))
+
+
+async def _generate_command(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+) -> None:
+    await _text_message(update, context)
 
 
 async def _text_message(

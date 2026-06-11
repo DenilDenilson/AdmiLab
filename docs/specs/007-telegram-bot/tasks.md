@@ -38,7 +38,8 @@
 - [x] Agregar test para parsear `/cancel`.
 - [x] Agregar test para comando desconocido.
 - [x] Agregar test para texto vacio.
-- [x] Agregar test para codigo AD2 valido pegado como texto.
+- [x] Agregar test para codigo AD2 valido enviado con `/generate`.
+- [x] Agregar test que codigo AD2 pegado sin comando no llama preview.
 - [x] Agregar test para normalizar minusculas a mayusculas.
 - [x] Agregar test para trim de espacios externos.
 - [x] Agregar test para codigo AD2 mal escrito.
@@ -58,7 +59,7 @@
 ## T005 - Tests De Mensajes Publicos
 
 - [x] Agregar test que `/start` explica simulacros PDF personalizados.
-- [x] Agregar test que `/start` pide pegar codigo AD2.
+- [x] Agregar test que `/start` pide usar `/generate <codigo AD2>`.
 - [x] Agregar test que `/help` lista comandos soportados.
 - [x] Agregar test que mensajes aclaran que el codigo AD2 no es cupon.
 - [x] Agregar test que mensajes aclaran que la generacion usa creditos.
@@ -166,7 +167,7 @@
 
 ## T013 - Tests De Preview Y Creditos
 
-- [x] Agregar test que un codigo AD2 valido llama preview.
+- [x] Agregar test que `/generate <codigo AD2>` llama preview.
 - [x] Agregar test que preview muestra universidad.
 - [x] Agregar test que preview muestra examen o perfil.
 - [x] Agregar test que preview muestra cursos y seleccion academica.
@@ -179,7 +180,8 @@
 
 ## T014 - Implementar Flujo De Preview Y Creditos
 
-- [x] Implementar handler de texto para posible codigo AD2.
+- [x] Implementar handler `/generate <codigo AD2>` para posible codigo AD2.
+- [x] Responder a texto libre con guia de comandos sin llamar preview/API.
 - [x] Normalizar codigo con parser.
 - [x] Rechazar codigo claramente invalido antes de API.
 - [x] Llamar preview de API.
@@ -326,7 +328,7 @@
 - [ ] Enviar `/help`.
 - [ ] Enviar `/credits` y verificar grant inicial de 7 creditos para usuario
   nuevo.
-- [ ] Pegar codigo AD2 valido.
+- [ ] Enviar `/generate <codigo AD2>` valido.
 - [ ] Verificar preview.
 - [ ] Verificar saldo y costo de 1 credito.
 - [ ] Confirmar generacion.

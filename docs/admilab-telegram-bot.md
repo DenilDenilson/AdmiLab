@@ -4,7 +4,7 @@
 
 El bot de Telegram es el primer canal de entrega publica de AdmiLab.
 
-Su responsabilidad es recibir un codigo academico AD2, mostrar resumen,
+Su responsabilidad es recibir `/generate <codigo AD2>`, mostrar resumen,
 confirmar uso de creditos y entregar dos PDFs:
 
 - simulacro principal;
@@ -65,10 +65,11 @@ se expone por accidente, revocalo en BotFather y usa uno nuevo.
 ## Comandos
 
 ```txt
-/start    explica el flujo y pide pegar codigo AD2
-/help     lista comandos y alcance del bot
-/credits  crea o recupera usuario Telegram y muestra saldo
-/cancel   limpia una confirmacion pendiente
+/start                 explica el flujo
+/generate <codigo AD2> muestra preview y prepara confirmacion
+/help                  lista comandos y alcance del bot
+/credits               crea o recupera usuario Telegram y muestra saldo
+/cancel                limpia una confirmacion pendiente
 ```
 
 ## Flujo Manual
@@ -76,7 +77,7 @@ se expone por accidente, revocalo en BotFather y usa uno nuevo.
 1. Abrir la landing en `http://127.0.0.1:8000/`.
 2. Generar un codigo AD2 desde el formulario.
 3. Enviar `/start` al bot.
-4. Pegar el codigo AD2.
+4. Enviar `/generate <codigo AD2>`.
 5. Revisar resumen academico, saldo y costo.
 6. Confirmar generacion.
 7. Recibir PDF principal.

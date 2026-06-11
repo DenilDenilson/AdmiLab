@@ -43,7 +43,7 @@ class InvalidUserInputError(BotDomainError):
     """The user sent text that is not a supported command or AD2 code."""
 
     default_public_message = (
-        "No reconozco ese mensaje. Envia un codigo AD2 o usa /help."
+        "No reconozco ese mensaje. Usa /generate <codigo AD2> o /help."
     )
 
 
@@ -59,7 +59,7 @@ class CodePreviewUnavailableError(ApiClientError):
     """The API could not preview the academic AD2 code."""
 
     default_public_message = (
-        "No pude leer ese codigo AD2. Revisa que este completo y vuelve a enviarlo."
+        "No pude leer ese codigo AD2. Revisa que este completo y vuelve a enviarlo con /generate."
     )
 
 
@@ -75,7 +75,7 @@ class PendingGenerationError(BotDomainError):
     """The confirmation flow has no usable pending generation state."""
 
     default_public_message = (
-        "No tengo una generacion pendiente. Envia tu codigo AD2 otra vez."
+        "No tengo una generacion pendiente. Usa /generate <codigo AD2> otra vez."
     )
 
 

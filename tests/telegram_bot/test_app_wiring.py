@@ -64,7 +64,7 @@ class TelegramBotAppWiringTests(unittest.TestCase):
 
         self.assertGreaterEqual(
             command_names,
-            {"start", "help", "credits", "cancel"},
+            {"start", "help", "generate", "credits", "cancel"},
         )
         self.assertTrue(
             any(isinstance(handler, MessageHandler) for handler in handlers),

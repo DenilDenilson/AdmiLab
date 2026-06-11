@@ -38,7 +38,8 @@ class TelegramBotPublicMessagesTests(unittest.TestCase):
         normalized = _normalize(message)
 
         self.assertIn("ad2", normalized)
-        self.assertRegex(normalized, r"\b(pega|envia|manda|comparte)\b")
+        self.assertIn("/generate", message)
+        self.assertRegex(normalized, r"\b(envia|usa|manda|comparte)\b")
         self.assertIn("no es cupon", normalized)
 
     def test_help_lists_supported_commands(self) -> None:
@@ -46,9 +47,19 @@ class TelegramBotPublicMessagesTests(unittest.TestCase):
 
         message = help_message()
 
-        for command in ["/start", "/help", "/credits", "/cancel"]:
+        for command in ["/start", "/help", "/generate", "/credits", "/cancel"]:
             self.assertIn(command, message)
         _assert_not_quiz_online(self, message)
+
+    def test_plain_text_guidance_says_bot_only_answers_commands(self) -> None:
+        from admilab.telegram_bot.messages import commands_only_message
+
+        message = commands_only_message()
+        normalized = _normalize(message)
+
+        self.assertIn("comandos", normalized)
+        self.assertIn("/generate", message)
+        self.assertIn("/help", message)
 
     def test_messages_clarify_ad2_code_is_not_coupon(self) -> None:
         from admilab.telegram_bot.messages import (

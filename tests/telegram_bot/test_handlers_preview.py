@@ -25,6 +25,20 @@ class TelegramBotPreviewHandlersTests(unittest.TestCase):
 
         self.assertIn(("preview_code", VALID_AD2_CODE), api_client.calls)
 
+    def test_plain_text_and_bare_ad2_do_not_call_preview(self) -> None:
+        from admilab.telegram_bot.handlers import TelegramBotHandlers
+
+        for text in ["hola", "ok", VALID_AD2_CODE]:
+            with self.subTest(text=text):
+                api_client = FakeApiClient()
+                handlers = TelegramBotHandlers(api_client, pending_store={})
+
+                message = handlers.handle_text(_identity(), text)
+
+                self.assertEqual([], api_client.calls)
+                self.assertIn("comandos", _normalized(message))
+                self.assertIn("/generate", message)
+
     def test_preview_shows_university(self) -> None:
         from admilab.telegram_bot.handlers import TelegramBotHandlers
 
@@ -214,7 +228,7 @@ def _handle_preview(
     code: str,
 ) -> str:
     if hasattr(handlers, "handle_text"):
-        return handlers.handle_text(identity, code)
+        return handlers.handle_text(identity, f"/generate {code}")
     if hasattr(handlers, "handle_academic_code"):
         return handlers.handle_academic_code(identity, code)
     raise AssertionError(

@@ -61,7 +61,8 @@ def build_start_message() -> str:
             "Hola, soy AdmiLab.",
             "",
             "Aqui puedes pedir un simulacro PDF personalizado por temas para tu preparacion.",
-            "Pega tu codigo academico AD2 y te mostrare un resumen antes de generar.",
+            "Usa /generate seguido de tu codigo academico AD2 y te mostrare un resumen antes de generar.",
+            "Ejemplo: /generate AD2-UC-V01.01-F*-Q*-E3BQ",
             "",
             "Importante: el codigo AD2 no es cupon ni pago. Solo guarda tu seleccion academica.",
             "La generacion confirmada usa creditos.",
@@ -76,13 +77,15 @@ def build_help_message() -> str:
         [
             "Como usar AdmiLab:",
             "Pensado para apoyar tu preparacion de admision con practica en PDF.",
-            "1. Pega tu codigo AD2.",
-            "2. Revisa el resumen del simulacro PDF.",
-            "3. Confirma solo si quieres generarlo.",
-            "4. Recibe el PDF principal y el PDF de claves.",
+            "1. Genera tu codigo AD2 en la landing.",
+            "2. Envia /generate seguido del codigo AD2.",
+            "3. Revisa el resumen del simulacro PDF.",
+            "4. Confirma solo si quieres generarlo.",
+            "5. Recibe el PDF principal y el PDF de claves.",
             "",
             "Comandos:",
             "/start - empezar de nuevo",
+            "/generate <codigo AD2> - revisar y generar un simulacro",
             "/credits - ver tus creditos",
             "/cancel - cancelar una confirmacion pendiente",
             "/help - ver esta ayuda",
@@ -101,7 +104,7 @@ def build_credits_message(credits: CreditSummary) -> str:
     ]
     if credits.welcome_credits_applied:
         lines.append("Ya se aplicaron los creditos de bienvenida disponibles para este usuario.")
-    lines.append("Pega un codigo AD2 cuando quieras preparar tu simulacro PDF.")
+    lines.append("Usa /generate <codigo AD2> cuando quieras preparar tu simulacro PDF.")
     return "\n".join(lines)
 
 
@@ -109,8 +112,27 @@ def build_invalid_code_message() -> str:
     """Build the response for text that is not a usable AD2 code."""
 
     return (
-        "No pude reconocer ese codigo AD2. Revisalo, pegalo completo y vuelve a enviarlo. "
+        "No pude reconocer ese codigo AD2. Revisalo y envialo como /generate <codigo AD2>. "
         "Recuerda que el codigo no es cupon ni pago."
+    )
+
+
+def build_commands_only_message() -> str:
+    """Build the response for ordinary chat text outside bot commands."""
+
+    return (
+        "Por ahora solo puedo responder a comandos. "
+        "Usa /generate <codigo AD2> para preparar un simulacro, /credits para ver "
+        "tu saldo o /help para ver la guia."
+    )
+
+
+def build_generate_usage_message() -> str:
+    """Build the response for `/generate` without a valid AD2 code."""
+
+    return (
+        "Para generar un simulacro, envia /generate seguido de tu codigo AD2. "
+        "Ejemplo: /generate AD2-UC-V01.01-F*-Q*-E3BQ"
     )
 
 
@@ -242,7 +264,7 @@ def build_api_error_message(
         if error_code in {"invalid_public_code", "api_not_found"}:
             return build_invalid_code_message()
         return (
-            "No pude obtener el resumen de ese codigo AD2. Revisa que este completo y vuelve a enviarlo. "
+            "No pude obtener el resumen de ese codigo AD2. Revisa que este completo y vuelve a enviarlo con /generate. "
             "No se genero ningun PDF ni se consumo credito."
         )
 
@@ -259,7 +281,7 @@ def build_api_error_message(
         )
 
     if isinstance(error, PendingGenerationError):
-        return "No tengo una generacion pendiente. Pega tu codigo AD2 otra vez para ver el resumen."
+        return "No tengo una generacion pendiente. Usa /generate <codigo AD2> otra vez para ver el resumen."
 
     if isinstance(error, InvalidUserInputError):
         return build_invalid_code_message()
@@ -305,6 +327,18 @@ def invalid_code_message() -> str:
     """Compatibility wrapper for invalid AD2-code text."""
 
     return build_invalid_code_message()
+
+
+def commands_only_message() -> str:
+    """Compatibility wrapper for ordinary chat text."""
+
+    return build_commands_only_message()
+
+
+def generate_usage_message() -> str:
+    """Compatibility wrapper for `/generate` usage text."""
+
+    return build_generate_usage_message()
 
 
 def preview_summary_message(
@@ -407,8 +441,10 @@ def _error_code(error: BotDomainError) -> str:
 __all__ = [
     "build_api_error_message",
     "build_confirmation_message",
+    "build_commands_only_message",
     "build_credits_message",
     "build_delivery_success_message",
+    "build_generate_usage_message",
     "build_generation_in_progress_message",
     "build_help_message",
     "build_insufficient_credits_message",
@@ -417,8 +453,10 @@ __all__ = [
     "build_start_message",
     "api_error_message",
     "confirmation_message",
+    "commands_only_message",
     "credits_message",
     "delivery_success_message",
+    "generate_usage_message",
     "generation_in_progress_message",
     "help_message",
     "insufficient_credits_message",

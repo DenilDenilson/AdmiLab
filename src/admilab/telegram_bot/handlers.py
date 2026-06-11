@@ -17,8 +17,10 @@ from admilab.telegram_bot.errors import (
 from admilab.telegram_bot.messages import (
     build_api_error_message,
     build_confirmation_message,
+    build_commands_only_message,
     build_credits_message,
     build_delivery_success_message,
+    build_generate_usage_message,
     build_generation_in_progress_message,
     build_help_message,
     build_insufficient_credits_message,
@@ -144,9 +146,11 @@ class TelegramBotHandlers:
                 return self.handle_credits(identity)
             if parsed.command == "cancel":
                 return self.handle_cancel(identity.chat_id)
+            if parsed.command == "generate":
+                return build_generate_usage_message()
         if parsed.kind == "unknown_command":
             return self.handle_unknown_command(parsed.command)
-        return build_invalid_code_message()
+        return build_commands_only_message()
 
     def handle_academic_code(
         self,
@@ -276,7 +280,7 @@ class TelegramBotHandlers:
                 if error.code == "pending_generation_expired":
                     return (
                         "La confirmacion pendiente expiro. "
-                        "Pega tu codigo AD2 otra vez para ver un resumen actualizado."
+                        "Usa /generate <codigo AD2> otra vez para ver un resumen actualizado."
                     )
                 return build_api_error_message(error)
             except BotDomainError as error:
@@ -286,7 +290,7 @@ class TelegramBotHandlers:
         if pending_status == "expired":
             return (
                 "La confirmacion pendiente expiro. "
-                "Pega tu codigo AD2 otra vez para ver un resumen actualizado."
+                "Usa /generate <codigo AD2> otra vez para ver un resumen actualizado."
             )
         if pending is None:
             return build_api_error_message(

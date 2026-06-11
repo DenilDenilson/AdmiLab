@@ -269,7 +269,7 @@ def _handle_code_with_error(
     pending_store: dict[int, Any] = {}
     handlers = TelegramBotHandlers(api_client, pending_store=pending_store)
 
-    message = handlers.handle_text(_identity(), code)
+    message = handlers.handle_text(_identity(), f"/generate {code}")
 
     if not isinstance(message, str):
         raise AssertionError("Error preview flow must return a public text message.")

@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 
-BotCommand = Literal["start", "help", "credits", "cancel"]
+BotCommand = Literal["start", "help", "credits", "cancel", "generate"]
 ParsedInputKind = Literal[
     "known_command",
     "unknown_command",
@@ -20,6 +20,7 @@ SUPPORTED_BOT_COMMANDS: tuple[BotCommand, ...] = (
     "help",
     "credits",
     "cancel",
+    "generate",
 )
 
 

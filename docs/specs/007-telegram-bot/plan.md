@@ -9,7 +9,7 @@ El bot no debe reimplementar logica academica. Debe orquestar:
 
 ```txt
 mensaje Telegram
--> parseo de comando o codigo AD2
+-> parseo de comando o /generate <codigo AD2>
 -> preview por API
 -> usuario/creditos por API
 -> confirmacion explicita
@@ -153,7 +153,7 @@ El parser debe distinguir:
 
 - comando conocido;
 - comando desconocido;
-- posible codigo AD2;
+- `/generate` con posible codigo AD2;
 - texto no reconocido.
 
 El estado pendiente debe guardar como minimo:
@@ -223,7 +223,7 @@ Handlers iniciales:
 /help
 /credits
 /cancel
-texto con codigo AD2
+/generate <codigo AD2>
 callback de confirmacion
 callback de cancelacion
 ```
@@ -235,7 +235,7 @@ consultar saldo.
 
 ## Paso 5 - Preview
 
-Al recibir un posible codigo:
+Al recibir `/generate <codigo AD2>`:
 
 1. normalizar codigo;
 2. rechazar entradas claramente invalidas;
@@ -282,7 +282,7 @@ Reglas:
 
 Mapear errores a mensajes de usuario:
 
-- codigo invalido: pedir revisar y pegar de nuevo;
+- codigo invalido: pedir revisar y enviar con `/generate`;
 - preview no disponible: informar que el codigo no pudo leerse;
 - creditos insuficientes: informar saldo y costo;
 - generacion fallida: pedir intentar luego o contactar soporte simple;
@@ -349,7 +349,7 @@ Flujo manual recomendado:
 2. obtener o generar codigo AD2 desde landing;
 3. iniciar bot en polling;
 4. enviar `/start`;
-5. pegar codigo AD2 valido;
+5. enviar `/generate <codigo AD2>` valido;
 6. revisar preview y creditos;
 7. confirmar;
 8. verificar entrega de PDF principal;

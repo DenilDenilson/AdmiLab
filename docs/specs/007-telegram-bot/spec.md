@@ -8,7 +8,7 @@ entrega de simulacros PDF personalizados.
 El flujo principal debe ser:
 
 ```txt
-usuario pega codigo academico AD2
+usuario envia /generate <codigo academico AD2>
 -> bot muestra resumen
 -> bot crea o recupera usuario Telegram
 -> bot muestra creditos
@@ -18,8 +18,8 @@ usuario pega codigo academico AD2
 ```
 
 Telegram no debe convertirse en una app de quiz, LMS, CRM, dashboard ni sistema
-de pagos. Su responsabilidad inicial es recibir un codigo academico, confirmar
-la generacion con creditos y entregar PDFs.
+de pagos. Su responsabilidad inicial es recibir el comando `/generate` con un
+codigo academico, confirmar la generacion con creditos y entregar PDFs.
 
 ## Por Que Existe
 
@@ -36,13 +36,13 @@ El bot permite cerrar el primer flujo publico util:
 
 ```txt
 landing genera codigo academico
--> estudiante envia codigo a Telegram
+-> estudiante envia /generate <codigo> a Telegram
 -> AdmiLab entrega simulacro PDF
 ```
 
 ## Usuarios
 
-- Estudiante preuniversitario: pega un codigo AD2, revisa el resumen, confirma y
+- Estudiante preuniversitario: envia `/generate <codigo AD2>`, revisa el resumen, confirma y
   recibe sus PDFs.
 - Operador del MVP: puede validar el canal de entrega sin implementar pagos
   reales ni dashboard.
@@ -51,7 +51,7 @@ landing genera codigo academico
 
 ## Historias De Usuario
 
-- Como estudiante, quiero enviar un codigo AD2 al bot para preparar mi
+- Como estudiante, quiero enviar `/generate <codigo AD2>` al bot para preparar mi
   simulacro.
 - Como estudiante, quiero ver un resumen legible antes de gastar un credito.
 - Como estudiante, quiero saber cuantos creditos tengo antes de confirmar.
@@ -128,9 +128,10 @@ Incluye:
 - Comandos basicos:
   - `/start`;
   - `/help`;
+  - `/generate <codigo AD2>`;
   - `/credits`;
   - `/cancel`.
-- Recepcion de codigo AD2 pegado como texto.
+- Recepcion de codigo AD2 solo mediante `/generate <codigo AD2>`.
 - Normalizacion basica de codigo:
   - trim;
   - mayusculas;
@@ -185,8 +186,8 @@ No incluye:
 
 ```txt
 Usuario abre bot con /start
--> bot explica que debe pegar un codigo AD2
--> usuario pega codigo AD2
+-> bot explica que debe usar /generate <codigo AD2>
+-> usuario envia /generate <codigo AD2>
 -> bot normaliza codigo
 -> bot solicita preview a API
 -> bot muestra resumen academico
@@ -205,7 +206,7 @@ Usuario abre bot con /start
 
 El bot debe mantener una conversacion simple y predecible:
 
-- `idle`: espera codigo o comando.
+- `idle`: espera comando.
 - `preview_ready`: hay codigo valido y preview mostrado.
 - `awaiting_confirmation`: espera confirmacion o cancelacion.
 - `generating`: generacion en progreso.
@@ -224,7 +225,7 @@ Debe:
 
 - saludar brevemente;
 - explicar que AdmiLab entrega simulacros PDF personalizados;
-- pedir que el usuario pegue su codigo AD2;
+- pedir que el usuario use `/generate <codigo AD2>`;
 - aclarar que el codigo no es cupon ni pago;
 - mencionar que la generacion usa creditos sin insistir en cada mensaje
   posterior.
@@ -237,6 +238,16 @@ Debe:
 - listar comandos disponibles;
 - indicar que el usuario puede cancelar antes de confirmar;
 - evitar convertir el bot en manual extenso.
+
+### `/generate <codigo AD2>`
+
+Debe:
+
+- aceptar el codigo AD2 como argumento del comando;
+- responder con guia breve si falta el codigo o no parece AD2;
+- no intentar generar ni validar textos libres como `hola`, `ok` o un codigo
+  pegado sin comando;
+- mostrar preview, creditos y boton de confirmacion cuando el codigo es valido.
 
 ### `/credits`
 
@@ -259,7 +270,9 @@ Debe:
 
 Reglas:
 
-- El bot debe aceptar un codigo AD2 pegado como texto.
+- El bot debe aceptar un codigo AD2 solo mediante `/generate <codigo AD2>`.
+- Un texto normal o un codigo AD2 pegado sin comando debe recibir una guia de
+  comandos y no debe llamar preview ni crear usuario.
 - El bot debe normalizar errores simples de escritura cuando sea seguro.
 - El bot debe rechazar entradas claramente invalidas con mensaje breve.
 - El bot debe delegar validacion real, checksum y compatibilidad a la API.
@@ -282,7 +295,8 @@ El preview debe mostrar informacion suficiente para que el usuario confirme:
 
 Antes de generar, el usuario debe confirmar con una accion explicita.
 
-No se debe generar automaticamente despues de pegar el codigo.
+No se debe generar automaticamente despues de enviar `/generate`; antes debe
+haber confirmacion explicita.
 
 ## Creditos
 
