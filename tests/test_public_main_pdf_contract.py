@@ -109,6 +109,32 @@ class PublicMainPdfContractTests(unittest.TestCase):
             with self.subTest(fragment=forbidden_fragment):
                 self.assertNotIn(forbidden_fragment, pdf_text)
 
+    def test_public_main_pdf_compresses_inserted_image_streams(self) -> None:
+        first_image = _write_png(
+            self.tmp_path / "approved" / "images" / "large_q001.png",
+            size=(1300, 1500),
+            color=(248, 252, 255),
+        )
+        second_image = _write_png(
+            self.tmp_path / "approved" / "images" / "large_q002.png",
+            size=(1300, 1500),
+            color=(255, 250, 240),
+        )
+        selected_questions = self._selected_questions()
+        selected_questions[0]["bank_image_path"] = str(first_image)
+        selected_questions[1]["bank_image_path"] = str(second_image)
+
+        result = self._build_public_main_pdf(selected_questions=selected_questions)
+
+        self.assertTrue(result["ok"], result)
+        pdf_path = Path(str(result["output_pdf_path"]))
+        raw_rgb_bytes = (1300 * 1500 * 3) * 2
+        self.assertLess(
+            pdf_path.stat().st_size,
+            raw_rgb_bytes // 5,
+            "PDF should compress inserted image streams instead of storing raw RGB pixels.",
+        )
+
     def _build_public_main_pdf(
         self,
         *,
