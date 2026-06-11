@@ -7,7 +7,8 @@ landing, Telegram u otro cliente puedan pedir catalogo academico, crear codigos
 de seleccion, previsualizar una seleccion, crear usuarios publicos con creditos y
 generar PDFs desde el banco aprobado.
 
-Telegram, pagos reales y login web quedan fuera de esta spec.
+Pagos reales y login web quedan fuera de esta spec. El bot de Telegram vive en
+la spec 007 y consume esta API como cliente confiable.
 
 ## Levantar Localmente
 
@@ -30,8 +31,61 @@ http://127.0.0.1:8000/
 http://127.0.0.1:8000/docs
 ```
 
-La ruta `/` sirve un formulario minimo. La ruta `/docs` es la documentacion
-interactiva generada por FastAPI.
+La ruta `/` sirve la landing publica inicial. La ruta `/docs` es la
+documentacion interactiva generada por FastAPI.
+
+## Landing Publica
+
+Abrir:
+
+```txt
+http://127.0.0.1:8000/
+```
+
+Flujo manual recomendado:
+
+1. Esperar que la landing cargue `GET /api/catalog`.
+2. Elegir universidad y tipo de examen desde el catalogo real.
+3. Ajustar temas por curso con todos los temas, rango o temas especificos.
+4. Generar el codigo con `POST /api/codes/encode`.
+5. Revisar el preview publico desde `GET /api/codes/{code}/preview` si esta
+   disponible, o el resumen local si falla.
+6. Copiar el codigo academico para usarlo luego en el canal de entrega.
+
+La landing no implementa Telegram, no genera PDFs, no consume creditos y no llama
+endpoints protegidos desde el navegador. Solo usa:
+
+```txt
+GET  /api/catalog
+POST /api/codes/encode
+GET  /api/codes/{code}/preview
+```
+
+El codigo mostrado no es cupon ni permiso de generacion. Representa solo la
+seleccion academica de universidad, examen, cursos y temas.
+
+## Telegram Bot
+
+Documentacion especifica:
+
+```txt
+docs/admilab-telegram-bot.md
+```
+
+Flujo:
+
+```txt
+landing genera codigo AD2
+-> estudiante pega codigo en Telegram
+-> bot muestra preview y creditos
+-> estudiante confirma
+-> bot llama POST /api/generations/from-code
+-> bot descarga PDF principal y PDF de claves
+-> bot entrega ambos documentos
+```
+
+El bot usa polling local en esta etapa. Webhook publico, pagos reales y recargas
+quedan fuera de la spec 007.
 
 ## Variables
 
@@ -156,11 +210,31 @@ POST /api/feedback
 
 ## Codigo Academico
 
-Formato visible:
+Formatos visibles:
 
 ```txt
 AD-<payload>-<checksum>
+AD2-<payload>-<checksum>
 ```
+
+`AD` es el formato v1 heredado y sigue decodificandose.
+
+`AD2` es el formato compacto emitido por defecto por `POST /api/codes/encode`.
+Usa abreviaturas legibles e indices del catalogo publico, por eso es mucho mas
+corto para copiarlo o enviarlo por Telegram.
+
+Ejemplo:
+
+```txt
+AD2-UC-V01.01-FR03.08-QE03.04.05.06-FM9V
+```
+
+Lectura:
+
+- `UC`: UNI Ciencias;
+- `V01.01`: versiones de taxonomia y perfiles;
+- `FR03.08`: Fisica, rango del tema 3 al 8;
+- `QE03.04.05.06`: Quimica, temas especificos 3, 4, 5 y 6.
 
 El codigo representa solo seleccion academica:
 

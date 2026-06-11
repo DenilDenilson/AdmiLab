@@ -101,6 +101,50 @@ class PublicGenerationFromCodeContractTests(unittest.TestCase):
             _generation_record(self.public_db_path, result["generation_id"])["status"],
         )
 
+    def test_explicit_topics_code_builds_dynamic_request_with_only_selected_topics(
+        self,
+    ) -> None:
+        from admilab.public_codes.preview import encode_public_selection_request
+        from admilab.public_generations.service import (
+            build_dynamic_request_from_public_code,
+        )
+
+        code = encode_public_selection_request(
+            {
+                "university": "uni",
+                "exam_type": "matematica",
+                "course_selections": [
+                    {
+                        "course": "algebra",
+                        "mode": "explicit_topics",
+                        "topics": ["factorizacion", "ecuaciones"],
+                    },
+                    {"course": "aritmetica", "mode": "all_topics"},
+                    {"course": "geometria", "mode": "all_topics"},
+                    {"course": "trigonometria", "mode": "all_topics"},
+                ],
+            },
+            taxonomy_path=UNI_TAXONOMY_PATH,
+            profiles_path=EXAM_PROFILES_PATH,
+        )["code"]
+
+        request = build_dynamic_request_from_public_code(
+            code,
+            taxonomy_path=UNI_TAXONOMY_PATH,
+            profiles_path=EXAM_PROFILES_PATH,
+        )
+        algebra_selection = _topic_selection(request, "algebra")
+
+        self.assertEqual("explicit_topics", algebra_selection["mode"])
+        self.assertEqual(
+            ["factorizacion", "ecuaciones"],
+            _selected_topic_ids(algebra_selection),
+        )
+        self.assertNotIn(
+            "numeros_complejos",
+            _selected_topic_ids(algebra_selection),
+        )
+
     def _initialize_bank(self, rows: list[dict[str, Any]]) -> None:
         from admilab.bank import initialize_question_bank
 
@@ -173,3 +217,25 @@ def _entry_by_id(entries: list[dict[str, Any]], expected_id: str) -> dict[str, A
         if entry["id"] == expected_id:
             return entry
     raise AssertionError(f"Expected entry {expected_id!r}: {entries!r}")
+
+
+def _topic_selection(request: dict[str, Any], course: str) -> dict[str, Any]:
+    selections = request.get("topic_selections")
+    if not isinstance(selections, list):
+        raise AssertionError(f"Expected topic_selections list: {request}")
+    for selection in selections:
+        if isinstance(selection, dict) and selection.get("course") == course:
+            return selection
+    raise AssertionError(f"Expected topic selection for {course}: {request}")
+
+
+def _selected_topic_ids(selection: dict[str, Any]) -> list[str]:
+    topics = selection.get("selected_topics")
+    if not isinstance(topics, list):
+        raise AssertionError(f"Expected selected_topics list: {selection}")
+    ids: list[str] = []
+    for topic in topics:
+        if not isinstance(topic, dict) or not isinstance(topic.get("id"), str):
+            raise AssertionError(f"Expected selected topic id: {selection}")
+        ids.append(topic["id"])
+    return ids

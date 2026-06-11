@@ -25,6 +25,12 @@ COVER_LINE_HEIGHT = 1.22
 QUESTION_HEADER_FONT_SIZE = 8.5
 QUESTION_HEADER_TOP_PADDING = 2.0
 QUESTION_LINE_WIDTH = 0.45
+PDF_COMPRESSION_OPTIONS = {
+    "garbage": 4,
+    "deflate": True,
+    "deflate_images": True,
+    "deflate_fonts": True,
+}
 
 
 def build_public_exam_pdf(
@@ -139,9 +145,13 @@ def _write_public_exam_pdf(
             _render_question(page, fitz, placement, layout, question)
 
         document.set_metadata({"title": PDF_TITLE})
-        document.save(output_pdf_path)
+        _save_pdf(document, output_pdf_path)
     finally:
         document.close()
+
+
+def _save_pdf(document: Any, output_pdf_path: Path) -> None:
+    document.save(output_pdf_path, **PDF_COMPRESSION_OPTIONS)
 
 
 def _render_cover_page(document: Any, fitz: Any, cover_page: Mapping[str, Any]) -> None:
