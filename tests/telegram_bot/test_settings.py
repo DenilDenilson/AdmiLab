@@ -70,6 +70,23 @@ class TelegramBotSettingsTests(unittest.TestCase):
         self.assertGreaterEqual(settings.request_timeout_seconds, 5)
         self.assertLessEqual(settings.request_timeout_seconds, 60)
 
+    def test_media_write_timeout_has_pdf_friendly_default(self) -> None:
+        from admilab.telegram_bot.settings import load_telegram_bot_settings
+
+        settings = load_telegram_bot_settings(dict(VALID_ENV))
+
+        self.assertGreaterEqual(settings.media_write_timeout_seconds, 120)
+
+    def test_media_write_timeout_can_be_configured_from_env(self) -> None:
+        from admilab.telegram_bot.settings import load_telegram_bot_settings
+
+        env = dict(VALID_ENV)
+        env["ADMILAB_TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS"] = "240"
+
+        settings = load_telegram_bot_settings(env)
+
+        self.assertEqual(240.0, settings.media_write_timeout_seconds)
+
     def test_api_base_url_is_normalized_without_trailing_slash(self) -> None:
         from admilab.telegram_bot.settings import load_telegram_bot_settings
 

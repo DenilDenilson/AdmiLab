@@ -8,6 +8,7 @@ from io import BytesIO
 from typing import Any
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputFile, Update
+from telegram.error import TelegramError
 from telegram.ext import (
     Application,
     ApplicationBuilder,
@@ -87,6 +88,11 @@ def create_telegram_application(
         "write_timeout",
         settings.request_timeout_seconds,
     )
+    builder = _maybe_configure_timeout(
+        builder,
+        "media_write_timeout",
+        settings.media_write_timeout_seconds,
+    )
     application = builder.build()
     register_telegram_handlers(application, bot_handlers)
     return application
@@ -107,6 +113,7 @@ def register_telegram_handlers(
     application.add_handler(
         MessageHandler(filters.TEXT & ~filters.COMMAND, _text_message)
     )
+    application.add_error_handler(_runtime_error)
 
 
 def validate_runtime_settings(settings: TelegramBotSettings) -> None:
@@ -142,7 +149,7 @@ def run_polling(
 def main() -> int:
     """Console entrypoint for `python -m admilab.telegram_bot.app`."""
 
-    logging.basicConfig(level=logging.INFO)
+    configure_logging()
     try:
         run_polling()
     except BotConfigurationError as exc:
@@ -152,6 +159,14 @@ def main() -> int:
         LOGGER.info("AdmiLab Telegram bot stopped by user")
         return 0
     return 0
+
+
+def configure_logging() -> None:
+    """Configure local logs without exposing Telegram bot URLs with tokens."""
+
+    logging.basicConfig(level=logging.INFO)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 async def _start_command(
@@ -244,8 +259,22 @@ async def _send_result(
 ) -> None:
     if isinstance(result, BotDeliveryResult):
         await _reply_text(update, result.in_progress_message)
-        for document in result.documents:
-            await _send_document(update, context, document)
+        try:
+            for document in result.documents:
+                await _send_document(update, context, document)
+        except TelegramError as exc:
+            LOGGER.warning(
+                "Telegram document delivery failed: %s",
+                exc.__class__.__name__,
+            )
+            await _reply_text(
+                update,
+                (
+                    "El simulacro se genero, pero Telegram no pudo recibir los "
+                    "PDFs en este intento. Escribenos para revisar la entrega."
+                ),
+            )
+            return
         await _reply_text(update, result.success_message)
         return
 
@@ -279,6 +308,25 @@ async def _send_document(
         document=payload,
         filename=document.filename,
     )
+
+
+async def _runtime_error(
+    update: object,
+    context: ContextTypes.DEFAULT_TYPE,
+) -> None:
+    error = getattr(context, "error", None)
+    LOGGER.warning(
+        "Telegram update failed: %s",
+        error.__class__.__name__ if error is not None else "unknown",
+    )
+    if isinstance(update, Update):
+        try:
+            await _reply_text(
+                update,
+                "No pude completar esa accion en Telegram. Intentalo de nuevo en unos momentos.",
+            )
+        except TelegramError:
+            LOGGER.warning("Telegram error notification also failed")
 
 
 def _confirmation_keyboard() -> InlineKeyboardMarkup:
@@ -340,6 +388,7 @@ if __name__ == "__main__":
 __all__ = [
     "HANDLERS_KEY",
     "build_telegram_handlers",
+    "configure_logging",
     "create_telegram_application",
     "main",
     "register_telegram_handlers",

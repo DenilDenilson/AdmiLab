@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib
+import logging
 import os
 import sys
 import unittest
@@ -45,6 +46,11 @@ class TelegramBotAppWiringTests(unittest.TestCase):
         self.assertEqual(settings.telegram_bot_token, fake_builder.token_value)
         self.assertEqual(0, fake_application.run_polling_calls)
         self.assertEqual(0, fake_application.run_webhook_calls)
+        self.assertIn(
+            ("media_write_timeout", (settings.media_write_timeout_seconds,), {}),
+            fake_builder.calls,
+        )
+        self.assertEqual(1, len(fake_application.error_handlers))
 
         handlers = fake_application.handlers
         command_handlers = [
@@ -113,6 +119,16 @@ class TelegramBotAppWiringTests(unittest.TestCase):
         self.assertEqual(1, fake_application.run_polling_calls)
         self.assertEqual(0, fake_application.run_webhook_calls)
 
+    def test_configure_logging_keeps_httpx_urls_out_of_info_logs(self) -> None:
+        app_module = importlib.import_module("admilab.telegram_bot.app")
+
+        app_module.configure_logging()
+
+        self.assertGreaterEqual(
+            logging.getLogger("httpx").getEffectiveLevel(),
+            logging.WARNING,
+        )
+
 
 class FakeApplicationBuilder:
     def __init__(self, application: "FakeTelegramApplication") -> None:
@@ -145,11 +161,15 @@ class FakeTelegramApplication:
     def __init__(self) -> None:
         self.bot_data: dict[str, Any] = {}
         self.handlers: list[Any] = []
+        self.error_handlers: list[Any] = []
         self.run_polling_calls = 0
         self.run_webhook_calls = 0
 
     def add_handler(self, handler: Any, group: int = 0) -> None:
         self.handlers.append(handler)
+
+    def add_error_handler(self, handler: Any, block: bool = True) -> None:
+        self.error_handlers.append(handler)
 
     def run_polling(self, *args: Any, **kwargs: Any) -> None:
         self.run_polling_calls += 1

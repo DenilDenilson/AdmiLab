@@ -16,7 +16,11 @@ TELEGRAM_POLLING_ENV = "ADMILAB_TELEGRAM_POLLING"
 TELEGRAM_REQUEST_TIMEOUT_SECONDS_ENV = (
     "ADMILAB_TELEGRAM_REQUEST_TIMEOUT_SECONDS"
 )
+TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS_ENV = (
+    "ADMILAB_TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS"
+)
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 30.0
+DEFAULT_MEDIA_WRITE_TIMEOUT_SECONDS = 180.0
 DEFAULT_TELEGRAM_POLLING = True
 
 
@@ -29,6 +33,7 @@ class TelegramBotSettings:
     api_service_token: str
     telegram_polling: bool = DEFAULT_TELEGRAM_POLLING
     request_timeout_seconds: float = DEFAULT_REQUEST_TIMEOUT_SECONDS
+    media_write_timeout_seconds: float = DEFAULT_MEDIA_WRITE_TIMEOUT_SECONDS
 
     def __post_init__(self) -> None:
         normalized_bot_token = _required_value(
@@ -40,7 +45,14 @@ class TelegramBotSettings:
             API_SERVICE_TOKEN_ENV,
             self.api_service_token,
         )
-        normalized_timeout = _validate_timeout(self.request_timeout_seconds)
+        normalized_timeout = _validate_timeout(
+            self.request_timeout_seconds,
+            TELEGRAM_REQUEST_TIMEOUT_SECONDS_ENV,
+        )
+        normalized_media_timeout = _validate_timeout(
+            self.media_write_timeout_seconds,
+            TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS_ENV,
+        )
 
         object.__setattr__(self, "telegram_bot_token", normalized_bot_token)
         object.__setattr__(self, "api_base_url", normalized_base_url)
@@ -50,6 +62,11 @@ class TelegramBotSettings:
             "request_timeout_seconds",
             normalized_timeout,
         )
+        object.__setattr__(
+            self,
+            "media_write_timeout_seconds",
+            normalized_media_timeout,
+        )
 
     def __repr__(self) -> str:
         return (
@@ -58,7 +75,8 @@ class TelegramBotSettings:
             f"api_base_url={self.api_base_url!r}, "
             f"api_service_token={_secret_repr(self.api_service_token)}, "
             f"telegram_polling={self.telegram_polling!r}, "
-            f"request_timeout_seconds={self.request_timeout_seconds!r}"
+            f"request_timeout_seconds={self.request_timeout_seconds!r}, "
+            f"media_write_timeout_seconds={self.media_write_timeout_seconds!r}"
             ")"
         )
 
@@ -79,6 +97,13 @@ def load_telegram_bot_settings(
         ),
         request_timeout_seconds=_parse_timeout(
             source.get(TELEGRAM_REQUEST_TIMEOUT_SECONDS_ENV),
+            env_name=TELEGRAM_REQUEST_TIMEOUT_SECONDS_ENV,
+            default=DEFAULT_REQUEST_TIMEOUT_SECONDS,
+        ),
+        media_write_timeout_seconds=_parse_timeout(
+            source.get(TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS_ENV),
+            env_name=TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS_ENV,
+            default=DEFAULT_MEDIA_WRITE_TIMEOUT_SECONDS,
         ),
     )
 
@@ -119,23 +144,28 @@ def _parse_bool(value: str | None, *, default: bool) -> bool:
     )
 
 
-def _parse_timeout(value: str | None) -> float:
+def _parse_timeout(
+    value: str | None,
+    *,
+    env_name: str,
+    default: float,
+) -> float:
     if value is None or value.strip() == "":
-        return DEFAULT_REQUEST_TIMEOUT_SECONDS
+        return default
 
     try:
-        return _validate_timeout(float(value))
+        return _validate_timeout(float(value), env_name)
     except ValueError as exc:
         raise BotConfigurationError(
-            f"Invalid timeout setting: {TELEGRAM_REQUEST_TIMEOUT_SECONDS_ENV}",
+            f"Invalid timeout setting: {env_name}",
             code="invalid_bot_setting",
         ) from exc
 
 
-def _validate_timeout(value: float) -> float:
+def _validate_timeout(value: float, env_name: str) -> float:
     if value <= 0:
         raise BotConfigurationError(
-            f"Invalid timeout setting: {TELEGRAM_REQUEST_TIMEOUT_SECONDS_ENV}",
+            f"Invalid timeout setting: {env_name}",
             code="invalid_bot_setting",
         )
     return float(value)
@@ -148,9 +178,11 @@ def _secret_repr(value: str) -> str:
 __all__ = [
     "API_BASE_URL_ENV",
     "API_SERVICE_TOKEN_ENV",
+    "DEFAULT_MEDIA_WRITE_TIMEOUT_SECONDS",
     "DEFAULT_REQUEST_TIMEOUT_SECONDS",
     "DEFAULT_TELEGRAM_POLLING",
     "TELEGRAM_BOT_TOKEN_ENV",
+    "TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS_ENV",
     "TELEGRAM_POLLING_ENV",
     "TELEGRAM_REQUEST_TIMEOUT_SECONDS_ENV",
     "TelegramBotSettings",

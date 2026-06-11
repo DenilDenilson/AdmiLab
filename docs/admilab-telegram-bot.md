@@ -21,6 +21,7 @@ ADMILAB_API_BASE_URL                       ejemplo http://127.0.0.1:8000
 ADMILAB_API_SERVICE_TOKEN                  token compartido con la API
 ADMILAB_TELEGRAM_POLLING                   default 1
 ADMILAB_TELEGRAM_REQUEST_TIMEOUT_SECONDS   default 30
+ADMILAB_TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS default 180
 ```
 
 El bot usa `ADMILAB_API_SERVICE_TOKEN` solo para llamar endpoints protegidos de
@@ -47,11 +48,19 @@ Levantar el bot en polling:
 ADMILAB_TELEGRAM_BOT_TOKEN=<telegram-token> \
 ADMILAB_API_BASE_URL=http://127.0.0.1:8000 \
 ADMILAB_API_SERVICE_TOKEN=dev-token \
+ADMILAB_TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS=240 \
 PYTHONPATH=src venv/bin/python -m admilab.telegram_bot.app
 ```
 
 Webhook publico queda fuera de esta spec. Polling es suficiente para desarrollo
 local y MVP inicial.
+
+Para PDFs con muchas imagenes, `ADMILAB_TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS`
+da mas margen al upload hacia Telegram. Si los logs muestran `WriteTimeout`
+durante `send_document`, subirlo a `240` o `360` suele ser suficiente.
+
+No pegues logs completos de Telegram sin ocultar el token del bot. Si un token
+se expone por accidente, revocalo en BotFather y usa uno nuevo.
 
 ## Comandos
 
