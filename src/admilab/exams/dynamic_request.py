@@ -536,6 +536,15 @@ def _build_course_topic_selection(
             to_topic=to_topic,
         )
 
+    if mode == "explicit_topics":
+        return _build_explicit_topics_selection(
+            taxonomy,
+            course_quota,
+            selection,
+            errors,
+            warnings,
+        )
+
     if mode == "subtopic_range":
         return _build_subtopic_selection(
             taxonomy,
@@ -548,11 +557,65 @@ def _build_course_topic_selection(
     errors.append(
         _error(
             "topic_selection_mode_unsupported",
-            "topic selection mode must be all_topics, topic_range or subtopic_range",
+            (
+                "topic selection mode must be all_topics, topic_range, "
+                "explicit_topics or subtopic_range"
+            ),
             f"topic_selections.{course_quota.course}.mode",
         )
     )
     return None
+
+
+def _build_explicit_topics_selection(
+    taxonomy: dict[str, Any],
+    course_quota: ExamCourseQuota,
+    selection: dict[str, Any],
+    errors: list[ExamMessage],
+    warnings: list[ExamMessage],
+) -> CourseTopicSelection | None:
+    topic_ids = _explicit_topic_ids(
+        selection.get("topics"),
+        course=course_quota.course,
+        errors=errors,
+    )
+    if not topic_ids:
+        return None
+
+    ordered_topics = _topics_from_result(
+        get_ordered_topics(taxonomy, course_quota.course),
+        errors,
+        warnings,
+    )
+    if ordered_topics is None:
+        return None
+
+    selected_ids = set(topic_ids)
+    known_ids = {
+        topic["id"]
+        for topic in ordered_topics
+        if isinstance(topic.get("id"), str)
+    }
+    unknown_ids = sorted(selected_ids.difference(known_ids))
+    for topic_id in unknown_ids:
+        errors.append(
+            _error(
+                "topic_unknown",
+                f"topic {topic_id} does not exist under course {course_quota.course}",
+                f"topic_selections.{course_quota.course}.topics",
+            )
+        )
+    if unknown_ids:
+        return None
+
+    return CourseTopicSelection(
+        course=course_quota.course,
+        mode="explicit_topics",
+        quota=course_quota.quota,
+        selected_topics=tuple(
+            topic for topic in ordered_topics if topic.get("id") in selected_ids
+        ),
+    )
 
 
 def _build_subtopic_selection(
@@ -628,6 +691,43 @@ def _build_subtopic_selection(
         to_subtopic=to_subtopic,
         selected_subtopics=tuple(subtopics),
     )
+
+
+def _explicit_topic_ids(
+    value: Any,
+    *,
+    course: str,
+    errors: list[ExamMessage],
+) -> list[str]:
+    if not isinstance(value, list) or not value:
+        errors.append(
+            _error(
+                "topics_required",
+                "topics is required for explicit_topics",
+                f"topic_selections.{course}.topics",
+            )
+        )
+        return []
+
+    topic_ids: list[str] = []
+    seen: set[str] = set()
+    for index, item in enumerate(value):
+        topic_id = _optional_text(item)
+        if topic_id is None and isinstance(item, dict):
+            topic_id = _optional_text(item.get("topic") or item.get("id"))
+        if topic_id is None:
+            errors.append(
+                _error(
+                    "topic_invalid",
+                    "explicit topic entries must be topic ids",
+                    f"topic_selections.{course}.topics[{index}]",
+                )
+            )
+            continue
+        if topic_id not in seen:
+            seen.add(topic_id)
+            topic_ids.append(topic_id)
+    return topic_ids
 
 
 def _topics_from_result(
