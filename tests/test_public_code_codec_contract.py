@@ -1,6 +1,12 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+UNI_TAXONOMY_PATH = PROJECT_ROOT / "taxonomy" / "uni.yaml"
+EXAM_PROFILES_PATH = PROJECT_ROOT / "taxonomy" / "exam_profiles.yaml"
 
 
 class PublicCodeCodecContractTests(unittest.TestCase):
@@ -39,6 +45,71 @@ class PublicCodeCodecContractTests(unittest.TestCase):
             decoded,
         )
 
+    def test_compact_roundtrip_preserves_selection_with_context(self) -> None:
+        from admilab.public_codes import (
+            decode_public_code,
+            encode_compact_public_selection,
+        )
+
+        code = encode_compact_public_selection(
+            _selection(version="v2"),
+            taxonomy_path=UNI_TAXONOMY_PATH,
+            profiles_path=EXAM_PROFILES_PATH,
+        )
+        decoded = decode_public_code(
+            code,
+            taxonomy_path=UNI_TAXONOMY_PATH,
+            profiles_path=EXAM_PROFILES_PATH,
+        )
+
+        self.assertTrue(code.startswith("AD2-"), code)
+        self.assertTrue(
+            code.startswith("AD2-UM-V01.01-A*-GR02.03-TE04.07-"),
+            code,
+        )
+        self.assertEqual(
+            {
+                "version": "v2",
+                "university": "uni",
+                "exam_type": "matematica",
+                "taxonomy_version": 1,
+                "profiles_version": 1,
+                "course_selections": [
+                    {"course": "algebra", "mode": "all_topics"},
+                    {
+                        "course": "geometria",
+                        "mode": "topic_range",
+                        "from_topic": "triangulos",
+                        "to_topic": "poligonos",
+                    },
+                    {
+                        "course": "trigonometria",
+                        "mode": "explicit_topics",
+                        "topics": [
+                            "circunferencia_trigonometrica",
+                            "identidades_trigonometricas",
+                        ],
+                    },
+                ],
+            },
+            decoded,
+        )
+
+    def test_compact_code_is_shorter_than_v1(self) -> None:
+        from admilab.public_codes import (
+            encode_compact_public_selection,
+            encode_public_selection,
+        )
+
+        v1_code = encode_public_selection(_selection())
+        v2_code = encode_compact_public_selection(
+            _selection(version="v2"),
+            taxonomy_path=UNI_TAXONOMY_PATH,
+            profiles_path=EXAM_PROFILES_PATH,
+        )
+
+        self.assertLess(len(v2_code), len(v1_code) // 2)
+
     def test_checksum_mismatch_fails_with_public_error(self) -> None:
         from admilab.public_codes import (
             PublicCodeError,
@@ -54,6 +125,71 @@ class PublicCodeCodecContractTests(unittest.TestCase):
             decode_public_code(bad_code)
 
         self.assertEqual("checksum_mismatch", raised.exception.code)
+
+    def test_compact_checksum_mismatch_fails_with_public_error(self) -> None:
+        from admilab.public_codes import (
+            PublicCodeError,
+            decode_public_code,
+            encode_compact_public_selection,
+        )
+
+        code = encode_compact_public_selection(
+            _selection(version="v2"),
+            taxonomy_path=UNI_TAXONOMY_PATH,
+            profiles_path=EXAM_PROFILES_PATH,
+        )
+        replacement = "A" if code[-1] != "A" else "B"
+        bad_code = code[:-1] + replacement
+
+        with self.assertRaises(PublicCodeError) as raised:
+            decode_public_code(
+                bad_code,
+                taxonomy_path=UNI_TAXONOMY_PATH,
+                profiles_path=EXAM_PROFILES_PATH,
+            )
+
+        self.assertEqual("checksum_mismatch", raised.exception.code)
+
+    def test_compact_code_requires_catalog_context(self) -> None:
+        from admilab.public_codes import (
+            PublicCodeError,
+            decode_public_code,
+            encode_compact_public_selection,
+        )
+
+        code = encode_compact_public_selection(
+            _selection(version="v2"),
+            taxonomy_path=UNI_TAXONOMY_PATH,
+            profiles_path=EXAM_PROFILES_PATH,
+        )
+
+        with self.assertRaises(PublicCodeError) as raised:
+            decode_public_code(code)
+
+        self.assertEqual("code_context_required", raised.exception.code)
+
+    def test_compact_code_rejects_unknown_academic_codes_with_valid_checksum(self) -> None:
+        from admilab.public_codes import PublicCodeError, decode_public_code
+        from admilab.public_codes.codec import _checksum
+
+        cases = [
+            ("XM-V01.01-A*", "university_unknown"),
+            ("UX-V01.01-A*", "exam_unknown"),
+            ("UM-V01.01-Z*", "course_unknown"),
+            ("UM-V01.01-GR02.99", "topic_unknown"),
+        ]
+        for body, expected_code in cases:
+            with self.subTest(body=body):
+                code = f"AD2-{body}-{_checksum(body)}"
+
+                with self.assertRaises(PublicCodeError) as raised:
+                    decode_public_code(
+                        code,
+                        taxonomy_path=UNI_TAXONOMY_PATH,
+                        profiles_path=EXAM_PROFILES_PATH,
+                    )
+
+                self.assertEqual(expected_code, raised.exception.code)
 
     def test_malformed_code_fails_with_public_error(self) -> None:
         from admilab.public_codes import PublicCodeError, decode_public_code

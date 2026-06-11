@@ -22,7 +22,7 @@ def test_code_route_handlers_can_encode_and_preview_without_testclient() -> None
     encoded = encode(_selection())
     result = preview(encoded["code"])
 
-    assert encoded["code"].startswith("AD-")
+    assert encoded["code"].startswith("AD2-")
     assert result["ok"] is True
     assert result["university"]["id"] == "uni"
     assert result["exam"]["id"] == "matematica"

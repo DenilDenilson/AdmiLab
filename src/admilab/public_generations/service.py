@@ -33,7 +33,11 @@ def generate_public_exam_from_code(
     random_seed: Any = None,
 ) -> dict[str, Any]:
     generation_id = generate_exam_generation_id()
-    decoded_selection = decode_public_code(code)
+    decoded_selection = decode_public_code(
+        code,
+        taxonomy_path=taxonomy_path,
+        profiles_path=profiles_path,
+    )
     dynamic_request = build_dynamic_request_from_public_code(
         code,
         taxonomy_path=taxonomy_path,
@@ -154,7 +158,11 @@ def build_dynamic_request_from_public_code(
     alias: str | None = None,
     random_seed: Any = None,
 ) -> dict[str, Any]:
-    decoded = decode_public_code(code)
+    decoded = decode_public_code(
+        code,
+        taxonomy_path=taxonomy_path,
+        profiles_path=profiles_path,
+    )
     taxonomy = _load_yaml_mapping(taxonomy_path)
     profiles = _load_yaml_mapping(profiles_path)
     payload: dict[str, Any] = {

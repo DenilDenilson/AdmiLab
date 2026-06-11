@@ -9,8 +9,12 @@ from admilab.exams.availability import calculate_dynamic_exam_availability
 from admilab.exams.dynamic_request import build_dynamic_exam_request
 from admilab.public_catalog import build_public_catalog
 
-from .codec import PublicCodeError, decode_public_code, encode_public_selection
-from .contract import CODE_VERSION
+from .codec import (
+    PublicCodeError,
+    decode_public_code,
+    encode_compact_public_selection,
+)
+from .contract import DEFAULT_CODE_VERSION
 
 
 def encode_public_selection_request(
@@ -24,10 +28,14 @@ def encode_public_selection_request(
         taxonomy_path=taxonomy_path,
         profiles_path=profiles_path,
     )
-    code = encode_public_selection(selection)
+    code = encode_compact_public_selection(
+        selection,
+        taxonomy_path=taxonomy_path,
+        profiles_path=profiles_path,
+    )
     return {
         "code": code,
-        "version": CODE_VERSION,
+        "version": DEFAULT_CODE_VERSION,
         "preview_url": f"/api/codes/{code}/preview",
     }
 
@@ -39,7 +47,11 @@ def build_public_code_preview(
     profiles_path: str | Path,
     bank_db_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    decoded = decode_public_code(code)
+    decoded = decode_public_code(
+        code,
+        taxonomy_path=taxonomy_path,
+        profiles_path=profiles_path,
+    )
     taxonomy = _load_yaml_mapping(taxonomy_path)
     profiles = _load_yaml_mapping(profiles_path)
     catalog = build_public_catalog(
@@ -105,7 +117,7 @@ def _selection_with_current_versions(
     taxonomy = _load_yaml_mapping(taxonomy_path)
     profiles = _load_yaml_mapping(profiles_path)
     selection = dict(payload)
-    selection.setdefault("version", CODE_VERSION)
+    selection.setdefault("version", DEFAULT_CODE_VERSION)
     selection.setdefault("taxonomy_version", _version(taxonomy))
     selection.setdefault("profiles_version", _version(profiles))
     return selection

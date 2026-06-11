@@ -1,18 +1,25 @@
 # Public Academic Code Contract
 
-## Version
+## Versions
 
-The initial academic code contract is `v1`.
+The initial academic code contract is `v1`. It is still supported for decoding.
+
+The default emitted contract is now `v2`, a compact format designed for landing
+page and Telegram usage.
 
 The visible code format is:
 
 ```txt
 AD-<payload>-<checksum>
+AD2-<payload>-<checksum>
 ```
 
 `AD` identifies AdmiLab public academic codes. The logical version lives inside
 the decoded payload as `version: "v1"` so future visible prefixes can remain
 short.
+
+`AD2` identifies compact AdmiLab public academic codes. The visible body is
+human-readable and the decoded payload uses `version: "v2"`.
 
 ## Alphabet
 
@@ -28,7 +35,7 @@ uppercase, but emitted codes must be uppercase.
 
 ## Payload
 
-The payload represents only academic selection data:
+Both payloads represent only academic selection data:
 
 - `version`
 - `university`
@@ -52,6 +59,50 @@ Supported modes:
 
 The payload must be canonicalized before encoding so equivalent selections
 produce stable codes.
+
+## Compact V2
+
+`v2` stores short readable codes and catalog indexes instead of long JSON keys
+and IDs. It depends on the public catalog derived from:
+
+```txt
+taxonomy/uni.yaml
+taxonomy/exam_profiles.yaml
+```
+
+Example:
+
+```txt
+AD2-UC-V01.01-FR03.08-QE03.04.05.06-FM9V
+```
+
+Conceptually, the compact body stores:
+
+- university and exam readable codes, such as `UC` for UNI Ciencias;
+- taxonomy and profiles versions, such as `V01.01`;
+- course readable codes, such as `F` for Fisica and `Q` for Quimica;
+- selection mode per course;
+- topic indexes for ranges;
+- visible topic indexes for explicit topic selections.
+
+Mode encoding:
+
+```txt
+* -> all topics
+R -> topic range
+E -> explicit topics
+```
+
+For `explicit_topics`, each selected topic position in the catalog is listed as
+a visible number:
+
+```txt
+QE03.04.05.06
+```
+
+Because v2 depends on catalog order, decoders need taxonomy/profile context.
+Version mismatch warnings are expected if the code was created with older
+taxonomy or profile versions.
 
 ## Checksum
 

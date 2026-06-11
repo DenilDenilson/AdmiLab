@@ -21,12 +21,17 @@ class PublicCodePreviewContractTests(unittest.TestCase):
             profiles_path=EXAM_PROFILES_PATH,
         )
 
-        self.assertTrue(result["code"].startswith("AD-"), result)
+        self.assertTrue(result["code"].startswith("AD2-"), result)
+        self.assertEqual("v2", result["version"])
         self.assertEqual(
             f"/api/codes/{result['code']}/preview",
             result["preview_url"],
         )
-        decoded = decode_public_code(result["code"])
+        decoded = decode_public_code(
+            result["code"],
+            taxonomy_path=UNI_TAXONOMY_PATH,
+            profiles_path=EXAM_PROFILES_PATH,
+        )
         self.assertEqual(1, decoded["taxonomy_version"])
         self.assertEqual(1, decoded["profiles_version"])
 
