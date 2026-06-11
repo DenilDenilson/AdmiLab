@@ -321,23 +321,23 @@
 
 ## T025 - Verificacion Manual End To End
 
-- [ ] Levantar API local.
-- [ ] Generar codigo AD2 desde landing o endpoint existente.
-- [ ] Levantar bot en polling.
-- [ ] Enviar `/start`.
-- [ ] Enviar `/help`.
-- [ ] Enviar `/credits` y verificar grant inicial de 7 creditos para usuario
+- [x] Levantar API local.
+- [x] Generar codigo AD2 desde landing o endpoint existente.
+- [x] Levantar bot en polling.
+- [x] Enviar `/start`.
+- [x] Enviar `/help`.
+- [x] Enviar `/credits` y verificar grant inicial de 7 creditos para usuario
   nuevo.
-- [ ] Enviar `/generate <codigo AD2>` valido.
-- [ ] Verificar preview.
-- [ ] Verificar saldo y costo de 1 credito.
-- [ ] Confirmar generacion.
-- [ ] Verificar entrega de PDF principal.
-- [ ] Verificar entrega de PDF de claves.
-- [ ] Verificar saldo descontado a 6 creditos.
-- [ ] Probar codigo AD2 mal escrito.
-- [ ] Probar creditos insuficientes con fixture o DB temporal.
-- [ ] Probar API apagada o timeout.
-- [ ] Revisar logs para confirmar que no hay tokens ni rutas internas.
-- [ ] Ejecutar tests relevantes.
-- [ ] Revisar que el worktree no tenga cambios no relacionados.
+- [x] Enviar `/generate <codigo AD2>` valido.
+- [x] Verificar preview.
+- [x] Verificar saldo y costo de 1 credito.
+- [x] Confirmar generacion.
+- [x] Verificar entrega de PDF principal.
+- [x] Verificar entrega de PDF de claves.
+- [x] Verificar saldo descontado a 6 creditos.
+- [x] Probar codigo AD2 mal escrito.
+- [x] Probar creditos insuficientes con fixture o DB temporal.
+- [x] Probar API apagada o timeout.
+- [x] Revisar logs para confirmar que no hay tokens ni rutas internas.
+- [x] Ejecutar tests relevantes.
+- [x] Revisar que el worktree no tenga cambios no relacionados.
