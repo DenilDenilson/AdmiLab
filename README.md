@@ -1,539 +1,301 @@
 # AdmiLab
 
-**AdmiLab** es una plataforma para generar simulacros personalizados de admisión universitaria a partir de un banco de preguntas clasificado por universidad, curso, tema, subtema y dificultad.
+**AdmiLab** es un motor para generar simulacros personalizados de admisión universitaria en PDF a partir de un banco de preguntas revisado y clasificado por universidad, curso, tema, subtema y dificultad.
 
-El objetivo inicial es ayudar a estudiantes preuniversitarios —empezando por Perú, especialmente UNI a practicar exactamente los temas que ya estudiaron mediante simulacros en PDF generados automáticamente.
+El MVP está enfocado en estudiantes preuniversitarios de Perú, empezando por admisión **UNI**.
 
-> El producto central no es un LMS, no es un CRM educativo y no es una academia virtual genérica.  
-> El producto central es un motor de generación de simulacros personalizados por temas.
-
----
-
-## Visión
-
-Los estudiantes que se preparan para exámenes de admisión suelen tener acceso a muchos PDFs, solucionarios, libros y exámenes pasados, pero el material está disperso, desordenado y no siempre se adapta a su avance real.
-
-AdmiLab busca resolver ese problema permitiendo que el estudiante diga:
-
-> “Ya estudié cinemática, dinámica, funciones y enlace químico. Genérame un simulacro con preguntas de esos temas.”
-
-Y el sistema genere un PDF listo para practicar.
+> AdmiLab no es un LMS, no es un CRM educativo y no es una academia virtual.
+> AdmiLab convierte un banco de preguntas revisado en práctica precisa por temas.
 
 ---
 
-## Problema
+## Qué Problema Resuelve
 
-En la preparación preuniversitaria tradicional:
+En la preparación preuniversitaria hay mucho material, pero suele estar disperso:
 
-- El material está en PDFs grandes y difíciles de filtrar.
-- Los estudiantes practican exámenes completos aunque todavía no hayan estudiado todos los temas.
-- Es difícil encontrar preguntas de admisión específicas por tema.
-- Los bancos de preguntas suelen estar desordenados o sin metadata útil.
+- PDFs grandes difíciles de filtrar.
+- Exámenes completos cuando el estudiante aún no estudió todos los temas.
+- Preguntas de admisión sin metadata académica útil.
+- Bancos de preguntas poco trazables o mezclados.
 
----
-
-## Propuesta
-
-AdmiLab propone construir un sistema que permita desde:
-
-Tratamiento previo manual:
--> Desde pdf fuente ChatGPT externo extrae imágenes y sugiere clasificación en un zip
-
-El sistema: 
-1. ZIP con images/ + questions.json
-2. AdmiLab importa paquete
-3. Revisión humana en Streamlit
-4. Banco aprobado
-5. Generación de simulacros PDF
-6. Entrega por Telegram
-
-La extracción y clasificación existe por IA, pero ocurren antes de entrar a AdmiLab como paquete curado.
-
----
-
-
-## Producto para estudiantes
-
-El estudiante podrá:
-
-- Elegir universidad objetivo.
-- Elegir cursos.
-- Elegir temas y subtemas.
-- Elegir número de preguntas.
-- Elegir si desea solucionario.
-- Generar un PDF personalizado.
-- Recibir el PDF por Telegram.
-
-Ejemplo de uso:
-
-~~~txt
-Universidad: UNI
-Cursos: Física, Álgebra, Química
-Temas:
-  - Física: Cinemática, Dinámica
-  - Álgebra: Funciones
-  - Química: Enlace químico
-Cantidad: 30 preguntas
-Formato: PDF con clave de respuestas
-~~~
-
-Resultado:
-
-~~~txt
-Simulacro personalizado en PDF
-~~~
-
----
-
-## Producto para profesores o academias
-
-En una etapa posterior, AdmiLab también podrá servir como herramienta para profesores y academias.
-
-La propuesta B2B no es vender un CRM educativo, sino una herramienta de producción académica:
-
-> “Genera prácticas, separatas y simulacros personalizados por tema en minutos.”
-
-Funciones posibles:
-
-- Banco de preguntas privado.
-- Generación de separatas.
-- Generación de simulacros.
-- Variantes A/B/C.
-- Solucionario separado.
-- PDFs con logo de la academia.
-- Marca de agua institucional.
-- Filtros por curso, tema, subtema y dificultad.
-
----
-
-## Modelo de monetización
-
-### Créditos
-
-El usuario compra créditos para generar PDFs.
-
-~~~txt
-S/ 1  → 1 AdmiCrédito → 1 simulacro
-~~~
-
-### B2B
-
-Academias pagan por usar el motor de generación de PDFs con banco propio o marca personalizada.
-
-Pagan un monto por salón y cantidad de simulacros generados
-
-~~~txt
-S/ 500  → 1 Salón → 3 simulacros x día
-~~~
-
----
-
-## Paquete De Importación
-
-AdmiLab debe importar paquetes ZIP generados externamente.
-
-Estructura esperada:
+AdmiLab permite que el estudiante practique exactamente lo que ya estudió:
 
 ```txt
-package.zip
-  images/
-    q001.png
-    q002.png
-    q003.png
-  questions.json
+"Ya estudié cinemática, dinámica, funciones y enlace químico.
+Genérame un simulacro con preguntas de esos temas."
 ```
 
-Opcionalmente:
-
-```txt
-  source.pdf
-  notes.md
-```
-
-No se recomienda RAR para el MVP. ZIP es preferible porque Python lo soporta de forma nativa.
+El resultado es un PDF imprimible con preguntas reales o tipo admisión, organizado según una selección académica.
 
 ---
 
-## Contrato De questions.json
+## Estado Actual
 
-Ejemplo mínimo:
+AdmiLab ya tiene un flujo funcional de punta a punta:
 
-```json
-{
-  "package_version": "1.0",
-  "document": {
-    "source_name": "SO_UNI_FQ_26-II.pdf",
-    "source_type": "exam_pdf",
-    "university": "uni",
-    "license_status": "needs_review",
-    "notes": null
-  },
-  "questions": [
-    {
-      "external_id": "q001",
-      "question_number": 1,
-      "question_year": "2020",
-      "exam_period": "ii",
-      "image_filename": "images/q001.png",
-      "course": "fisica",
-      "topic": "electrodinamica",
-      "subtopic": "energia_electrica",
-      "difficulty": "medium",
-      "correct_answer": "D",
-      "statement": null,
-      "alternatives": null,
-      "solution": null,
-      "extraction_confidence": 0.95,
-      "classification_confidence": 0.82,
-      "classification_reason": "La pregunta usa potencia, tiempo y costo por kWh.",
-      "review_status": "pending",
-      "flags": []
-    }
-  ]
-}
+```txt
+Landing pública
+-> genera código académico AD2
+-> usuario envía /generate <código AD2> al bot de Telegram
+-> bot muestra preview y saldo de créditos
+-> usuario confirma
+-> API genera PDF principal y PDF de claves
+-> bot entrega ambos PDFs por Telegram
 ```
 
-Reglas:
+También existe una herramienta interna en Streamlit para construir y mantener el banco:
 
-- `image_filename` debe apuntar a una imagen existente dentro del ZIP.
-- Cada imagen debe contener la pregunta completa.
-- Toda pregunta importada entra como `review_status: pending`.
-- La IA no debe aprobar preguntas automáticamente.
-- `course`, `topic` y `subtopic` deben venir de `taxonomy/uni.yaml`.
-- Si la IA no está segura, debe usar `null` y agregar un flag.
-- `correct_answer` puede ser `null` si no se conoce.
-- `statement`, `alternatives` y `solution` son auxiliares; la fuente principal de la pregunta es la imagen.
+```txt
+ZIP externo con images/ + questions.json
+-> importación
+-> revisión humana
+-> preguntas approved
+-> banco SQLite
+-> generación de simulacros
+```
 
 ---
 
-## Prompt Base Para ChatGPT
+## Producto Para Estudiantes
 
-```txt
-Te entregaré un PDF de preguntas de admisión UNI.
+El flujo público está pensado para ser simple:
 
-Necesito que extraigas todas las preguntas como imágenes, no como texto. Cada imagen debe contener la pregunta completa: número, enunciado, fórmulas, gráficos, tablas, diagramas, alternativas y cualquier marca visual necesaria.
+1. El estudiante entra a la landing.
+2. Selecciona universidad, tipo de simulacro, cursos y temas.
+3. La landing genera un código académico `AD2`.
+4. El estudiante envía el código al bot con `/generate`.
+5. El bot muestra un resumen antes de consumir crédito.
+6. Si confirma, recibe:
+   - PDF principal del simulacro;
+   - PDF separado con clave de respuestas.
 
-Entrégame un archivo ZIP con esta estructura:
-
-images/
-  q001.png
-  q002.png
-  ...
-questions.json
-
-Reglas para las imágenes:
-- Una imagen por pregunta.
-- No reconstruyas ni redibujes la pregunta.
-- Recorta desde el PDF original.
-- No cortes alternativas.
-- Si una pregunta continúa en otra columna o página, une los fragmentos en una sola imagen.
-- Mantén el orden original de las preguntas.
-
-Reglas para questions.json:
-- Debe tener un objeto document y una lista questions.
-- Cada pregunta debe referenciar su imagen con image_filename.
-- Usa únicamente cursos, temas y subtemas de la taxonomía de la universidad que corresponda, te daré el archivo.
-- Si no estás seguro de una categoría, usa null y agrega flags.
-- Todas las preguntas deben quedar con review_status: "pending".
-- No apruebes ninguna pregunta automáticamente.
-
-Campos por pregunta:
-external_id
-question_number
-question_year
-exam_period
-image_filename
-course
-topic
-subtopic
-difficulty
-correct_answer
-statement
-alternatives
-solution
-extraction_confidence
-classification_confidence
-classification_reason
-review_status
-flags
-
-Devuélveme el ZIP listo para importarlo en mi aplicación.
-```
-
-Junto con el prompt se debe entregar la taxonomía relevante desde `taxonomy/uni.yaml`.
+AdmiLab no entrega soluciones desarrolladas. La visión del producto es práctica dirigida, no resolución paso a paso.
 
 ---
 
-## Flujo Interno De AdmiLab
+## Flujo Interno
 
-### 1. Importar paquete
-
-El usuario carga un ZIP en AdmiLab.
-
-El importador debe:
-
-- validar estructura del ZIP;
-- leer `questions.json`;
-- validar schema;
-- verificar que las imágenes existan;
-- validar valores contra la taxonomía;
-- copiar imágenes a almacenamiento interno;
-- crear candidatos `pending`;
-- registrar fuente, paquete y fecha de importación;
-- reportar errores sin perder información.
-
-### 2. Revisión humana
-
-Streamlit será la primera interfaz interna.
-
-El revisor debe poder:
-
-- ver la imagen completa de la pregunta;
-- editar curso, tema, subtema y dificultad;
-- editar respuesta correcta;
-- editar notas;
-- reemplazar la imagen por una nueva en casos extremos;
-- marcar `approved`, `rejected` o `needs_fix`;
-- guardar historial mínimo de cambios.
-
-### 3. Banco aprobado
-
-Solo preguntas `approved` entran al banco usable para simulacros.
-
-El banco debe permitir filtrar por:
-
-- universidad;
-- curso;
-- tema;
-- subtema;
-- dificultad;
-- fuente;
-- estado legal;
-- disponibilidad de respuesta correcta.
-
-Sincronización local actual:
-
-```bash
-PYTHONPATH=src python -m admilab.bank.bank_importer <import_id>
-```
-
-Opciones útiles:
-
-```bash
-PYTHONPATH=src python -m admilab.bank.bank_importer <import_id> \
-  --data-dir data \
-  --taxonomy-path taxonomy/uni.yaml \
-  --db-path data/approved/question_bank.sqlite
-```
-
-El comando lee `data/reviewed/<import_id>/reviewed_candidates.json`, importa
-solo preguntas `approved`, copia imágenes vigentes a `data/approved/images/`,
-actualiza `data/approved/question_bank.sqlite` y escribe un reporte en
-`data/approved/imports/`.
-
-### 4. Generación de simulacros PDF
-
-El usuario elige filtros y cantidad.
-
-AdmiLab selecciona preguntas aprobadas y genera un PDF con:
-
-- preguntas como imágenes;
-- código único de generación;
-- fecha;
-- marca de agua;
-- alias o identificador del usuario cuando aplique;
-- clave de respuestas si corresponde.
-
-Generación local actual:
-
-```bash
-PYTHONPATH=src python -m admilab.exams.generator \
-  --university UNI \
-  --course matematica \
-  --topic algebra \
-  --count 20 \
-  --db-path data/approved/question_bank.sqlite \
-  --output-dir data/generated \
-  --include-answer-key
-```
-
-El comando consulta solo preguntas `approved` y `active`, excluye preguntas
-`restricted`, genera `exam.pdf` y escribe `manifest.json` en
-`data/generated/<generation_id>/`. El PDF no muestra rutas internas ni IDs del
-banco; el manifest conserva esa trazabilidad para auditoría interna.
-
-### 5. Telegram
-
-Telegram será el canal público inicial.
-
-Flujo esperado:
+El banco aprobado no se construye automáticamente. La IA puede ayudar a extraer imágenes y sugerir clasificación, pero toda pregunta pasa por revisión humana.
 
 ```txt
-/start
--> elegir universidad
--> elegir cursos
--> elegir temas
--> elegir cantidad
--> confirmar generación
--> descontar crédito
--> recibir PDF
+PDF fuente
+-> ChatGPT externo extrae imágenes y sugiere metadata
+-> ZIP con images/ + questions.json
+-> AdmiLab importa candidatos pending
+-> revisor humano aprueba, rechaza o corrige
+-> banco aprobado
 ```
 
-### 6. Créditos
-
-Modelo inicial:
-
-```txt
-S/ 1 -> 1 AdmiCrédito -> 1 simulacro
-```
-
-Cada generación debe registrarse y consumir crédito.
+La pregunta se conserva principalmente como **imagen recortada completa**, porque muchas preguntas de admisión incluyen fórmulas, gráficos, tablas o diagramas que no conviene reconstruir solo con texto.
 
 ---
 
-## Estructura De Datos Propuesta
+## Características Implementadas
 
-```txt
-data/
-  raw/
-  imports/
-    packages/
-    extracted/
-  candidates/
-  reviewed/
-  approved/
-  generated/
-```
-
-Significado:
-
-- `raw/`: PDFs originales.
-- `imports/packages/`: ZIPs recibidos desde ChatGPT.
-- `imports/extracted/`: contenido extraído de cada ZIP.
-- `candidates/`: preguntas importadas todavía no aprobadas.
-- `reviewed/`: preguntas revisadas o corregidas.
-- `approved/`: banco aprobado.
-- `generated/`: simulacros PDF generados.
+- Importación de paquetes ZIP generados externamente.
+- Validación de estructura, metadata e imágenes.
+- Revisión humana en Streamlit.
+- Estados de revisión: `pending`, `approved`, `rejected`, `needs_fix`.
+- Reemplazo de imagen con trazabilidad.
+- Banco aprobado en SQLite.
+- Taxonomía controlada por YAML.
+- Selector dinámico por perfiles UNI.
+- Landing pública para generar códigos `AD2`.
+- API FastAPI para catálogo, códigos, preview, créditos y generación.
+- Bot de Telegram por polling.
+- Sistema inicial de créditos.
+- Generación de PDF principal y PDF de claves.
+- PDFs optimizados para entrega por Telegram.
+- Tests automatizados con `pytest`.
 
 ---
 
-## Stack Inicial
+## Arquitectura
 
 ```txt
-Python
-Streamlit
+Streamlit Workbench
+  importación, revisión, banco y herramientas internas
+
+FastAPI
+  catálogo público, códigos AD2, créditos, generación y descarga de PDFs
+
+Landing pública
+  formulario académico para construir el código AD2
+
+Telegram Bot
+  canal de pedido, confirmación y entrega de PDFs
+
 SQLite
-Pillow
-PyYAML
-PyMuPDF para generar PDFs
-Telegram Bot API
+  banco aprobado, usuarios públicos, créditos y generaciones
+
+PyMuPDF
+  generación de PDFs imprimibles y optimizados
 ```
 
 ---
 
-## Roadmap
+## Stack
 
-### 001-import-chatgpt-package
+- Python
+- FastAPI
+- Streamlit
+- SQLite
+- PyMuPDF
+- Pillow
+- PyYAML
+- python-telegram-bot
+- pytest
 
-- Importar ZIP.
-- Validar `questions.json`.
-- Copiar imágenes.
-- Crear candidatos `pending`.
-- Generar reporte de importación.
+Decisiones técnicas importantes:
 
-### 002-human-review
-
-- UI Streamlit para revisar candidatos.
-- Editar metadata.
-- Reemplazar imagen.
-- Aprobar, rechazar o marcar `needs_fix`.
-
-### 003-question-bank
-
-- Persistir preguntas aprobadas en SQLite.
-- Consultar por filtros.
-- Evitar duplicados.
-- Preservar fuente.
-
-### 004-exam-pdf-generation
-
-- Seleccionar preguntas aprobadas.
-- Generar PDF personalizado.
-- Agregar marca de agua, código único y clave.
-
-### 005-telegram-bot
-
-- Flujo de pedido por Telegram.
-- Entrega de PDF.
-- Historial de generación.
-
-### 006-credits-system
-
-- Créditos.
-- Consumo por simulacro.
-- Registro de pagos manuales iniciales.
+- Monolito modular en Python para avanzar rápido sin microservicios prematuros.
+- SQLite como base inicial para mantener bajo costo operativo.
+- Imagen recortada como fuente principal de cada pregunta.
+- Taxonomía controlada para evitar categorías inventadas.
+- PDFs comprimidos para mantenerse dentro de límites prácticos de Telegram.
+- Separación clara entre flujo interno de revisión y flujo público de entrega.
 
 ---
 
-## Reglas De Calidad
+## Cómo Correr El Proyecto
+
+Instalar dependencias:
+
+```bash
+venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+```
+
+Levantar API + landing pública:
+
+```bash
+ADMILAB_API_SERVICE_TOKEN=dev-token \
+PYTHONPATH=src venv/bin/uvicorn admilab.api.app:app --reload
+```
+
+Abrir:
+
+```txt
+http://127.0.0.1:8000/
+http://127.0.0.1:8000/docs
+```
+
+Levantar bot de Telegram:
+
+```bash
+ADMILAB_TELEGRAM_BOT_TOKEN='<token-de-botfather>' \
+ADMILAB_API_BASE_URL=http://127.0.0.1:8000 \
+ADMILAB_API_SERVICE_TOKEN=dev-token \
+ADMILAB_TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS=240 \
+PYTHONPATH=src venv/bin/python -m admilab.telegram_bot.app
+```
+
+Levantar herramienta interna Streamlit:
+
+```bash
+PYTHONPATH=src venv/bin/streamlit run src/admilab/review/app.py
+```
+
+Ejecutar tests:
+
+```bash
+PYTHONPATH=src venv/bin/pytest -q
+```
+
+Tests del bot:
+
+```bash
+PYTHONPATH=src venv/bin/pytest -q tests/telegram_bot
+```
+
+---
+
+## Variables Principales
+
+```txt
+ADMILAB_API_SERVICE_TOKEN
+ADMILAB_TELEGRAM_BOT_TOKEN
+ADMILAB_API_BASE_URL
+ADMILAB_TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS
+ADMILAB_TAXONOMY_PATH
+ADMILAB_EXAM_PROFILES_PATH
+ADMILAB_BANK_DB_PATH
+ADMILAB_PUBLIC_DB_PATH
+ADMILAB_GENERATED_DIR
+```
+
+Para desarrollo local se puede usar `dev-token` como token de servicio. En producción debe ser un secreto largo y privado.
+
+---
+
+## Modelo De Créditos
+
+El modelo inicial es:
+
+```txt
+1 AdmiCrédito -> 1 simulacro generado
+```
+
+Un usuario nuevo recibe créditos iniciales para probar el flujo. Pagos reales, recargas automáticas y panel administrativo quedan fuera del MVP actual.
+
+---
+
+## Calidad Y Seguridad Del Producto
+
+Reglas centrales:
 
 - No aprobar preguntas automáticamente.
 - No generar simulacros con preguntas `pending`.
-- No usar categorías fuera de la taxonomía.
-- No depender del texto OCR como verdad final.
-- La imagen recortada es la representación principal de la pregunta.
-- Preservar fuente y licencia.
-- Permitir reemplazo manual de imagen.
-- Registrar cada importación.
-- Registrar cada generación de PDF.
-- No exponer el banco completo al usuario final.
+- No usar cursos o temas fuera de la taxonomía.
+- No exponer rutas internas ni IDs exactos del banco al usuario final.
+- No permitir descargas masivas del banco.
+- Registrar generaciones y consumo de créditos.
+- Mantener trazabilidad de fuente.
+- Mantener PDF principal separado del PDF de claves.
 
 ---
 
+## Desarrollo Guiado Por Specs
 
-## Desarrollo guiado por especificaciones
+Las features importantes se documentan en:
 
-Este proyecto se desarrollará manualmente con un enfoque inspirado en Spec Driven Development.
+```txt
+docs/specs/<feature>/
+  spec.md
+  plan.md
+  tasks.md
+```
 
-Cada feature importante debe tener:
+El proyecto sigue una regla simple:
 
-~~~txt
-spec.md   → qué debe hacer
-plan.md   → cómo se implementará
-tasks.md  → tareas pequeñas ejecutables
-~~~
+```txt
+1 spec = 1 rama
+1 task completada = 1 commit
+```
 
-Regla:
-
-> No implementar features grandes sin especificación previa.
-
-Ejemplo de flujo:
-
-~~~txt
-1. Escribir spec.md
-2. Revisar alcance
-3. Escribir plan.md
-4. Dividir en tasks.md
-5. Implementar tarea pequeña
-6. Probar
-7. Hacer commit
-8. Continuar
-~~~
+Esto ayuda a mantener cambios pequeños, revisables y trazables.
 
 ---
 
+## Roadmap Cercano
+
+- Mejorar robustez de entrega por Telegram.
+- Pulir la landing pública.
+- Preparar despliegue de API y bot.
+- Agregar mejores métricas operativas.
+- Explorar soporte futuro para otras universidades.
+- Evaluar modo para profesores o academias sin convertir AdmiLab en CRM.
+
 ---
 
-## Filosofía del producto
+## Filosofía
 
-AdmiLab no busca reemplazar el estudio.
+AdmiLab no vende "un montón de preguntas".
 
-Busca hacer que la práctica sea más precisa.
+AdmiLab vende la capacidad de convertir un banco revisado en práctica precisa para el estudiante.
 
-El estudiante no necesita más PDFs desordenados.  
-Necesita practicar lo que ya estudió, con preguntas filtradas, organizadas y cercanas al nivel real de admisión.
+El banco es el insumo. El producto real es el motor que transforma ese banco en simulacros personalizados por temas.
 
-La meta es convertir un banco de preguntas en una herramienta de entrenamiento personalizada.
+---
 
 ## Licencia
 

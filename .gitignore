@@ -1,8 +1,56 @@
-data
-.agents
-.codex
-.logs
-venv
+# Datos reales, bancos locales y artefactos generados
+data/
+*.sqlite
+*.sqlite3
+*.db
+*.pdf
+*.zip
+*.rar
+
+# Secretos y configuracion local
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Estado local de agentes/herramientas
+.agents/
+.codex/
+.logs/
+*.log
+
+# Entornos y caches de Python
+venv/
+.venv/
 __pycache__/
 *.py[cod]
+*.pyo
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Artefactos de empaquetado/build
+build/
+dist/
+*.egg-info/
+
+# Frontend/tooling local
+node_modules/
+.astro/
+.vite/
+.next/
+playwright-report/
+test-results/
+
+# Archivos de editor y sistema operativo
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Documentos locales no publicos o duplicados de trabajo
+README_INTERNO.md
+README copy.md
