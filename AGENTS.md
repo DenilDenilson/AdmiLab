@@ -577,9 +577,11 @@ No implementar features grandes sin especificacion previa.
 002-human-review
 003-question-bank
 004-exam-pdf-generation
-005-telegram-bot
-006-credits-system
-007-b2b-generation-mode
+005-AdmiLab-api
+006-AdmiLab-landing-page
+007-telegram-bot
+008-credits-system
+009-b2b-generation-mode
 ~~~
 
 No adelantar Telegram, creditos o B2B si todavia no existe:

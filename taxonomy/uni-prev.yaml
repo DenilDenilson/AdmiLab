@@ -1,0 +1,1998 @@
+schema_version: 1
+
+university:
+  id: uni
+  name: Universidad Nacional de Ingeniería
+  country: PE
+  exam: admision_uni
+
+status: draft
+language: es
+
+classification_rules:
+  allow_only_defined_values: true
+  unknown_value_policy: needs_review
+  min_confidence_for_suggestion: 0.70
+  min_confidence_for_auto_accept: null
+
+difficulty_levels:
+  - id: basico
+    name: Básico
+  - id: intermedio
+    name: Intermedio
+  - id: avanzado
+    name: Avanzado
+  - id: reto
+    name: Reto
+
+review_statuses:
+  - pending
+  - approved
+  - rejected
+  - needs_fix
+
+course_groups:
+  aptitud_academica:
+    name: Aptitud Académica
+    courses:
+      - razonamiento_matematico
+      - razonamiento_verbal
+
+  humanidades:
+    name: Humanidades
+    courses:
+      - humanidades
+
+  matematica:
+    name: Matemática
+    courses:
+      - aritmetica
+      - algebra
+      - geometria
+      - trigonometria
+
+  ciencias:
+    name: Ciencias
+    courses:
+      - fisica
+      - quimica
+      
+courses:
+  razonamiento_matematico:
+    name: Razonamiento Matemático
+    aliases:
+    - RM
+    - Aptitud matemática
+    - Razonamiento lógico matemático
+    topics:
+      sucesiones_y_series:
+        name: Sucesiones y series
+        order: 10
+        subtopics:
+          sucesiones_numericas:
+            name: Sucesiones numéricas
+          sucesiones_literales:
+            name: Sucesiones literales
+          series_graficas:
+            name: Series gráficas
+          sucesiones_aritmeticas:
+            name: Sucesiones aritméticas
+          sucesiones_geometricas:
+            name: Sucesiones geométricas
+          sucesiones_diversas:
+            name: Sucesiones diversas
+          patrones:
+            name: Patrones
+      operadores_matematicos:
+        name: Operadores matemáticos
+        order: 20
+        subtopics:
+          operadores_definidos:
+            name: Operadores definidos
+          operaciones_binarias:
+            name: Operaciones binarias
+          tablas_de_operacion:
+            name: Tablas de operación
+      suficiencia_de_datos:
+        name: Suficiencia de datos
+        order: 90
+      vistas_planas_y_espaciales:
+        name: Vistas planas y espaciales
+        order: 70
+        subtopics:
+          vistas_planas:
+            name: Vistas planas
+          vistas_espaciales:
+            name: Vistas espaciales
+      razonamiento_logico:
+        name: Razonamiento lógico
+        order: 30
+        aliases:
+        - lógica
+        - lógica proposicional
+        subtopics:
+          logica_proposicional:
+            name: Lógica proposicional
+          conectivos_logicos:
+            name: Conectivos lógicos
+          tablas_de_verdad:
+            name: Tablas de verdad
+          cuantificadores:
+            name: Cuantificadores
+          deduccion_logica:
+            name: Deducción lógica
+          razonamiento_deductivo:
+            name: Razonamiento deductivo
+          ordenamiento_lineal:
+            name: Ordenamiento lineal
+          ordenamiento_circular:
+            name: Ordenamiento circular
+          edades:
+            name: Edades
+          razonamiento_inductivo:
+            name: Razonamiento inductivo
+      planteo_de_ecuaciones:
+        name: Planteo de ecuaciones
+        order: 80
+        subtopics:
+          edades:
+            name: Edades
+          moviles:
+            name: Móviles
+          trabajo:
+            name: Trabajo
+          mezclas:
+            name: Mezclas
+          relojes:
+            name: Relojes
+          calendarios:
+            name: Calendarios
+      analisis_grafico:
+        name: Análisis gráfico
+        order: 60
+        subtopics:
+          interpretacion_de_graficos:
+            name: Interpretación de gráficos
+          graficos_de_barras:
+            name: Gráficos de barras
+          graficos_circulares:
+            name: Gráficos circulares
+          graficos_de_lineas:
+            name: Gráficos de líneas
+          graficos_de_dispersion:
+            name: Gráficos de dispersión
+      estadistica:
+        name: Estadística
+        order: 100
+        subtopics:
+          media:
+            name: Media
+          mediana:
+            name: Mediana
+          moda:
+            name: Moda
+          rango:
+            name: Rango
+          varianza_y_desviacion_estandar:
+            name: Varianza y desviación estándar
+      maximo_minimo_y_certeza:
+        name: Máximo, mínimo y certeza
+        order: 110
+        subtopics:
+          eventos_y_sucesos:
+            name: Eventos y sucesos
+          espacio_muestral:
+            name: Espacio muestral
+          probabilidad_de_eventos:
+            name: Probabilidad de eventos
+          probabilidad_condicional:
+            name: Probabilidad condicional
+          independencia_de_eventos:
+            name: Independencia de eventos
+          certeza:
+            name: Certeza
+      conteo:
+        name: Conteo
+        order: 40
+        subtopics:
+          conteo_angulos:
+            name: Conteo de ángulos
+          conteo_triangulos:
+            name: Conteo de triángulos
+          conteo_cuadrilateros:
+            name: Conteo de cuadriláteros
+          conteo_poligonos:
+            name: Conteo de polígonos
+          conteo_cubos:
+            name: Conteo de cubos
+          permutaciones:
+            name: Permutaciones
+          combinaciones:
+            name: Combinaciones
+          distribuciones:
+            name: Distribuciones
+      areas_sombreadas:
+        name: Áreas sombreadas
+        order: 50
+  razonamiento_verbal:
+    name: Razonamiento Verbal
+    aliases:
+    - RV
+    - Aptitud verbal
+    topics:
+      comprension_lectora:
+        name: Comprensión lectora
+        order: 10
+        subtopics:
+          idea_principal:
+            name: Idea principal
+          inferencias:
+            name: Inferencias
+          tema_y_titulo:
+            name: Tema y título
+          tono_e_intencion:
+            name: Tono e intención
+          textos_continuos:
+            name: Textos continuos
+          textos_discontinuos:
+            name: Textos discontinuos
+      relaciones_semanticas:
+        name: Relaciones semánticas
+        order: 20
+        subtopics:
+          significado:
+            name: Significado
+          sinonimia:
+            name: Sinonimia
+          antonimia:
+            name: Antonimia
+          analogias:
+            name: Analogías
+          terminos_excluidos:
+            name: Términos excluidos
+      coherencia_y_cohesion:
+        name: Coherencia y cohesión
+        order: 30
+        subtopics:
+          coherencia:
+            name: Coherencia
+          cohesion:
+            name: Cohesión
+          conectores:
+            name: Conectores
+          oraciones_incompletas:
+            name: Oraciones incompletas
+          plan_de_redaccion:
+            name: Plan de redacción
+      redaccion:
+        name: Redacción
+        order: 40
+        subtopics:
+          precision_lexica:
+            name: Precisión léxica
+          plan_de_redaccion:
+            name: Plan de redacción
+          eliminacion_de_oraciones:
+            name: Eliminación de oraciones
+          inclusion_de_oraciones:
+            name: Inclusión de oraciones
+          informacion_irrelevante:
+            name: Información irrelevante
+  humanidades:
+    name: Humanidades
+    aliases:
+    - Humanidades UNI
+    - Cultura general
+    - Aptitud Académica y Humanidades
+    topics:
+      comunicacion_y_lengua:
+        name: Comunicación y Lengua
+        order: 10
+        aliases:
+        - Comunicación
+        - Lengua
+        - Lenguaje
+        - Gramática
+        subtopics:
+          comunicacion:
+            name: Comunicación
+            order: 10
+          definiciones_linguisticas:
+            name: Definiciones lingüísticas
+            order: 20
+          semantica:
+            name: Semántica
+            order: 30
+          silabas:
+            name: Sílabas
+            order: 40
+          morfologia:
+            name: Morfología
+            order: 50
+          sustantivo:
+            name: Sustantivo
+            order: 60
+          adjetivo:
+            name: Adjetivo
+            order: 70
+          articulo:
+            name: Artículo
+            order: 80
+          pronombre:
+            name: Pronombre
+            order: 90
+          verbos:
+            name: Verbos
+            order: 100
+          adverbio:
+            name: Adverbio
+            order: 110
+          preposicion:
+            name: Preposición
+            order: 120
+          conjuncion:
+            name: Conjunción
+            order: 130
+          acentuacion:
+            name: Acentuación
+            order: 140
+          tildacion:
+            name: Tildación
+            order: 150
+          puntuacion:
+            name: Puntuación
+            order: 160
+          oracion:
+            name: Oración
+            order: 170
+          sujeto:
+            name: Sujeto
+            order: 180
+          predicado:
+            name: Predicado
+            order: 190
+          sintaxis:
+            name: Sintaxis y concordancia
+            order: 200
+          oracion_compuesta:
+            name: Oración compuesta
+            order: 210
+          ortografia:
+            name: Ortografía
+            order: 220
+          gramatica:
+            name: Gramática
+            order: 230
+          redaccion:
+            name: Redacción
+            order: 240
+          mayusculas:
+            name: Uso de mayúsculas
+            order: 250
+          paremas:
+            name: Paremas
+            order: 260
+          etimologia:
+            name: Etimología
+            order: 270
+      literatura:
+        name: Literatura
+        order: 20
+        subtopics:
+          teoria_literaria:
+            name: Teoría literaria
+            order: 10
+          literatura_generos_especies:
+            name: Literatura, géneros y especies
+            order: 20
+          figuras_literarias:
+            name: Figuras literarias
+            order: 30
+          literatura_griega:
+            name: Literatura griega
+            order: 40
+          literatura_latina:
+            name: Literatura latina e italiana medieval
+            order: 50
+          literatura_espanola:
+            name: Literatura española medieval y prerrenacimiento
+            order: 60
+          renacimiento_europeo:
+            name: Renacimiento europeo
+            order: 70
+          edad_oro_espanol:
+            name: Edad de oro español
+            order: 80
+          barroco_espanol:
+            name: Barroco español
+            order: 90
+          romanticismo:
+            name: Romanticismo
+            order: 100
+          realismo:
+            name: Realismo
+            order: 110
+          generacion_98:
+            name: Generación del 98
+            order: 120
+          vanguardismo:
+            name: Vanguardismo y literatura contemporánea
+            order: 130
+          vanguardismo_norteamericano:
+            name: Vanguardismo norteamericano
+            order: 140
+          modernismo:
+            name: Modernismo
+            order: 150
+          nueva_narrativa:
+            name: Nueva narrativa
+            order: 160
+          vanguardismo_hispanoamericano:
+            name: Vanguardismo hispanoamericano
+            order: 170
+          boom_latinoamericano:
+            name: Boom latinoamericano
+            order: 180
+          literatura_quechua:
+            name: Literatura quechua
+            order: 190
+          literatura_invasion_conquista:
+            name: Literatura de la invasión (“conquista”)
+            order: 200
+          literatura_colonia:
+            name: Literatura de la colonia
+            order: 210
+          literatura_emancipacion:
+            name: Literatura de la emancipación
+            order: 220
+          costumbrismo:
+            name: Costumbrismo
+            order: 230
+          romanticismo_peruano:
+            name: Romanticismo peruano
+            order: 240
+          realismo_peruano:
+            name: Realismo peruano
+            order: 250
+          modernismo_peruano:
+            name: Modernismo peruano
+            order: 260
+          postmodernismo:
+            name: Postmodernismo
+            order: 270
+          vanguardismo_peruano:
+            name: Vanguardismo peruano
+            order: 280
+          indigenismo:
+            name: Indigenismo
+            order: 290
+          generacion_50:
+            name: Generación del 50
+            order: 300
+          generacion_60:
+            name: Generación del 60
+            order: 310
+          generacion_70:
+            name: Generación del 70
+            order: 320
+          premios_nobel_literatura:
+            name: Premios Nobel de literatura
+            order: 330
+      historia_del_peru:
+        name: Historia del Perú
+        order: 30
+        aliases:
+        - Historia del Perú
+        subtopics:
+          poblamiento_de_america:
+            name: Poblamiento de América
+            order: 10
+          cultura_chavin:
+            name: Cultura Chavín
+            order: 20
+          cultura_nazca:
+            name: Cultura Nazca
+            order: 30
+          cultura_lima:
+            name: Cultura Lima
+            order: 40
+          cultura_moche:
+            name: Cultura Moche
+            order: 50
+          cultura_lambayeque:
+            name: Cultura Lambayeque
+            order: 60
+          cultura_recuay:
+            name: Cultura Recuay
+            order: 70
+          cultura_tiahuanaco:
+            name: Cultura Tiahuanaco
+            order: 80
+          cultura_wari:
+            name: Cultura Wari
+            order: 90
+          cultura_chimu:
+            name: Cultura Chimú
+            order: 100
+          reinos_chincha:
+            name: Reinos Chincha
+            order: 110
+          reino_chachapoyas:
+            name: Reino Chachapoyas
+            order: 120
+          reino_chancay:
+            name: Reino Chancay
+            order: 130
+          reino_aymara:
+            name: Reino Aymara
+            order: 140
+          tahuantinsuyo:
+            name: Tahuantinsuyo
+            order: 150
+          invasion_espanola:
+            name: Invasión española
+            order: 160
+          resistencia_indigena:
+            name: Resistencia indígena
+            order: 170
+          guerras_civiles:
+            name: Guerras civiles
+            order: 180
+          virreinato_del_peru:
+            name: Virreinato del Perú
+            order: 190
+          emancipacion_e_independencia:
+            name: Emancipación e independencia
+            order: 200
+          crisis_politica_espanola:
+            name: Crisis política española
+            order: 210
+          corriente_libertadora_del_sur:
+            name: Corriente libertadora del sur
+            order: 220
+          corriente_libertadora_del_norte:
+            name: Corriente libertadora del norte
+            order: 230
+          primer_militarismo:
+            name: Primer militarismo
+            order: 240
+          confederacion_peru_boliviana:
+            name: Confederación Perú-Boliviana
+            order: 250
+          prosperidad_falaz:
+            name: Prosperidad falaz
+            order: 260
+          guerra_con_espana_civilismo:
+            name: Guerra con España y civilismo
+            order: 270
+          guerra_del_pacifico:
+            name: Guerra del Pacífico
+            order: 280
+          segundo_militarismo:
+            name: Segundo militarismo
+            order: 290
+          republica_aristocratica:
+            name: República aristocrática
+            order: 300
+          oncenio_de_leguia:
+            name: Oncenio de Leguía
+            order: 310
+          tercer_militarismo:
+            name: Tercer militarismo
+            order: 320
+          ochenio_de_odria:
+            name: Ochenio de Odría
+            order: 330
+          republica_democratica:
+            name: República democrática
+            order: 340
+          belaunde_y_garcia:
+            name: Belaunde y García
+            order: 350
+          fujimori:
+            name: Fujimori
+            order: 360
+          peru_siglo_xxi:
+            name: Perú siglo XXI
+            order: 370
+      historia_del_mundo:
+        name: Historia del Mundo
+        order: 40
+        aliases:
+        - Historia universal
+        subtopics:
+          prehistoria_y_hominizacion:
+            name: Prehistoria y proceso de hominización
+            order: 10
+          mesopotamia:
+            name: Mesopotamia
+            order: 20
+          egipto:
+            name: Egipto
+            order: 30
+          india:
+            name: India
+            order: 40
+          china:
+            name: China
+            order: 50
+          grecia:
+            name: Grecia
+            order: 60
+          roma:
+            name: Roma
+            order: 70
+          feudalismo:
+            name: Feudalismo
+            order: 80
+          reinos_barbaros:
+            name: Reinos bárbaros
+            order: 90
+          imperio_carolingio:
+            name: Imperio Carolingio
+            order: 100
+          cruzadas:
+            name: Cruzadas
+            order: 110
+          edad_moderna:
+            name: Edad Moderna
+            order: 120
+          humanismo:
+            name: Humanismo
+            order: 130
+          renacimiento:
+            name: Renacimiento
+            order: 140
+          reforma_y_contrareforma:
+            name: Reforma y Contrarreforma
+            order: 150
+          monarquias_absolutas:
+            name: Monarquías absolutas
+            order: 160
+          ilustracion:
+            name: Ilustración
+            order: 170
+          edad_contemporanea:
+            name: Edad contemporánea
+            order: 180
+          revolucion_francesa:
+            name: Revolución francesa
+            order: 190
+          revolucion_industrial:
+            name: Revolución industrial
+            order: 200
+          primera_guerra_mundial:
+            name: Primera guerra mundial
+            order: 210
+          revolucion_rusa:
+            name: Revolución rusa
+            order: 220
+          periodo_entre_guerras:
+            name: Periodo entre guerras
+            order: 230
+          segunda_guerra_mundial:
+            name: Segunda guerra mundial
+            order: 240
+          postguerra_y_guerra_fria:
+            name: Postguerra y guerra fría
+            order: 250
+          guerra_de_corea:
+            name: Guerra de Corea
+            order: 260
+          guerra_de_vietnam:
+            name: Guerra de Vietnam
+            order: 270
+          descolonizacion:
+            name: Descolonización
+            order: 280
+          fines_del_siglo_xx:
+            name: Fines del siglo XX
+            order: 290
+          inicio_del_siglo_xxi:
+            name: Inicio del siglo XXI
+            order: 300
+      geografia_y_desarrollo_nacional:
+        name: Geografía y Desarrollo Nacional
+        order: 50
+        aliases:
+        - Geografía
+        - Desarrollo Nacional
+        subtopics:
+          teoria_geografica:
+            name: Teoría geográfica y localización
+            order: 10
+          sistema_planetario:
+            name: Sistema planetario
+            order: 20
+          lunas_y_satelites:
+            name: Lunas y satélites
+            order: 30
+          tierra_y_sus_capas:
+            name: Tierra y sus capas
+            order: 40
+          geodesia:
+            name: Geodesia
+            order: 50
+          cartografia:
+            name: Cartografía y representación del espacio geográfico
+            order: 60
+          geodinamica_interna:
+            name: Geodinámica interna
+            order: 70
+          geodinamica_externa:
+            name: Geodinámica externa
+            order: 80
+          atmosfera:
+            name: Atmósfera
+            order: 90
+          hidrosfera:
+            name: Hidrosfera
+            order: 100
+          clima_y_tiempo:
+            name: Clima y tiempo
+            order: 110
+          peru:
+            name: El Perú en el contexto geográfico
+            order: 120
+          departamentos_del_peru:
+            name: Departamentos del Perú
+            order: 130
+          descentralizacion:
+            name: Descentralización del Perú
+            order: 140
+          relieve_costero:
+            name: Relieve costero del Perú
+            order: 150
+          relieve_andino:
+            name: Relieve andino del Perú
+            order: 160
+          relieve_amazonico:
+            name: Relieve amazónico del Perú
+            order: 170
+          regiones_y_ecoregiones_del_peru:
+            name: Regiones y ecorregiones del Perú
+            order: 180
+          mar_peruano:
+            name: Mar peruano
+            order: 190
+          cuenca_del_pacifico:
+            name: Cuenca del Pacífico
+            order: 200
+          cuenca_del_atlantico:
+            name: Cuenca del Atlántico
+            order: 210
+          lagos_y_lagunas_del_peru:
+            name: Lagos y lagunas del Perú
+            order: 220
+          rios_del_peru:
+            name: Ríos del Perú
+            order: 230
+          recursos_hidricos:
+            name: Agua como recurso del Perú
+            order: 240
+          geografia_economica:
+            name: Geografía económica del Perú
+            order: 250
+          actividades_transformativas:
+            name: Actividades transformativas del Perú
+            order: 260
+          servicios:
+            name: Servicios del Perú
+            order: 270
+          demografia_del_peru:
+            name: Demografía del Perú
+            order: 280
+          bloques_geopoliticos:
+            name: Bloques geopolíticos del Perú
+            order: 290
+          europa:
+            name: Europa
+            order: 300
+          america:
+            name: América
+            order: 310
+          geopolitica:
+            name: Geopolítica
+            order: 320
+          antartica:
+            name: Antártica
+            order: 330
+          ecologia_y_ecosistemas:
+            name: Ecología y ecosistemas
+            order: 340
+          recursos_naturales:
+            name: Recursos naturales del Perú
+            order: 350
+          biogeografia:
+            name: Biogeografía
+            order: 360
+          ecosistemas_y_desarrollo_sostenible:
+            name: Ecosistemas y desarrollo sostenible
+            order: 370
+          areas_protegidas:
+            name: Áreas protegidas del Perú
+            order: 380
+          regiones_y_ecorregiones:
+            name: Regiones naturales y ecorregiones
+            order: 390
+          actividades_economicas:
+            name: Actividades económicas
+            order: 400
+          estado_y_democracia:
+            name: Estado, democracia y participación ciudadana
+            order: 410
+          diversidad_cultural:
+            name: Diversidad cultural del Perú
+            order: 420
+      economia:
+        name: Economía
+        order: 60
+        subtopics:
+          economia_basica:
+            name: Economía básica
+            order: 10
+          economia_politica:
+            name: Economía política
+            order: 20
+          division_de_la_economia:
+            name: División de la economía
+            order: 30
+          necesidades_y_recursos:
+            name: Necesidades y recursos
+            order: 40
+          bienes_y_servicios:
+            name: Bienes y servicios
+            order: 50
+          teoria_del_valor:
+            name: Teoría del valor
+            order: 60
+          procesos_economicos:
+            name: Procesos económicos
+            order: 70
+          factores_productivos:
+            name: Factores productivos
+            order: 80
+          produccion:
+            name: Producción
+            order: 90
+          productividad:
+            name: Productividad
+            order: 100
+          naturaleza_del_trabajo:
+            name: Naturaleza del trabajo
+            order: 110
+          trabajo_y_empleo:
+            name: Trabajo y empleo
+            order: 120
+          capital:
+            name: Capital
+            order: 130
+          empresas:
+            name: Empresas
+            order: 140
+          costos_y_gastos:
+            name: Costos y gastos
+            order: 150
+          circulacion:
+            name: Circulación
+            order: 160
+          oferta_y_demanda:
+            name: Oferta y demanda
+            order: 170
+          mercado:
+            name: Mercado
+            order: 180
+          competencia_imperfecta:
+            name: Competencia imperfecta
+            order: 190
+          dinero:
+            name: Dinero
+            order: 200
+          inflacion:
+            name: Inflación
+            order: 210
+          sistemas_financieros:
+            name: Sistemas financieros
+            order: 220
+          presupuesto_publico:
+            name: Presupuesto público
+            order: 230
+          sistema_tributario:
+            name: Sistema tributario
+            order: 240
+          comercio_internacional:
+            name: Comercio internacional
+            order: 250
+          balanza_de_pagos:
+            name: Balanza de pagos
+            order: 260
+          sectores_economicos:
+            name: Sectores económicos
+            order: 270
+          idh:
+            name: Índice de Desarrollo Humano
+            order: 280
+          crisis_economica:
+            name: Crisis económica
+            order: 290
+          globalizacion:
+            name: Globalización
+            order: 300
+          microeconomia:
+            name: Microeconomía
+            order: 310
+          macroeconomia:
+            name: Macroeconomía
+            order: 320
+      ingles:
+        name: Inglés
+        order: 100
+        aliases:
+        - English
+        subtopics:
+          nivel_basico:
+            name: Nivel básico
+            order: 10
+          tiempos_verbales:
+            name: Tiempos verbales
+            order: 20
+          modal_verbs:
+            name: Modal verbs
+            order: 30
+          comparativos_y_superlativos:
+            name: Comparativos y superlativos
+            order: 40
+          condicionales:
+            name: Condicionales
+            order: 50
+          vocabulario:
+            name: Vocabulario
+            order: 60
+      filosofia:
+        name: Filosofía
+        order: 70
+        subtopics:
+          filosofia_objeto_ramas_evolucion:
+            name: Filosofía objeto, ramas, evolución
+            order: 10
+          concepcion_mundo:
+            name: Concepción del mundo
+            order: 20
+          metodos_filosofia:
+            name: Métodos en filosofía
+            order: 30
+          filosofia_materialista_griega:
+            name: Filosofía materialista griega
+            order: 40
+          filosofia_idealista_griega:
+            name: Filosofía idealista griega
+            order: 50
+          filosofia_medieval_renacimiento:
+            name: Filosofía medieval y del renacimiento
+            order: 60
+          filosofia_moderna:
+            name: Filosofía moderna
+            order: 70
+          filosofia_capitalista:
+            name: Filosofía capitalista
+            order: 80
+          gnoseologia:
+            name: Gnoseología
+            order: 90
+          logica:
+            name: Lógica
+            order: 100
+          estetica:
+            name: Estética
+            order: 110
+          ontologia_metafisica:
+            name: Ontología y metafísica
+            order: 120
+          axiologia:
+            name: Axiología
+            order: 130
+          miscelanea:
+            name: Miscelánea
+            order: 140
+          origen_y_disciplinas:
+            name: Origen, definición y disciplinas filosóficas
+            order: 150
+          filosofia_antigua:
+            name: Filosofía antigua
+            order: 160
+          filosofia_contemporanea:
+            name: Filosofía contemporánea
+            order: 170
+          etica_y_politica:
+            name: Ética y política
+            order: 180
+          epistemologia:
+            name: Epistemología
+            order: 190
+      logica:
+        name: Lógica
+        order: 80
+        subtopics:
+          proposiciones:
+            name: Proposiciones
+            order: 10
+          formalizacion:
+            name: Formalización de proposiciones
+            order: 20
+          tablas_de_verdad:
+            name: Tablas de verdad
+            order: 30
+          tautologia_consistencia_contradiccion:
+            name: Tautología, consistencia y contradicción
+            order: 40
+          inferencia:
+            name: Inferencia
+            order: 50
+          silogismo:
+            name: Silogismo categórico
+            order: 60
+      psicologia:
+        name: Psicología
+        order: 90
+        subtopics:
+          metodos_psicologia:
+            name: Métodos de la psicología
+            order: 10
+          psicologia_cientifica:
+            name: Psicología científica
+            order: 20
+          conducta_humana:
+            name: "Conducta humana: factores biológicos y socioculturales"
+            order: 30
+          desarrollo_humano:
+            name: Desarrollo humano
+            order: 40
+          sensaciones:
+            name: Sensaciones
+            order: 50
+          percepcion:
+            name: Percepción
+            order: 60
+          memoria:
+            name: Memoria
+            order: 70
+          trastornos_memoria:
+            name: Trastornos de la memoria
+            order: 80
+          pensamiento:
+            name: Pensamiento
+            order: 90
+          lenguaje:
+            name: Lenguaje
+            order: 100
+          imaginacion_creatividad:
+            name: Imaginación y creatividad
+            order: 110
+          inteligencia:
+            name: Inteligencia
+            order: 120
+          atencion:
+            name: Atención
+            order: 130
+          aprendizaje:
+            name: Aprendizaje
+            order: 140
+          procesos_afectivos:
+            name: Procesos afectivos
+            order: 150
+          moral:
+            name: Desarrollo moral
+            order: 160
+          motivacion:
+            name: Motivación
+            order: 170
+          actitudes:
+            name: Actitudes
+            order: 180
+          personalidad:
+            name: Personalidad
+            order: 190
+          mecanismos_defensa:
+            name: Mecanismos de defensa
+            order: 200
+          sexualidad_humana:
+            name: Sexualidad humana
+            order: 210
+          trastornos_salud_mental:
+            name: Trastornos y salud mental
+            order: 220
+          psicologia_social:
+            name: Psicología social
+            order: 230
+          miscelanea:
+            name: Miscelánea
+            order: 240
+          procesos_cognitivos:
+            name: Procesos cognitivos
+            order: 250
+          socializacion_y_liderazgo:
+            name: Socialización y liderazgo
+            order: 260
+  geometria:
+    name: Geometría
+    topics:
+      linea_recta_y_segmento:
+        name: Línea recta y segmento
+        order: 10
+        subtopics:
+          puntos_colineales:
+            name: Puntos colineales
+          distancia_entre_puntos:
+            name: Distancia entre puntos
+          punto_medio:
+            name: Punto medio
+          division_de_segmentos:
+            name: División de segmentos
+      angulos:
+        name: Ángulos
+        order: 20
+        subtopics:
+          diedros:
+            name: Diedros
+          triedros:
+            name: Triedros
+      triangulos:
+        name: Triángulos
+        order: 30
+        subtopics:
+          razones_metricas_en_triangulos:
+            name: Razones métricas en triángulos
+          semejanza_de_triangulos:
+            name: Semejanza de triángulos
+          areas_de_triangulos:
+            name: Áreas de triángulos
+          lineas_notables_en_triangulos:
+            name: Líneas notables en triángulos
+          puntos_notables_en_triangulos:
+            name: Puntos notables en triángulos
+          congruencia_de_triangulos:
+            name: Congruencia de triángulos
+      circunferencia:
+        name: Circunferencia
+        order: 40
+        subtopics:
+          partes_de_la_circunferencia:
+            name: Partes de la circunferencia
+          angulos_inscritos_y_centrales:
+            name: Ángulos inscritos y centrales
+          tangentes:
+            name: Tangentes
+          cuerdas:
+            name: Cuerdas
+          razones_metricas_en_circunferencia:
+            name: Razones métricas en circunferencia
+      poligonos:
+        name: Polígonos
+        order: 50
+        subtopics:
+          poligonos_regulares:
+            name: Polígonos regulares
+          cuadrilateros:
+            name: Cuadriláteros
+          areas_de_poligonos:
+            name: Áreas de polígonos
+          relacion_de_areas:
+            name: Relación de áreas
+          perimetros_de_poligonos:
+            name: Perímetros de polígonos
+      geometria_del_espacio:
+        name: Geometría del espacio
+        order: 60
+        subtopics:
+          poliedros_regulares:
+            name: Poliedros regulares
+          conos_cilindros_y_esferas:
+            name: Conos, cilindros y esferas
+          prisma:
+            name: Prisma
+          piramides:
+            name: Pirámides
+          cilindros:
+            name: Cilindros
+          esferas:
+            name: Esferas
+      figuras_inscritas_y_circunscritas:
+        name: Figuras inscritas y circunscritas
+        order: 70
+        subtopics:
+          figuras_inscritas:
+            name: Figuras inscritas
+          figuras_circunscritas:
+            name: Figuras circunscritas
+      pappus_y_gulding:
+        name: Pappus y Gulding
+        order: 80
+      conjuntos_convexos_y_concavos:
+        name: Conjuntos convexos y cóncavos
+        order: 65
+      geometria_analitica:
+        name: Geometría analítica
+        order: 90
+        subtopics:
+          plano_cartesiano:
+            name: Plano cartesiano
+          recta:
+            name: Recta
+          circunferencia_analitica:
+            name: Circunferencia analítica
+          parabola:
+            name: Parábola
+          elipse:
+            name: Elipse
+          hiperbola:
+            name: Hipérbola
+    aliases:
+    - Geo
+    - Geometría UNI
+  trigonometria:
+    name: Trigonometría
+    topics:
+      identidades_trigonometricas:
+        name: Identidad trigonométricas
+        order: 70
+        subtopics:
+          identidades_fundamentales:
+            name: Identidades fundamentales
+          identidades_adicionales:
+            name: Identidades adicionales
+          identidades_de_angulo_doble_y_medio:
+            name: Identidades de ángulo doble y medio
+          identidades_angulo_compuesto:
+            name: Identidades de ángulo compuesto
+          suma_a_producto_y_producto_a_suma:
+            name: Suma a producto y producto a suma
+          angulo_triple:
+            name: Ángulo triple
+      resolucion_de_triangulos:
+        name: Resolución de triángulos
+        order: 100
+        subtopics:
+          ley_de_los_senos:
+            name: Ley de los senos
+          ley_de_los_cosenos:
+            name: Ley de los cosenos
+          ley_de_los_tangentes:
+            name: Ley de los tangentes
+      ecuaciones_trigonometricas:
+        name: Ecuaciones trigonométricas
+        order: 80
+        subtopics:
+          ecuaciones_trigonometricas_basicas:
+            name: Ecuaciones trigonométricas básicas
+          ecuaciones_trigonometricas_con_identidades:
+            name: Ecuaciones trigonométricas con identidades
+          ecuaciones_trigonometricas_con_funciones_inversas:
+            name: Ecuaciones trigonométricas con funciones inversas
+          sistemas_de_ecuaciones_trigonometricas:
+            name: Sistemas de ecuaciones trigonométricas
+      funciones_trigonometricas:
+        name: Funciones trigonométricas
+        order: 60
+        subtopics:
+          seno_coseno_y_tangente:
+            name: Seno, coseno y tangente
+          funciones_trigonometricas_reciprocas:
+            name: Funciones trigonométricas recíprocas
+          funciones_trigonometricas_hiperbolicas:
+            name: Funciones trigonométricas hiperbólicas
+          funciones_trigonometricas_inversas:
+            name: Funciones trigonométricas inversas
+          graficas_de_funciones_trigonometricas:
+            name: Gráficas de funciones trigonométricas
+      circunferencia_trigonometrica:
+        name: Circunferencia trigonométrica
+        order: 40
+        subtopics:
+            coordenadas_polares:
+              name: Coordenadas polares
+            angulo_en_radianes:
+              name: Ángulo en radianes
+            conversion_de_angulo:
+              name: Conversión de ángulo
+            ecuacion_de_la_circunferencia:
+              name: Ecuación de la circunferencia
+            seno_coseno:
+              name: Seno y coseno en la circunferencia trigonométrica
+            tangente_cotangente:
+              name: Tangente y cotangente en la circunferencia trigonométrica
+            secante_cosecante:
+              name: Secante y cosecante en la circunferencia trigonométrica
+      reduccion_al_primer_cuadrante:
+        name: Reducción al primer cuadrante
+        order: 50
+      resolucion_de_areas:
+        name: Resolución de áreas
+        order: 110
+        subtopics:
+          area_de_triangulos:
+            name: Área de triángulos
+          area_de_poligonos:
+            name: Área de polígonos
+          area_sector_circular:
+            name: Área de sector circular
+      ecuacion_de_la_recta_en_forma_trigonometricas:
+        name: Ecuación de la recta en forma trigonométrica
+        order: 130
+      sistema_de_medicion_angular:
+        name: Sistema de medición angular
+        order: 10
+      longitud_de_arco:
+        name: Longitud de arco
+        order: 20
+      conicas_trigonometricas:
+        name: Cónicas trigonométricas
+        order: 140
+        subtopics:
+          elipse_trigonometricas:
+            name: Elipse trigonométrica
+          hiperbola_trigonometricas:
+            name: Hipérbola trigonométrica
+          parabola_trigonometricas:
+            name: Parábola trigonométrica
+      inecuaciones_trigonometricas:
+        name: Inecuaciones trigonométricas
+        order: 90
+      razones_trigonometricas:
+        name: Razones trigonométricas
+        order: 30
+      numeros_complejos:
+        name: Números complejos en forma trigonométrica
+        order: 150
+      geometria_vectorial:
+        name: Geometría vectorial
+        order: 120
+      limites:
+        name: Límites en funciones trigonométricas
+        order: 160
+    aliases:
+    - Trigonometría UNI
+    - Trigo
+  algebra:
+    name: Álgebra
+    topics:
+      funciones:
+        name: Funciones
+        order: 140
+        aliases:
+        - Funciones y gráficas
+        subtopics:
+          graficas_relaciones:
+            name: Gráficas y relaciones
+          dominio_y_rango:
+            name: Dominio y rango
+      logaritmos:
+        name: Logaritmos
+        order: 150
+        aliases:
+        - Logaritmos y exponenciales
+      ecuaciones:
+        name: Ecuaciones
+        order: 100
+        subtopics:
+          ecuaciones_lineales:
+            name: Ecuaciones lineales
+          ecuaciones_cuadraticas:
+            name: Ecuaciones cuadráticas
+          ecuaciones_de_grado_superior:
+            name: Ecuaciones de grado superior
+          sistemas_de_ecuaciones:
+            name: Sistemas de ecuaciones
+      inecuaciones:
+        name: Inecuaciones
+        order: 110
+        subtopics:
+          inecuaciones_lineales:
+            name: Inecuaciones lineales
+          inecuaciones_cuadraticas:
+            name: Inecuaciones cuadráticas
+          inecuaciones_de_grado_superior:
+            name: Inecuaciones de grado superior
+          sistemas_de_inecuaciones:
+            name: Sistemas de inecuaciones
+      matrices:
+        name: Matrices
+        order: 190
+        subtopics:
+          operaciones_con_matrices:
+            name: Operaciones con matrices
+          determinantes:
+            name: Determinantes
+          inversa_de_una_matriz:
+            name: Inversa de una matriz
+      numeros_complejos:
+        name: Números complejos
+        order: 200
+      progresiones:
+        name: Progresiones
+        order: 170
+        aliases:
+        - Progresiones aritméticas y geométricas
+        subtopics:
+          progresiones_aritmeticas:
+            name: Progresiones aritméticas
+          progresiones_geometricas:
+            name: Progresiones geométricas
+      valor_absoluto:
+        name: Valor absoluto
+        order: 130
+      programacion_lineal:
+        name: Programación lineal
+        order: 230
+      series_y_sumatorias:
+        name: Series y sumatorias
+        order: 180
+      sucesiones:
+        name: Sucesiones
+        order: 160
+      fracciones_algebraicas:
+        name: Fracciones algebraicas
+        order: 90
+      radicacion:
+        name: Radicación
+        order: 30
+      desigualdades:
+        name: Desigualdades
+        order: 120
+      expresiones_algebraicas:
+        name: Expresiones algebraicas
+        order: 10
+      productos_notables:
+        name: Productos notables
+        order: 40
+      factorizacion:
+        name: Factorización
+        order: 50
+      division_algebraica:
+        name: División algebraica
+        order: 70
+        subtopics:
+          divisibilidad_de_polinomios:
+            name: Divisibilidad de polinomios
+          teorema_del_resto:
+            name: Teorema del resto
+          cocientes_notables:
+            name: Cocientes notables
+      limites:
+        name: Límites
+        order: 210
+      maximos_y_minimos:
+        name: Máximos y mínimos
+        order: 220
+      leyes_de_exponentes:
+        name: Leyes de exponentes
+        order: 20
+      mcd_y_mcm:
+        name: MCD y MCM
+        order: 80
+      polinomios:
+        name: Polinomios
+        order: 60
+    aliases:
+    - Álgebra UNI
+    - Algebra
+  aritmetica:
+    name: Aritmética
+    topics:
+      numeracion:
+        name: Numeración
+        order: 20
+      numeros_racionales:
+        name: Números racionales
+        order: 70
+      potenciacion_y_radicacion:
+        name: Potenciación y radicación
+        order: 90
+      divisibilidad:
+        name: Divisibilidad
+        order: 50
+      razones_y_proporciones:
+        name: Razones y proporciones
+        order: 110
+      mcd_mcm:
+        name: MCD y MCM
+        order: 60
+      conjuntos:
+        name: Conjuntos
+        order: 10
+      interes:
+        name: Interés
+        order: 150
+        subtopics:
+          interes_simple:
+            name: Interés simple
+          interes_compuesto:
+            name: Interés compuesto
+          descuento:
+            name: Descuento
+      promedios:
+        name: Promedios
+        order: 140
+      numeros:
+        name: Números
+        order: 30
+        subtopics:
+          numeros_enteros:
+            name: Números enteros
+          numeros_decimales:
+            name: Números decimales
+          numeros_fraccionarios:
+            name: Números fraccionarios
+          numeros_primos:
+            name: Números primos
+          numeros_compuestos:
+            name: Números compuestos
+      porcentajes:
+        name: Porcentajes
+        order: 130
+      mezcla:
+        name: Mezcla
+        order: 160
+        subtopics:
+          aleacion:
+            name: Aleación
+      analisis_combinatorio:
+        name: Análisis combinatorio
+        order: 170
+      estadistica:
+        name: Estadística
+        order: 190
+      radicacion:
+        name: Radicación
+        order: 100
+      operaciones_con_numeros:
+        name: Operaciones con números
+        order: 40
+        subtopics:
+          suma_y_resta:
+            name: Suma y resta
+          multiplicacion_y_division:
+            name: Multiplicación y división
+      fracciones:
+        name: Fracciones
+        order: 80
+      magnitudes_proporcionales:
+        name: Magnitudes proporcionales
+        order: 120
+        subtopics:
+          razones_y_proporciones:
+            name: Razones y proporciones
+          regla_de_tres_simple:
+            name: Regla de tres simple
+          directamente_proporcionales:
+            name: Directamente proporcionales
+          inversamente_proporcionales:
+            name: Inversamente proporcionales
+          regla_de_tres:
+            name: Regla de tres
+      probabilidad:
+        name: Probabilidad
+        order: 180
+    aliases:
+    - Aritmética UNI
+    - Aritmetica
+  fisica:
+    name: Física
+    aliases:
+    - Fisica
+    topics:
+      analisis_dimensional:
+        name: Análisis dimensional
+        order: 10
+      vectores:
+        name: Vectores
+        order: 20
+      estatica:
+        name: Estática
+        order: 40
+        subtopics:
+          equilibrio_de_particula:
+            name: Equilibrio de partícula
+          equilibrio_de_cuerpo_rigido:
+            name: Equilibrio de cuerpo rígido
+          momento_de_fuerza:
+            name: Momento de fuerza
+          centro_de_masa:
+            name: Centro de masa
+      cinematica:
+        name: Cinemática
+        order: 30
+        subtopics:
+          mru:
+            name: Movimiento rectilíneo uniforme
+            aliases:
+            - MRU
+          mruv:
+            name: Movimiento rectilíneo uniformemente variado
+            aliases:
+            - MRUV
+          caida_libre:
+            name: Caída libre
+          movimiento_parabolico:
+            name: Movimiento parabólico
+          movimiento_circular:
+            name: Movimiento circular
+          movimiento_armonico_simple:
+            name: Movimiento armónico simple
+          pendulo:
+            name: Péndulo
+          graficas_de_movimiento:
+            name: Gráficas de movimiento
+      dinamica:
+        name: Dinámica
+        order: 50
+        subtopics:
+          dinamica_lineal:
+            name: Dinámica lineal
+          leyes_de_newton:
+            name: Leyes de Newton
+          rozamiento:
+            name: Rozamiento
+          plano_inclinado:
+            name: Plano inclinado
+          poleas:
+            name: Poleas
+          fuerza_centripeta:
+            name: Fuerza centrípeta
+      oscilaciones_y_ondas:
+        name: Oscilaciones y ondas
+        order: 110
+        subtopics:
+          movimiento_armonico_simple:
+            name: Movimiento armónico simple
+          pendulo:
+            name: Péndulo
+          ondas_mecanicas:
+            name: Ondas mecánicas
+          sonido:
+            name: Sonido
+      cantidad_de_movimiento:
+        name: Cantidad de movimiento
+        order: 70
+        subtopics:
+          impulso:
+            name: Impulso
+          momentum:
+            name: Cantidad de movimiento
+          choques:
+            name: Choques
+          conservacion_del_momentum:
+            name: Conservación del momentum
+      trabajo_energia_potencia:
+        name: Trabajo, energía y potencia
+        order: 60
+        subtopics:
+          energia_mecanica:
+            name: Energía mecánica
+          trabajo_mecanico:
+            name: Trabajo mecánico
+          energia_cinetica:
+            name: Energía cinética
+          energia_potencial:
+            name: Energía potencial
+          conservacion_de_energia:
+            name: Conservación de la energía
+          potencia:
+            name: Potencia
+      electricidad:
+        name: Electricidad
+        order: 130
+        subtopics:
+          circuitos_electricos:
+            name: Circuitos eléctricos
+          electrostatica:
+            name: Electrostática
+          campo_electrico:
+            name: Campo eléctrico
+          potencial_electrico:
+            name: Potencial eléctrico
+          corriente_electrica:
+            name: Corriente eléctrica
+          capacitores:
+            name: Capacitores
+          electrodinamica:
+            name: Electrodinámica
+          electromagnetismo:
+            name: Electromagnetismo
+          ondas_electromagneticas:
+            name: Ondas electromagnéticas
+      fluidos:
+        name: Fluidos
+        order: 90
+        subtopics:
+          hidrostatica:
+            name: Hidrostática
+          presion:
+            name: Presión
+          principio_de_pascal:
+            name: Principio de Pascal
+          principio_de_arquimedes:
+            name: Principio de Arquímedes
+          hidrodinamica:
+            name: Hidrodinámica
+          estatica_de_fluidos:
+            name: Estática de fluidos
+      calor_y_termodinamica:
+        name: Calor y termodinámica
+        order: 100
+        subtopics:
+          calorimetria:
+            name: Calorimetría
+          temperatura:
+            name: Temperatura
+          dilatacion:
+            name: Dilatación
+          gases_ideales:
+            name: Gases ideales
+          leyes_de_la_termodinamica:
+            name: Leyes de la termodinámica
+      gravitacion:
+        name: Gravitación
+        order: 80
+        subtopics:
+          ley_de_gravitacion_universal:
+            name: Ley de gravitación universal
+          campo_gravitatorio:
+            name: Campo gravitatorio
+          potencial_gravitatorio:
+            name: Potencial gravitatorio
+          satelites_y_orbitas:
+            name: Satélites y órbitas
+          peso_aparente:
+            name: Peso aparente
+      optica:
+        name: Óptica
+        order: 120
+        subtopics:
+          reflexion:
+            name: Reflexión
+          refraccion:
+            name: Refracción
+          espejos:
+            name: Espejos
+          lentes:
+            name: Lentes
+          instrumentos_opticos:
+            name: Instrumentos ópticos
+      moderna_y_contemporanea:
+        name: Física moderna y contemporánea
+        order: 150
+        subtopics:
+          relatividad:
+            name: Relatividad
+          mecanica_cuantica:
+            name: Mecánica cuántica
+          fisica_nuclear:
+            name: Física nuclear
+          fisica_de_particulas:
+            name: Física de partículas
+      magnetismo:
+        name: Magnetismo
+        order: 140
+        subtopics:
+          campo_magnetico:
+            name: Campo magnético
+          fuerza_magnetica:
+            name: Fuerza magnética
+          induccion_electromagnetica:
+            name: Inducción electromagnética
+  quimica:
+    name: Química
+    aliases:
+    - Quimica
+    topics:
+      teoria_atomica:
+        name: Teoría atómica
+        order: 20
+        subtopics:
+          modelos_atomicos:
+            name: Modelos atómicos
+          particulas_subatomicas:
+            name: Partículas subatómicas
+          numeros_cuanticos:
+            name: Números cuánticos
+          configuracion_electronica:
+            name: Configuración electrónica
+      materia_y_medicion:
+        name: Materia y medición
+        order: 10
+        subtopics:
+          propiedades_de_la_materia:
+            name: Propiedades de la materia
+          unidades_y_conversiones:
+            name: Unidades y conversiones
+          densidad:
+            name: Densidad
+          estado_de_la_materia:
+            name: Estado de la materia
+          cifras_significativas:
+            name: Cifras significativas
+          fenomenos_fisicos_y_quimicos:
+            name: Fenómenos físicos y químicos
+      gases_ideales:
+        name: Gases ideales
+        order: 80
+        subtopics:
+          ley_de_boyle:
+            name: Ley de Boyle
+          ley_de_charles:
+            name: Ley de Charles
+          ley_de_avogadro:
+            name: Ley de Avogadro
+          ley_del_gas_ideal:
+            name: Ley de gas ideal
+          mezclas_de_gases:
+            name: Mezclas de gases
+      reacciones_quimicas:
+        name: Reacciones químicas
+        order: 70
+        subtopics:
+          balanceo:
+            name: Balanceo
+          tipos_de_reacciones:
+            name: Tipos de reacciones
+          estequiometria:
+            name: Estequiometría
+          reactivo_limitante:
+            name: Reactivo limitante
+          rendimiento:
+            name: Rendimiento
+      soluciones:
+        name: Soluciones
+        order: 90
+        subtopics:
+          concentracion:
+            name: Concentración
+          molaridad:
+            name: Molaridad
+          normalidad:
+            name: Normalidad
+          dilucion:
+            name: Dilución
+          mezclas_de_soluciones:
+            name: Mezclas de soluciones
+      nomenclatura_inorganica:
+        name: Nomenclatura inorgánica
+        order: 60
+        subtopics:
+          oxidos:
+            name: Óxidos
+          hidroxidos:
+            name: Hidróxidos
+          acidos:
+            name: Ácidos
+          sales:
+            name: Sales
+          hidruros:
+            name: Hidruros
+      redox_y_electroquimica:
+        name: Redox y electroquímica
+        order: 110
+        subtopics:
+          oxidacion_reduccion:
+            name: Oxidación-reducción
+          numero_de_oxidacion:
+            name: Número de oxidación
+          pilas:
+            name: Pilas
+          electrolisis:
+            name: Electrólisis
+      tabla_periodica:
+        name: Tabla periódica
+        order: 40
+        subtopics:
+          propiedades_periodicas:
+            name: Propiedades periódicas
+          grupos_y_periodos:
+            name: Grupos y periodos
+          metales_no_metales:
+            name: Metales y no metales
+      quimica_organica:
+        name: Química orgánica
+        order: 130
+        subtopics:
+          hidrocarburos:
+            name: Hidrocarburos
+          alcanos_alquenos_alquinos:
+            name: Alcanos, alquenos y alquinos
+          funciones_organicas:
+            name: Funciones orgánicas
+          isomeria:
+            name: Isomería
+          contaminantes_organicos:
+            name: Contaminantes orgánicos
+      equilibrio_y_acido_base:
+        name: Equilibrio y ácido-base
+        order: 100
+        subtopics:
+          equilibrio_quimico:
+            name: Equilibrio químico
+          ph_poh:
+            name: pH y pOH
+          acidos_y_bases:
+            name: Ácidos y bases
+          neutralizacion:
+            name: Neutralización
+      estructura_atomica:
+        name: Estructura atómica
+        order: 30
+        subtopics:
+          modelos_atomicos:
+            name: Modelos atómicos
+          particulas_subatomicas:
+            name: Partículas subatómicas
+          numeros_cuanticos:
+            name: Números cuánticos
+          configuracion_electronica:
+            name: Configuración electrónica
+      enlace_quimico:
+        name: Enlace químico
+        order: 50
+        subtopics:
+          enlace_ionico:
+            name: Enlace iónico
+          enlace_covalente:
+            name: Enlace covalente
+          enlace_metalico:
+            name: Enlace metálico
+          geometria_molecular:
+            name: Geometría molecular
+          polaridad:
+            name: Polaridad
+      cinetica_quimica:
+        name: Cinética química
+        order: 120
+        subtopics:
+          velocidad_de_reaccion:
+            name: Velocidad de reacción
+          factores_que_afectan_la_velocidad_de_reaccion:
+            name: Factores que afectan la velocidad de reacción
+          teoria_de_colisiones:
+            name: Teoría de colisiones
+          energia_de_activacion:
+            name: Energía de activación
+          catalizadores:
+            name: Catalizadores
+      quimica_nuclear:
+        name: Química nuclear
+        order: 140
+        subtopics:
+          radioactividad:
+            name: Radioactividad
+          tipos_de_desintegracion_radioactiva:
+            name: Tipos de desintegración radioactiva
+          vida_media:
+            name: Vida media
+          aplicaciones_de_la_quimica_nuclear:
+            name: Aplicaciones de la química nuclear
+tags:
+  visual:
+    - contains_graph
+    - contains_table
+    - contains_diagram
+    - contains_formula
+    - contains_image
+  cognitive:
+    - direct_application
+    - multi_step
+    - conceptual
+    - calculation
+    - interpretation
+  source:
+    - official_exam
+    - academy_material
+    - book
+    - mock_exam
+    - unknown_source
+
+license_statuses:
+  - unknown
+  - own
+  - authorized
+  - public_reference
+  - needs_review
+  - restricted
