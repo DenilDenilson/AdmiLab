@@ -1,22 +1,53 @@
-# AdmiLab
+<h1 align="center">AdmiLab</h1>
 
-**AdmiLab** es un motor para generar simulacros personalizados de admisión universitaria en PDF a partir de un banco de preguntas revisado y clasificado por universidad, curso, tema, subtema y dificultad.
+<p align="center">
+  <img alt="Estado" src="https://img.shields.io/badge/estado-MVP%20funcional%20en%20desarrollo-2563eb">
+  <img alt="Enfoque" src="https://img.shields.io/badge/enfoque-Per%C3%BA%20%7C%20UNI-d97706">
+  <img alt="Stack" src="https://img.shields.io/badge/stack-Python%20%2B%20FastAPI%20%2B%20Streamlit-16a34a">
+  <img alt="Entrega" src="https://img.shields.io/badge/entrega-PDF%20por%20Telegram-7c3aed">
+  <img alt="SDD" src="https://img.shields.io/badge/desarrollo-SDD%20%2B%20IA-0f766e">
+</p>
 
-El MVP está enfocado en estudiantes preuniversitarios de Perú, empezando por admisión **UNI**.
+<p align="center">
+  <strong>Motor de simulacros personalizados de admisión universitaria en PDF.</strong><br>
+  De un banco de preguntas revisado a práctica precisa por <strong>universidad</strong>, <strong>curso</strong> y <strong>temas</strong>.
+</p>
 
-> AdmiLab no es un LMS, no es un CRM educativo y no es una academia virtual.
-> AdmiLab convierte un banco de preguntas revisado en práctica precisa por temas.
+<p align="center">
+  <a href="#problema">Problema</a> ·
+  <a href="#capturas">Capturas</a> ·
+  <a href="#arquitectura">Arquitectura</a> ·
+  <a href="#cómo-correrlo">Cómo correrlo</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
 
 ---
 
-## Qué Problema Resuelve
+## 🧭 Resumen
 
-En la preparación preuniversitaria hay mucho material, pero suele estar disperso:
+**AdmiLab** genera simulacros personalizados de admisión universitaria en PDF a partir de un banco de preguntas revisado y clasificado.
 
-- PDFs grandes difíciles de filtrar.
-- Exámenes completos cuando el estudiante aún no estudió todos los temas.
-- Preguntas de admisión sin metadata académica útil.
-- Bancos de preguntas poco trazables o mezclados.
+El MVP está enfocado en estudiantes preuniversitarios de Perú, empezando por admisión **UNI**.
+
+> 🧩 **AdmiLab no es un LMS, no es un CRM educativo y no es una academia virtual.**  
+> Convierte un banco de preguntas revisado en **práctica precisa por temas**.
+
+| Estado público | Demo | Artículo técnico | Release |
+|---|---|---|---|
+| `MVP funcional en desarrollo` | `Pendiente de despliegue público` | `Pendiente de publicación` | `v0.1.0 sugerida` |
+
+---
+
+## 🚨 Problema
+
+En la preparación preuniversitaria tradicional:
+
+| Dolor | Consecuencia |
+|---|---|
+| 📚 El material está en PDFs grandes | El estudiante pierde tiempo buscando preguntas útiles |
+| 🧱 Se practican exámenes completos muy pronto | El estudiante se frustra con temas que aún no estudió |
+| 🔍 Es difícil encontrar preguntas por tema | La práctica no coincide con el avance real |
+| 🏷️ Los bancos de preguntas no tienen metadata útil | No se pueden generar simulacros precisos |
 
 AdmiLab permite que el estudiante practique exactamente lo que ya estudió:
 
@@ -25,11 +56,43 @@ AdmiLab permite que el estudiante practique exactamente lo que ya estudió:
 Genérame un simulacro con preguntas de esos temas."
 ```
 
-El resultado es un PDF imprimible con preguntas reales o tipo admisión, organizado según una selección académica.
+El resultado es un **PDF imprimible** con preguntas organizadas según una selección académica.
 
 ---
 
-## Estado Actual
+## 🖼️ Capturas
+
+### 🌐 Landing pública
+
+El estudiante selecciona universidad, tipo de simulacro, cursos y temas. La landing genera un código académico `AD2` que luego se envía al bot de Telegram.
+
+<p align="center">
+  <img src="docs/assets/admilab-landing.png" alt="Landing pública de AdmiLab para generar códigos AD2" width="920">
+</p>
+
+### 🛠️ Workbench interno
+
+La herramienta interna en Streamlit permite revisar preguntas candidatas antes de incorporarlas al banco aprobado.
+
+<p align="center">
+  <img src="docs/assets/streamlit-questions.png" alt="Workbench interno de AdmiLab en Streamlit para revisión humana" width="920">
+</p>
+
+### 🤖 Flujo por Telegram
+
+El bot recibe el código `AD2`, muestra un resumen, solicita confirmación y entrega el PDF principal junto con la clave de respuestas.
+
+<table>
+  <tr>
+    <td><img src="docs/assets/admilab-tg1.png" alt="Bot de Telegram mostrando resumen del simulacro" width="260"></td>
+    <td><img src="docs/assets/admilab-tg2.png" alt="Bot de Telegram confirmando generación de simulacro" width="260"></td>
+    <td><img src="docs/assets/admilab-tg3.png" alt="Bot de Telegram entregando PDFs generados" width="260"></td>
+  </tr>
+</table>
+
+---
+
+## 🚦 Estado Actual
 
 AdmiLab ya tiene un flujo funcional de punta a punta:
 
@@ -43,7 +106,7 @@ Landing pública
 -> bot entrega ambos PDFs por Telegram
 ```
 
-También existe una herramienta interna en Streamlit para construir y mantener el banco:
+También existe una herramienta interna para construir y mantener el banco:
 
 ```txt
 ZIP externo con images/ + questions.json
@@ -54,26 +117,34 @@ ZIP externo con images/ + questions.json
 -> generación de simulacros
 ```
 
+| Flujo | Estado | Resultado |
+|---|---:|---|
+| Landing pública | Funcional | Genera códigos `AD2` |
+| Bot de Telegram | Funcional | Entrega PDFs al estudiante |
+| API FastAPI | Funcional | Preview, créditos y generación |
+| Workbench Streamlit | Funcional | Revisión humana del banco |
+| Pagos reales | Pendiente | Fuera del MVP actual |
+
 ---
 
-## Producto Para Estudiantes
+## 👨‍🎓 Producto Para Estudiantes
 
 El flujo público está pensado para ser simple:
 
-1. El estudiante entra a la landing.
-2. Selecciona universidad, tipo de simulacro, cursos y temas.
-3. La landing genera un código académico `AD2`.
-4. El estudiante envía el código al bot con `/generate`.
-5. El bot muestra un resumen antes de consumir crédito.
-6. Si confirma, recibe:
-   - PDF principal del simulacro;
-   - PDF separado con clave de respuestas.
+| Paso | Acción |
+|---:|---|
+| 1 | El estudiante entra a la landing. |
+| 2 | Selecciona universidad, tipo de simulacro, cursos y temas. |
+| 3 | La landing genera un código académico `AD2`. |
+| 4 | El estudiante envía el código al bot con `/generate`. |
+| 5 | El bot muestra un resumen antes de consumir crédito. |
+| 6 | Si confirma, recibe el **PDF principal** y el **PDF de claves**. |
 
-AdmiLab no entrega soluciones desarrolladas. La visión del producto es práctica dirigida, no resolución paso a paso.
+> ⚠️ AdmiLab no entrega soluciones desarrolladas. La visión del producto es **práctica dirigida**, no resolución paso a paso.
 
 ---
 
-## Flujo Interno
+## 🧪 Flujo Interno
 
 El banco aprobado no se construye automáticamente. La IA puede ayudar a extraer imágenes y sugerir clasificación, pero toda pregunta pasa por revisión humana.
 
@@ -86,11 +157,11 @@ PDF fuente
 -> banco aprobado
 ```
 
-La pregunta se conserva principalmente como **imagen recortada completa**, porque muchas preguntas de admisión incluyen fórmulas, gráficos, tablas o diagramas que no conviene reconstruir solo con texto.
+> 🖼️ La pregunta se conserva principalmente como **imagen recortada completa**, porque muchas preguntas de admisión incluyen fórmulas, gráficos, tablas o diagramas que no conviene reconstruir solo con texto.
 
 ---
 
-## Características Implementadas
+## ✅ Características Implementadas
 
 - Importación de paquetes ZIP generados externamente.
 - Validación de estructura, metadata e imágenes.
@@ -110,62 +181,65 @@ La pregunta se conserva principalmente como **imagen recortada completa**, porqu
 
 ---
 
-## Arquitectura
+## 🧱 Arquitectura
 
-```txt
-Streamlit Workbench
-  importación, revisión, banco y herramientas internas
-
-FastAPI
-  catálogo público, códigos AD2, créditos, generación y descarga de PDFs
-
-Landing pública
-  formulario académico para construir el código AD2
-
-Telegram Bot
-  canal de pedido, confirmación y entrega de PDFs
-
-SQLite
-  banco aprobado, usuarios públicos, créditos y generaciones
-
-PyMuPDF
-  generación de PDFs imprimibles y optimizados
+```mermaid
+flowchart LR
+    A[Landing pública] -->|genera código AD2| B[FastAPI]
+    C[Telegram Bot] -->|/generate AD2| B
+    B -->|genera| D[PDF principal]
+    B -->|genera| E[PDF de claves]
+    F[Streamlit Workbench] -->|revisión humana| G[(SQLite)]
+    B --> G
+    G -->|preguntas approved| B
 ```
 
+| Componente | Rol |
+|---|---|
+| **Streamlit Workbench** | Importación, revisión, banco y herramientas internas. |
+| **FastAPI** | Catálogo público, códigos `AD2`, créditos, generación y descarga de PDFs. |
+| **Landing pública** | Formulario académico para construir el código `AD2`. |
+| **Telegram Bot** | Canal de pedido, confirmación y entrega de PDFs. |
+| **SQLite** | Banco aprobado, usuarios públicos, créditos y generaciones. |
+| **PyMuPDF** | Generación de PDFs imprimibles y optimizados. |
+
+> 🧠 La arquitectura se mantiene como **monolito modular** para avanzar rápido sin partir prematuramente el sistema en microservicios.
+
 ---
 
-## Stack
+## ⚙️ Stack
 
-- Python
-- FastAPI
-- Streamlit
-- SQLite
-- PyMuPDF
-- Pillow
-- PyYAML
-- python-telegram-bot
-- pytest
+![Python](https://img.shields.io/badge/Python-111?style=flat-square&logo=python)
+![FastAPI](https://img.shields.io/badge/FastAPI-111?style=flat-square&logo=fastapi)
+![Streamlit](https://img.shields.io/badge/Streamlit-111?style=flat-square&logo=streamlit)
+![SQLite](https://img.shields.io/badge/SQLite-111?style=flat-square&logo=sqlite)
+![Telegram](https://img.shields.io/badge/Telegram%20Bot-111?style=flat-square&logo=telegram)
+![pytest](https://img.shields.io/badge/pytest-111?style=flat-square&logo=pytest)
+![PyMuPDF](https://img.shields.io/badge/PyMuPDF-111?style=flat-square)
+![Pillow](https://img.shields.io/badge/Pillow-111?style=flat-square)
+![PyYAML](https://img.shields.io/badge/PyYAML-111?style=flat-square)
 
-Decisiones técnicas importantes:
+### 🧠 Decisiones técnicas importantes
 
-- Monolito modular en Python para avanzar rápido sin microservicios prematuros.
-- SQLite como base inicial para mantener bajo costo operativo.
-- Imagen recortada como fuente principal de cada pregunta.
-- Taxonomía controlada para evitar categorías inventadas.
-- PDFs comprimidos para mantenerse dentro de límites prácticos de Telegram.
+- **Monolito modular** en Python para avanzar rápido sin microservicios prematuros.
+- **SQLite** como base inicial para mantener bajo costo operativo.
+- **Imagen recortada** como fuente principal de cada pregunta.
+- **Taxonomía controlada** para evitar categorías inventadas.
+- **PDFs comprimidos** para mantenerse dentro de límites prácticos de Telegram.
 - Separación clara entre flujo interno de revisión y flujo público de entrega.
+- **Spec Driven Development + IA** como forma de convertir ideas en specs, planes, tasks y commits pequeños.
 
 ---
 
-## Cómo Correr El Proyecto
+## 🚀 Cómo Correrlo
 
-Instalar dependencias:
+### 1. 📦 Instalar dependencias
 
 ```bash
 venv/bin/pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-Levantar API + landing pública:
+### 2. 🌐 Levantar API + landing pública
 
 ```bash
 ADMILAB_API_SERVICE_TOKEN=dev-token \
@@ -179,7 +253,7 @@ http://127.0.0.1:8000/
 http://127.0.0.1:8000/docs
 ```
 
-Levantar bot de Telegram:
+### 3. 🤖 Levantar bot de Telegram
 
 ```bash
 ADMILAB_TELEGRAM_BOT_TOKEN='<token-de-botfather>' \
@@ -189,13 +263,13 @@ ADMILAB_TELEGRAM_MEDIA_WRITE_TIMEOUT_SECONDS=240 \
 PYTHONPATH=src venv/bin/python -m admilab.telegram_bot.app
 ```
 
-Levantar herramienta interna Streamlit:
+### 4. 🛠️ Levantar herramienta interna Streamlit
 
 ```bash
 PYTHONPATH=src venv/bin/streamlit run src/admilab/review/app.py
 ```
 
-Ejecutar tests:
+### 5. 🧪 Ejecutar tests
 
 ```bash
 PYTHONPATH=src venv/bin/pytest -q
@@ -209,7 +283,7 @@ PYTHONPATH=src venv/bin/pytest -q tests/telegram_bot
 
 ---
 
-## Variables Principales
+## 🔐 Variables Principales
 
 ```txt
 ADMILAB_API_SERVICE_TOKEN
@@ -223,11 +297,31 @@ ADMILAB_PUBLIC_DB_PATH
 ADMILAB_GENERATED_DIR
 ```
 
-Para desarrollo local se puede usar `dev-token` como token de servicio. En producción debe ser un secreto largo y privado.
+> 🔒 Para desarrollo local se puede usar `dev-token` como token de servicio. En producción debe ser un secreto largo y privado.
 
 ---
 
-## Modelo De Créditos
+## 🏷️ Release Actual
+
+Versión sugerida para publicación inicial:
+
+```txt
+v0.1.0 - MVP end-to-end
+```
+
+Alcance de `v0.1.0`:
+
+- Importar paquetes externos con preguntas e imágenes.
+- Revisar manualmente preguntas candidatas.
+- Construir banco aprobado en SQLite.
+- Generar simulacros PDF y clave de respuestas.
+- Crear códigos públicos `AD2` desde landing.
+- Confirmar y entregar PDFs por Telegram.
+- Registrar usuarios, créditos y generaciones.
+
+---
+
+## 🪙 Modelo De Créditos
 
 El modelo inicial es:
 
@@ -239,7 +333,7 @@ Un usuario nuevo recibe créditos iniciales para probar el flujo. Pagos reales, 
 
 ---
 
-## Calidad Y Seguridad Del Producto
+## 🛡️ Calidad Y Seguridad Del Producto
 
 Reglas centrales:
 
@@ -254,7 +348,25 @@ Reglas centrales:
 
 ---
 
-## Desarrollo Guiado Por Specs
+## ⚠️ Limitaciones Actuales
+
+- El banco inicial está enfocado en UNI; otras universidades quedan para etapas futuras.
+- La extracción visual inicial todavía ocurre fuera de AdmiLab.
+- El sistema de créditos es funcional para MVP, pero aún no incluye pagos reales.
+- El bot usa polling por simplicidad; webhook queda para despliegue productivo.
+- La landing es funcional y minimalista, pendiente de una capa visual más pulida.
+- No se entregan soluciones desarrolladas, solo preguntas y clave de respuestas.
+- La operación comercial requiere revisar licencias y permisos de uso del material fuente.
+
+---
+
+## 🧬 Desarrollo Impulsado Por IA Y SDD
+
+<p align="center">
+  <img alt="Spec Driven Development" src="https://img.shields.io/badge/logro-Spec%20Driven%20Development-0f766e">
+  <img alt="AI assisted" src="https://img.shields.io/badge/logro-AI%20assisted%20engineering-4f46e5">
+  <img alt="Task commits" src="https://img.shields.io/badge/pr%C3%A1ctica-1%20task%20%3D%201%20commit-9333ea">
+</p>
 
 Las features importantes se documentan en:
 
@@ -276,27 +388,26 @@ Esto ayuda a mantener cambios pequeños, revisables y trazables.
 
 ---
 
-## Roadmap Cercano
+## 🗺️ Roadmap
 
-- Mejorar robustez de entrega por Telegram.
-- Pulir la landing pública.
-- Preparar despliegue de API y bot.
-- Agregar mejores métricas operativas.
-- Explorar soporte futuro para otras universidades.
-- Evaluar modo para profesores o academias sin convertir AdmiLab en CRM.
+- Publicar demo web y bot en infraestructura estable.
+- Cerrar flujo de créditos con pagos o recargas manuales controladas.
+- Agregar dashboard interno para créditos, generaciones y observaciones.
+- Mejorar la landing pública con diseño final y analytics básicos.
+- Abrir soporte progresivo para más universidades.
+- Explorar modo B2B para profesores o academias sin convertir AdmiLab en CRM.
 
 ---
 
-## Filosofía
+## 💡 Filosofía
 
-AdmiLab no vende "un montón de preguntas".
-
-AdmiLab vende la capacidad de convertir un banco revisado en práctica precisa para el estudiante.
+> 💡 AdmiLab no vende "un montón de preguntas".  
+> Vende la capacidad de convertir un banco revisado en **práctica precisa para el estudiante**.
 
 El banco es el insumo. El producto real es el motor que transforma ese banco en simulacros personalizados por temas.
 
 ---
 
-## Licencia
+## 📄 Licencia
 
 Pendiente de definir.
